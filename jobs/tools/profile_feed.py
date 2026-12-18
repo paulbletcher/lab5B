@@ -360,6 +360,183 @@ def first_look(folder: Path):
     print("\n".join(out))
 
 
+# ------------------------------------------------- purchase deep-dives
+def read_data_rows(files):
+    """Every data row (header removed) from the files, in sequence order."""
+    rows = []
+    for path in files:
+        lines = list(csv.reader(path.read_text(encoding="utf-8").splitlines()))
+        if lines and lines[0][:1] == ["event_id"]:
+            lines = lines[1:]
+        rows.extend(lines)
+    return rows
+
+
+def first_seen(rows):
+    """Yield rows with all 12 fields that are neither an exact copy of an
+    earlier row nor reuse an earlier row's event_id."""
+    seen_k, seen_e = set(), set()
+    for row in rows:
+        if len(row) < N:
+            continue
+        key = tuple(row[:N])
+        eid = row[I["event_id"]].strip()
+        dup = key in seen_k or (eid and eid in seen_e)
+        seen_k.add(key)
+        if dup:
+            continue
+        if eid:
+            seen_e.add(eid)
+        yield row
+
+
+def checkout_analysis(rows):
+    """Section 'Is checkout a purchase?'. Returns (report lines, json dict)."""
+    qty_by_group = defaultdict(Counter)   # group label -> raw quantity -> count
+    sessions = defaultdict(list)          # session_id -> [(time, canonical, spelling)]
+    for row in first_seen(rows):
+        sid = row[I["session_id"]].strip()
+        ts, _ = parse_time(row[I["event_time"]])
+        if sid == "" or ts is None:
+            continue
+        spelling = row[I["event_type"]].strip()
+        canon = EVENT_TYPE_MAP.get(spelling.lower())
+        qty = row[I["quantity"]].strip()
+        if canon == "purchase":
+            qty_by_group[spelling][qty] += 1
+        elif canon in ("add_to_cart", "view"):
+            qty_by_group[f"{canon} (all spellings)"][qty] += 1
+        sessions[sid].append((ts, canon, spelling))
+
+    purchase_spellings = sorted({g for g in qty_by_group if "(all spellings)" not in g})
+    per_session = Counter()
+    both_sessions = 0
+    cart_before = defaultdict(Counter)    # 'checkout'/'other purchase spellings' -> outcome
+    for events in sessions.values():
+        purch = [e for e in events if e[1] == "purchase"]
+        per_session[len(purch)] += 1
+        spellings = {e[2] for e in purch}
+        if "checkout" in spellings and spellings - {"checkout"}:
+            both_sessions += 1
+        cart_times = [e[0] for e in events if e[1] == "add_to_cart"]
+        for ts, _, spelling in purch:
+            group = "checkout" if spelling == "checkout" else "other purchase spellings"
+            cart_before[group]["total"] += 1
+            if any(t < ts for t in cart_times):
+                cart_before[group]["add-to-cart strictly earlier"] += 1
+            elif any(t == ts for t in cart_times):
+                cart_before[group]["add-to-cart only at the same time"] += 1
+            else:
+                cart_before[group]["no earlier add-to-cart"] += 1
+
+    def qty_sort(item):
+        try:
+            return (0, int(item[0]))
+        except ValueError:
+            return (1, item[0])
+
+    out = []
+    p = out.append
+    p("## Is checkout a purchase?")
+    p("_First-seen rows only: exact copies and reused event_ids skipped, as are rows "
+      f"with fewer than {N} fields, a blank session_id or an unparseable event_time._\n")
+    p("Quantity distribution (raw value: rows):")
+    for g in purchase_spellings + ["add_to_cart (all spellings)", "view (all spellings)"]:
+        c = qty_by_group.get(g, Counter())
+        dist = ", ".join(f"{q!r}: {n:,}" for q, n in sorted(c.items(), key=qty_sort))
+        p(f"- **{g}** ({sum(c.values()):,} rows): {dist or '-'}")
+    p(f"\n- sessions: {len(sessions):,}")
+    p(f"- sessions containing 'checkout' AND another purchase spelling: {both_sessions:,}")
+    p("- purchase-type events per session: "
+      + ", ".join(f"{k}: {v:,}" for k, v in sorted(per_session.items())))
+    p("\nAdd-to-cart (any spelling) earlier in the same session, by event_time:")
+    p("| purchase spelling | events | add-to-cart strictly earlier | only at the same time | none earlier |")
+    p("| --- | ---: | ---: | ---: | ---: |")
+    for g in ("checkout", "other purchase spellings"):
+        c = cart_before[g]
+        tot = c["total"]
+        def pct(n):
+            return f"{n:,} ({100 * n / tot:.1f}%)" if tot else "0"
+        p(f"| {g} | {tot:,} | {pct(c['add-to-cart strictly earlier'])} | "
+          f"{pct(c['add-to-cart only at the same time'])} | {pct(c['no earlier add-to-cart'])} |")
+    p("")
+
+    data = {
+        "quantity_by_spelling": {g: dict(c) for g, c in qty_by_group.items()},
+        "sessions": len(sessions),
+        "sessions_with_checkout_and_other_purchase_spelling": both_sessions,
+        "purchase_events_per_session": {str(k): v for k, v in sorted(per_session.items())},
+        "add_to_cart_before_purchase": {g: dict(c) for g, c in cart_before.items()},
+    }
+    return out, data
+
+
+def purchase_revenue(rows, dedupe=True, ghp_div=True, exact_spelling=False,
+                     junk_prices=False, nonpositive_qty=False):
+    """Purchase revenue under the corrected rules, with one rule switchable.
+    Returns (revenue in GHS, purchase count)."""
+    source = first_seen(rows) if dedupe else (r for r in rows if len(r) >= N)
+    total, n = 0.0, 0
+    for row in source:
+        et_raw = row[I["event_type"]]
+        if exact_spelling:
+            if et_raw != "purchase":
+                continue
+        elif EVENT_TYPE_MAP.get(et_raw.strip().lower()) != "purchase":
+            continue
+        try:
+            q = int(row[I["quantity"]].strip())
+        except ValueError:
+            continue
+        if q <= 0 and not nonpositive_qty:
+            continue
+        ts, _ = parse_time(row[I["event_time"]])
+        if ts is None:
+            continue
+        pr, label = parse_price(row[I["unit_price"]])
+        if pr is None or (label != "plain" and not junk_prices):
+            continue
+        if ghp_div and row[I["currency"]].strip() == "GHp":
+            pr /= 100
+        total += q * pr
+        n += 1
+    return total, n
+
+
+def revenue_impact(rows):
+    """Section 'Revenue impact of each problem, one at a time'."""
+    base, base_n = purchase_revenue(rows)
+    scenarios = [
+        ("no dedupe", dict(dedupe=False)),
+        ("GHp taken at face value", dict(ghp_div=False)),
+        ("only the exact spelling 'purchase'", dict(exact_spelling=True)),
+        ("junk-format prices accepted ('GHS 240.00', '1,240.00')", dict(junk_prices=True)),
+        ("quantity <= 0 accepted", dict(nonpositive_qty=True)),
+    ]
+    out = []
+    p = out.append
+    p("## Revenue impact of each problem, one at a time")
+    p("_Corrected baseline: duplicates removed (exact row or seen event_id), all purchase "
+      "spellings via EVENT_TYPE_MAP, GHp / 100, quantity > 0, valid event_time, plain "
+      "numeric prices only. Each line changes ONE of those rules._\n")
+    p(f"- corrected baseline: {base_n:,} purchases, GHS {base:,.2f}\n")
+    p("| change | revenue (GHS) | difference (GHS) | % difference | purchases | count difference |")
+    p("| --- | ---: | ---: | ---: | ---: | ---: |")
+    data = {"baseline": {"revenue": base, "purchases": base_n}, "scenarios": {}}
+    for label, kw in scenarios:
+        rev, n = purchase_revenue(rows, **kw)
+        diff = rev - base
+        pct = f"{100 * diff / base:+.2f}%" if base else "-"
+        p(f"| {label} | {rev:,.2f} | {diff:+,.2f} | {pct} | {n:,} | {n - base_n:+,} |")
+        data["scenarios"][label] = {
+            "revenue": rev, "purchases": n, "revenue_diff": diff,
+            "pct_diff": (100 * diff / base) if base else None,
+            "purchase_diff": n - base_n,
+        }
+    p("")
+    return out, data
+
+
 # ---------------------------------------------------------------- profile
 def profile(folder: Path, as_json: Path | None):
     all_entries = sorted(p.name for p in folder.iterdir())
@@ -763,7 +940,13 @@ def profile(folder: Path, as_json: Path | None):
     if correct:
         p(f"- naive is off by GHS {naive - correct:,.2f} ({100 * (naive - correct) / correct:+.1f}%)")
     p("\n_Both are diagnostics, not the Finance figure. The pipeline's own count is what "
-      "has to match Finance._")
+      "has to match Finance._\n")
+
+    data_rows = read_data_rows(files)
+    checkout_lines, checkout_data = checkout_analysis(data_rows)
+    impact_lines, impact_data = revenue_impact(data_rows)
+    out.extend(checkout_lines)
+    out.extend(impact_lines)
 
     text = "\n".join(out)
     print(text)
@@ -777,6 +960,8 @@ def profile(folder: Path, as_json: Path | None):
             "variants": {k: dict(v) for k, v in variants.items()},
             "revenue": {"naive": naive, "naive_n": naive_n,
                         "correct": correct, "correct_n": correct_n},
+            "checkout_analysis": checkout_data,
+            "revenue_impact": impact_data,
         }, indent=2, default=str))
 
 

@@ -1,5 +1,5 @@
 ﻿# Feed profile: /opt/kloudkart/landing
-_generated 2026-12-18 13:15:08 UTC_
+_generated 2026-12-18 13:32:17 UTC_
 
 ## Files
 - events_*.csv files: 600 (sequence 2-601)
@@ -134,3 +134,38 @@ Lateness = file name timestamp minus event_time (assumes both are UTC; check the
 - naive is off by GHS 392,290.05 (+20.7%)
 
 _Both are diagnostics, not the Finance figure. The pipeline's own count is what has to match Finance._
+
+## Is checkout a purchase?
+_First-seen rows only: exact copies and reused event_ids skipped, as are rows with fewer than 12 fields, a blank session_id or an unparseable event_time._
+
+Quantity distribution (raw value: rows):
+- **PURCHASE** (152 rows): '1': 119, '2': 22, '3': 8, '5': 3
+- **Purchase** (138 rows): '-1': 1, '1': 96, '2': 29, '3': 11, '5': 1
+- **checkout** (128 rows): '-2': 1, '0': 1, '1': 100, '2': 18, '3': 6, '5': 2
+- **purchase** (461 rows): '-2': 2, '-1': 1, '1': 332, '2': 69, '3': 45, '5': 12
+- **add_to_cart (all spellings)** (4,038 rows): '-2': 8, '-1': 6, '0': 8, '1': 2,953, '2': 689, '3': 289, '5': 85
+- **view (all spellings)** (26,115 rows): '-2': 49, '-1': 53, '0': 41, '1': 25,972
+
+- sessions: 11,999
+- sessions containing 'checkout' AND another purchase spelling: 0
+- purchase-type events per session: 0: 11,120, 1: 879
+
+Add-to-cart (any spelling) earlier in the same session, by event_time:
+| purchase spelling | events | add-to-cart strictly earlier | only at the same time | none earlier |
+| --- | ---: | ---: | ---: | ---: |
+| checkout | 128 | 109 (85.2%) | 0 (0.0%) | 19 (14.8%) |
+| other purchase spellings | 751 | 592 (78.8%) | 10 (1.3%) | 149 (19.8%) |
+
+## Revenue impact of each problem, one at a time
+_Corrected baseline: duplicates removed (exact row or seen event_id), all purchase spellings via EVENT_TYPE_MAP, GHp / 100, quantity > 0, valid event_time, plain numeric prices only. Each line changes ONE of those rules._
+
+- corrected baseline: 867 purchases, GHS 1,895,954.49
+
+| change | revenue (GHS) | difference (GHS) | % difference | purchases | count difference |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| no dedupe | 2,824,445.12 | +928,490.63 | +48.97% | 1,312 | +445 |
+| GHp taken at face value | 5,124,983.04 | +3,229,028.55 | +170.31% | 867 | +0 |
+| only the exact spelling 'purchase' | 1,014,679.52 | -881,274.97 | -46.48% | 454 | -413 |
+| junk-format prices accepted ('GHS 240.00', '1,240.00') | 1,896,194.49 | +240.00 | +0.01% | 868 | +1 |
+| quantity <= 0 accepted | 1,875,242.07 | -20,712.42 | -1.09% | 873 | +6 |
+
