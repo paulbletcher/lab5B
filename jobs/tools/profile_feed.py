@@ -42,23 +42,35 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+# --------------------------------------------------------- feed contract
+# The documented schema of the feed and the reference values the profiler
+# checks against. HEADER is the expected column order; I maps a column name
+# to its index so rows (plain lists) can be read by name.
 HEADER = ["event_id", "event_time", "session_id", "customer_id", "product_id",
           "category", "event_type", "quantity", "unit_price", "currency",
           "device", "city"]
 N = len(HEADER)
 I = {name: i for i, name in enumerate(HEADER)}
 
+# Canonical category names; raw values are normalised (case, spacing, '&')
+# and matched against these.
 CANON_CATEGORIES = ["Phones and Accessories", "Appliances", "Fashion", "Groceries"]
+# Every event_type spelling seen in the feed, mapped to its canonical type.
+# Anything not listed here is treated as an unknown event_type.
 EVENT_TYPE_MAP = {
     "view": "view", "page_view": "view", "product_view": "view",
     "add_to_cart": "add_to_cart", "cart_add": "add_to_cart", "addtocart": "add_to_cart",
     "purchase": "purchase", "checkout": "purchase",
 }
 EVENT_ID_RE = re.compile(r"^e-[0-9a-f]{13}$")
+# Landing file names: events_<6-digit sequence>_<UTC write time>.csv
 FILE_RE = re.compile(r"^events_(\d{6})_(\d{8}T\d{6})\.csv$")
 
 
 # ----------------------------------------------------------------- parsing
+# Lenient parsers for the messy fields. Each one returns the parsed value
+# plus a label saying HOW it was read (or why it failed), so the report can
+# count every format variant rather than only pass/fail.
 def parse_time(raw: str):
     """Return (datetime in UTC, format label) or (None, reason)."""
     s = raw.strip()
@@ -77,6 +89,8 @@ def parse_time(raw: str):
 
 
 def norm_category(raw: str):
+    """Return the canonical category for a raw value, or None if unknown.
+    Ignores case, extra whitespace and '&' vs 'and'."""
     key = raw.strip().lower().replace("&", "and")
     key = re.sub(r"\s+", " ", key)
     for c in CANON_CATEGORIES:
@@ -101,6 +115,8 @@ def parse_price(raw: str):
 
 
 def file_time(name: str):
+    """The write time encoded in a landing file's name (used to measure how
+    late each event arrived), or None if the name does not match."""
     m = FILE_RE.match(name)
     if not m:
         return None
@@ -108,6 +124,10 @@ def file_time(name: str):
 
 
 # ------------------------------------------------------------------ watch
+# --watch mode: does the generator write files atomically (write to
+# .partial, then rename) or can a reader see a file while it is still being
+# written? inotify gives an exact answer; polling is a best-effort fallback.
+# inotify event mask bits (from <sys/inotify.h>)
 IN_CLOSE_WRITE, IN_MOVED_TO, IN_CREATE = 0x8, 0x80, 0x100
 
 
@@ -134,6 +154,8 @@ def watch(folder: Path, seconds: float):
         print(f"inotify unavailable ({exc}); falling back to polling", file=sys.stderr)
         return watch_poll(folder, seconds)
 
+    # Read raw inotify events until the time is up and sort each final-name
+    # file into "arrived by rename" (safe) or "created in place" (unsafe).
     renamed_in, created_in_place, partial_created = set(), [], 0
     end = time.time() + seconds
     print(f"watching {folder} for {seconds:g}s with inotify...", file=sys.stderr)
@@ -221,6 +243,9 @@ def watch_poll(folder: Path, seconds: float):
 
 
 # ------------------------------------------------------------- first look
+# --columns mode: an assumption-free description of every column (blanks,
+# distinct values, numeric ranges, value "shapes"). Meant to be read before
+# any rules are written, so the rules come from the data, not from guesses.
 def shape(value: str) -> str:
     """The 'shape' of a value: digits become 9, letters become a (lower) or
     A (upper), anything else is kept. Runs of the same letter class are
@@ -240,6 +265,7 @@ def shape(value: str) -> str:
 
 
 def as_number(value: str):
+    """float(value), or None if it is not a plain number."""
     try:
         return float(value)
     except ValueError:
@@ -261,6 +287,8 @@ def first_look(folder: Path):
     columns: dict[int, Counter] = defaultdict(Counter)
     rows = 0
 
+    # Pass 1: tally every raw value per column position, plus file-level
+    # facts (header present?, identical files, row widths).
     for path in files:
         raw = path.read_bytes()
         hashes[hashlib.sha256(raw).hexdigest()] += 1
@@ -278,6 +306,7 @@ def first_look(folder: Path):
             for i, v in enumerate(row):
                 columns[i][v] += 1
 
+    # Pass 2: turn the tallies into a markdown report, one section per column.
     out = []
     p = out.append
     p(f"# First look: {folder}")
@@ -361,6 +390,9 @@ def first_look(folder: Path):
 
 
 # ------------------------------------------------- purchase deep-dives
+# Extra sections appended to the full profile that focus on purchases:
+# whether 'checkout' really means a purchase, and how much each data problem
+# moves the revenue figure when it is left unfixed.
 def read_data_rows(files):
     """Every data row (header removed) from the files, in sequence order."""
     rows = []
@@ -391,7 +423,13 @@ def first_seen(rows):
 
 
 def checkout_analysis(rows):
-    """Section 'Is checkout a purchase?'. Returns (report lines, json dict)."""
+    """Section 'Is checkout a purchase?'. Returns (report lines, json dict).
+
+    Compares 'checkout' with the other purchase spellings on two kinds of
+    evidence: their quantity distributions, and whether an add-to-cart came
+    earlier in the same session. If checkout looks like the others, mapping
+    it to 'purchase' is justified."""
+    # Group events by session and tally quantities per spelling.
     qty_by_group = defaultdict(Counter)   # group label -> raw quantity -> count
     sessions = defaultdict(list)          # session_id -> [(time, canonical, spelling)]
     for row in first_seen(rows):
@@ -408,6 +446,8 @@ def checkout_analysis(rows):
             qty_by_group[f"{canon} (all spellings)"][qty] += 1
         sessions[sid].append((ts, canon, spelling))
 
+    # Per session: count purchases, and check each purchase for an earlier
+    # add-to-cart.
     purchase_spellings = sorted({g for g in qty_by_group if "(all spellings)" not in g})
     per_session = Counter()
     both_sessions = 0
@@ -504,7 +544,11 @@ def purchase_revenue(rows, dedupe=True, ghp_div=True, exact_spelling=False,
 
 
 def revenue_impact(rows):
-    """Section 'Revenue impact of each problem, one at a time'."""
+    """Section 'Revenue impact of each problem, one at a time'.
+
+    Computes the corrected baseline, then re-runs it with exactly one rule
+    switched off per scenario, so each problem's effect on revenue is
+    isolated."""
     base, base_n = purchase_revenue(rows)
     scenarios = [
         ("no dedupe", dict(dedupe=False)),
@@ -539,6 +583,20 @@ def revenue_impact(rows):
 
 # ---------------------------------------------------------------- profile
 def profile(folder: Path, as_json: Path | None):
+    """Default mode: the full profile.
+
+    Outline:
+      1. list the landing folder (data files, leftover .partial, anything else)
+      2. per file: file-level checks (header, extra columns, identical content)
+      3. per row: place it in exactly one bucket, in this order:
+           short row -> exact duplicate -> reused event_id -> field checks
+         Field checks collect hard 'reasons' (quarantine) and 'soft' issues
+         (fixable by normalising, row stays clean).
+      4. cross-row checks: product catalogue, category and price consistency
+      5. naive vs corrected purchase revenue
+      6. write the markdown report (plus deep-dive sections), optional JSON
+    """
+    # ---- 1. what is in the landing folder
     all_entries = sorted(p.name for p in folder.iterdir())
     files = sorted((folder / n for n in all_entries if FILE_RE.match(n)),
                    key=lambda p: int(FILE_RE.match(p.name).group(1)))
@@ -548,6 +606,7 @@ def profile(folder: Path, as_json: Path | None):
     if not files:
         sys.exit(f"no events_*.csv files in {folder}")
 
+    # ---- accumulators filled in by the main loop
     f_stats = Counter()
     content_hash_first: dict[str, str] = {}
     identical_files: list[tuple[str, str]] = []
@@ -578,6 +637,7 @@ def profile(folder: Path, as_json: Path | None):
     revenue = Counter()
     purchases = Counter()
 
+    # ---- 2. + 3. main loop: files in sequence order, then rows in file order
     for path in files:
         name = path.name
         seqs.append(int(FILE_RE.match(name).group(1)))
@@ -612,6 +672,8 @@ def profile(folder: Path, as_json: Path | None):
             if any(len(r) > N for r in body):
                 f_stats["no header AND extra column"] += 1
 
+        # First sweep of the file: count widths and remember each row's content
+        # minus event_id, to spot "same row, different id" twins later.
         file_content_keys = Counter()
         file_rows = []
         for row in body:
@@ -751,6 +813,7 @@ def profile(folder: Path, as_json: Path | None):
             if "," in city:
                 soft.append("city with region suffix")
 
+            # 5. record issues and place the row in its final bucket
             for s in soft:
                 all_issue[s] += 1
             for rsn in reasons:
@@ -766,8 +829,9 @@ def profile(folder: Path, as_json: Path | None):
                 bucket["clean (after normalising)"] += 1
                 id_status[eid] = "clean"
 
-    # ---- duplicate / revenue impact (second pass over clean, first-seen rows
-    #      is not needed: we compute naive vs correct from the raw rows again)
+    # ---- 4. cross-row checks. Treat the most common plain GHS price and the
+    #      most common category of each product as its "catalogue" value, then
+    #      check odd-looking prices and category spellings against it.
     known_products = {p for p in product_price}
     unknown_pid_rows = sum(1 for pid, *_ in rows_for_price_check if pid not in known_products)
 
@@ -798,7 +862,8 @@ def profile(folder: Path, as_json: Path | None):
         else:
             cat_variant_check[(raw_c, f"WRONG category (product is really {usual_cat[pid]})")] += 1
 
-    # revenue: naive reading vs deduplicated, normalised reading
+    # ---- 5. revenue: naive reading vs deduplicated, normalised reading
+    #      (a separate pass over the raw files, independent of the buckets)
     naive, correct = 0.0, 0.0
     naive_n, correct_n = 0, 0
     seen_k, seen_e = set(), set()
@@ -839,7 +904,8 @@ def profile(folder: Path, as_json: Path | None):
                 correct += q * pr
                 correct_n += 1
 
-    # ------------------------------------------------------------- report
+    # ---- 6. report: markdown to stdout, then the deep-dive sections,
+    #      then (optionally) the same numbers as JSON
     total_bucketed = sum(bucket.values())
     out = []
     p = out.append
@@ -965,8 +1031,11 @@ def profile(folder: Path, as_json: Path | None):
         }, indent=2, default=str))
 
 
+# ------------------------------------------------------------------ entry
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    """Parse arguments and run one of the three modes: --columns (first
+    look), --watch N (atomic-write check) or, by default, the full profile."""
+    ap =argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--landing", type=Path,
                     default=Path(os.environ.get("LANDING_DIR", "/opt/kloudkart/landing")))
     ap.add_argument("--watch", type=float, default=0,
