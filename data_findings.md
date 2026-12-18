@@ -1,6 +1,6 @@
 # Data Findings: Kloud Kart Shopper-Event Feed
  
-**Status:** Phase 1 complete. Items marked **DECISION** are judgement calls to confirm before the pipeline is built. Every figure below comes from the evidence files listed under "How this was produced".
+**Status:** Phase 1 complete. Items marked **DECISION** are judgement calls, all confirmed on 2026-12-18. Every figure below comes from the evidence files listed under "How this was produced".
  
 ## How this was produced
  
@@ -193,7 +193,7 @@ The profiler's "corrected" figure is GHS 240 higher than the one above because i
 | `ab_variant` blank in a third of rows | An experiment column. Blank means "not in the test". |
  
 ## Open items before the pipeline is built
-1. Confirm the **DECISION** items: `checkout` counts as a purchase, category comes from product ID, unknown products are kept and flagged, blank sessions are kept, Lagos is kept.
+1. **DECISION** items confirmed on 2026-12-18: `checkout` counts as a purchase, category comes from product ID, unknown products are kept and flagged, blank sessions are kept, Lagos is kept.
 2. Choose the scoreboard lateness threshold in ADR 0003. These figures suggest about 30 minutes.
 3. Choose how the pipeline avoids reading half-written files (problem 9) in Phase 3.
  
