@@ -1,0 +1,1 @@
+-- Will create the raw events table.

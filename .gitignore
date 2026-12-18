@@ -1,0 +1,18 @@
+# Secrets and local config
+.env
+
+# Generated data and Spark state (folders kept via .gitkeep)
+landing/*
+checkpoints/*
+!**/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Logs and Spark/Derby artifacts
+*.log
+spark-warehouse/
+metastore_db/
+derby.log

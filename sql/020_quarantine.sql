@@ -1,0 +1,1 @@
+-- Will create the quarantine table for rejected records.

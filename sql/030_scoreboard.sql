@@ -1,0 +1,1 @@
+-- Will create the scoreboard (aggregate) table.
