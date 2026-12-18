@@ -1,1 +1,35 @@
--- Will create the raw events table.
+CREATE TABLE IF NOT EXISTS raw_events (
+    event_id        text          PRIMARY KEY CHECK (event_id <> ''),
+    event_time      timestamptz   NOT NULL,
+
+    session_id      text          CHECK (session_id  <> ''),
+    customer_id     text          CHECK (customer_id <> ''),
+    product_id      integer,
+
+    category        text          NOT NULL
+        REFERENCES categories (category),
+    category_source text          NOT NULL
+        CHECK (category_source IN ('product', 'text', 'none')),
+
+    event_type      text          NOT NULL
+        CHECK (event_type IN ('view', 'add_to_cart', 'purchase')),
+    quantity        integer       NOT NULL CHECK (quantity > 0),
+
+    unit_price_ghs  numeric(12,2) NOT NULL CHECK (unit_price_ghs >= 0),
+    currency        text          NOT NULL CHECK (currency IN ('GHS', 'GHp')),
+
+    device          text,
+    city            text,
+    ab_variant      text          CHECK (ab_variant IN ('A', 'B')),
+
+    raw_line        text          NOT NULL,
+    source_file     text          NOT NULL,
+    file_landed_at  timestamptz   NOT NULL,
+    loaded_at       timestamptz   NOT NULL DEFAULT now(),
+    loaded_batch_id bigint        NOT NULL,
+
+    CHECK ((category = 'unknown') = (category_source = 'none'))
+);
+
+CREATE INDEX IF NOT EXISTS raw_events_event_time_idx  ON raw_events (event_time);
+CREATE INDEX IF NOT EXISTS raw_events_source_file_idx ON raw_events (source_file);
