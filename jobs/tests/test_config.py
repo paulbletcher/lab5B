@@ -41,6 +41,11 @@ class ConfigTests(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     parse_settings(argv, ENV)
 
+    def test_log_file_is_optional(self):
+        self.assertIsNone(parse_settings([], ENV).log_file)
+        s = parse_settings(["--log-file", "/opt/kloudkart/checkpoints/logs/run.log"], ENV)
+        self.assertEqual(s.log_file, Path("/opt/kloudkart/checkpoints/logs/run.log"))
+
     def test_no_secrets_in_settings(self):
         # brief: no password in code; psycopg reads PG* variables itself
         s = parse_settings([], dict(ENV, PGPASSWORD="secret"))

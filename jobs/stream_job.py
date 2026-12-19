@@ -22,6 +22,9 @@ What it does, every --trigger-seconds (default 5, decision 3.9):
 
 Any failure stops the job with an error, never quietly (decision 2.1): a
 failed batch, a database error, or the settler thread failing.
+
+Stopping: Ctrl-C or `docker stop` (SIGINT / SIGTERM) asks the job to stop; it
+finishes cleanly with exit code 0 (decision 3.11).
 """
 
 from __future__ import annotations
@@ -29,7 +32,9 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import os
+import signal
 import sys
+import threading
 import tempfile
 import time
 import zipfile
@@ -56,13 +61,26 @@ FRESHNESS_BAR_S = 30   # the brief's landed-to-queryable target
 log = logging.getLogger("kloudkart.stream")
 
 
-def setup_logging() -> None:
-    """Timestamped log lines in UTC, to stdout (the container log)."""
+def setup_logging(log_file: Path | None = None) -> None:
+    """Timestamped log lines in UTC, to stdout and, with --log-file, also
+    appended to that file (UTF-8), so a run's log can be kept as evidence."""
     logging.Formatter.converter = time.gmtime
+    handlers: list[logging.Handler] = [logging.StreamHandler(sys.stdout)]
+    if log_file is not None:
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        handlers.append(logging.FileHandler(log_file, encoding="utf-8"))
     logging.basicConfig(
-        level=logging.INFO, stream=sys.stdout,
+        level=logging.INFO, handlers=handlers,
         format="%(asctime)sZ %(levelname)s %(name)s: %(message)s",
         datefmt="%Y-%m-%dT%H:%M:%S")
+    # Py4J (the Python-Java bridge) logs every call at INFO: noise.
+    logging.getLogger("py4j").setLevel(logging.WARNING)
+
+
+def parse_file_for_udf(text):
+    """parse_file, wrapped without type hints: PySpark 4 tries to read a
+    UDF's type hints to pick a UDF kind, and warns when it can't."""
+    return parse_file(text)
 
 
 def ship_common_package(spark: SparkSession) -> None:
@@ -123,8 +141,8 @@ def make_batch_handler(settings: Settings):
 
 
 def main(argv: list[str] | None = None) -> int:
-    setup_logging()
     settings = parse_settings(argv)
+    setup_logging(settings.log_file)
     log.info("starting %s: landing %s, reading %s, checkpoint %s, trigger %ds",
              settings.stream_name, settings.landing_dir, settings.ready_dir,
              settings.checkpoint_dir, settings.trigger_seconds)
@@ -135,6 +153,19 @@ def main(argv: list[str] | None = None) -> int:
              .getOrCreate())
     spark.sparkContext.setLogLevel("WARN")
     ship_common_package(spark)
+
+    # Decision 3.11: our own handler for Ctrl-C (SIGINT) and `docker stop`
+    # (SIGTERM), installed AFTER Spark starts so it replaces PySpark's. It
+    # only raises a flag. PySpark's handler calls into Java from inside the
+    # signal, on the same connection the main thread is already using, which
+    # fails ("reentrant call") and turned a clean stop into a crash.
+    stop_requested = threading.Event()
+
+    def request_stop(signum, _frame) -> None:
+        stop_requested.set()
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
 
     query_holder: dict = {}
 
@@ -148,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     settler = Settler(settings.landing_dir, settings.ready_dir, on_failure=stop_job)
     settler.start()
 
-    parse_file_udf = F.udf(parse_file, FILE_LINES_TYPE)
+    parse_file_udf = F.udf(parse_file_for_udf, FILE_LINES_TYPE)
     lines = (spark.readStream
              .format("text")
              .option("wholetext", "true")           # one row per file (decision 3.6)
@@ -169,15 +200,23 @@ def main(argv: list[str] | None = None) -> int:
         query.stop()
     log.info("stream %s started", settings.stream_name)
 
+    # Wait, checking once a second whether a stop was asked for or the query
+    # ended on its own (a failed batch, or the settler stopped it). Calls into
+    # Java happen only here in the main thread, never inside a signal handler.
     exit_code = 0
     try:
-        query.awaitTermination()
-    except KeyboardInterrupt:
-        log.info("interrupted: stopping the stream")
-        query.stop()
-    except Exception:   # noqa: BLE001 - a failed batch: log it and exit non-zero
-        log.exception("stream %s failed", settings.stream_name)
-        exit_code = 1
+        while query.isActive:
+            if stop_requested.wait(1.0):
+                # A batch in progress is cut off: if it hadn't committed, its
+                # transaction rolls back; if it had, the next start re-runs it
+                # and inserts nothing (decision 2.18). Safe either way.
+                log.info("stop requested: stopping the stream")
+                query.stop()
+                break
+        error = query.exception()
+        if error is not None:
+            log.error("stream %s failed: %s", settings.stream_name, error)
+            exit_code = 1
     finally:
         settler.stop()
         settler.join(timeout=5)

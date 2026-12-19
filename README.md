@@ -38,7 +38,7 @@ In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_
    ```powershell
    docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py
    ```
-   Options: `--trigger-seconds N` (default 5) and `--stream-name NAME` (default `raw_events_v1`; also names the checkpoint folder).
+   Options: `--trigger-seconds N` (default 5), `--stream-name NAME` (default `raw_events_v1`; also names the checkpoint folder) and `--log-file PATH` (also append the job's log lines to a file, e.g. `/opt/kloudkart/checkpoints/logs/run.log`; copy it out with `docker compose cp`).
 3. Start the feed (terminal 2), for example 3 minutes:
    ```powershell
    docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3

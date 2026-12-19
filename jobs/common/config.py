@@ -24,6 +24,7 @@ class Settings:
     checkpoint_dir: Path      # Spark's memory of which files it has processed
     stream_name: str          # pipeline_metrics.stream_name and Spark's query name
     trigger_seconds: int      # how often a micro-batch starts (decision 3.9)
+    log_file: Path | None = None        # also write the job's log lines here
     db_connect_timeout_s: int = 10      # give up connecting after this long
     db_statement_timeout_s: int = 60    # no single SQL statement may run longer
 
@@ -42,6 +43,8 @@ def parse_settings(argv: list[str] | None = None,
                         help=f"stream and checkpoint name (default {DEFAULT_STREAM_NAME})")
     parser.add_argument("--trigger-seconds", type=int, default=DEFAULT_TRIGGER_SECONDS,
                         help=f"start a micro-batch every N seconds (default {DEFAULT_TRIGGER_SECONDS})")
+    parser.add_argument("--log-file", type=Path, default=None,
+                        help="also append the job's log lines to this file (evidence)")
     args = parser.parse_args(argv)
 
     if not STREAM_NAME_RE.match(args.stream_name):
@@ -55,4 +58,5 @@ def parse_settings(argv: list[str] | None = None,
     return Settings(landing_dir=landing, ready_dir=landing / "ready",
                     checkpoint_dir=checkpoints / args.stream_name,
                     stream_name=args.stream_name,
-                    trigger_seconds=args.trigger_seconds)
+                    trigger_seconds=args.trigger_seconds,
+                    log_file=args.log_file)
