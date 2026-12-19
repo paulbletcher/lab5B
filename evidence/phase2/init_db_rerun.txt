@@ -1,0 +1,21 @@
+﻿-> 005_categories.sql
+-> 010_raw_events.sql
+-> 020_quarantine.sql
+-> 030_scoreboard.sql
+-> 040_pipeline_metrics.sql
+-> 050_product_catalog.sql
+-> 055_product_catalog_data.sql
+
+-> check the result
+      table_name       | row_count 
+-----------------------+-----------
+ categories            |         5
+ product_catalog       |        26
+ raw_events            |         0
+ quarantine            |         0
+ scoreboard            |         0
+ pipeline_metrics      |         0
+ pipeline_file_metrics |         0
+(7 rows)
+
+Database is ready.
