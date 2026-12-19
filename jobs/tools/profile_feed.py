@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""
+r"""
 profile_feed.py - Phase 1 diagnosis of the Kloud Kart shopper-event feed.
 
 Reads every events_*.csv in the landing folder, in sequence order, and counts
@@ -25,8 +25,11 @@ Standard library only, so it runs inside the Spark container as-is:
     docker compose exec spark python3 /opt/kloudkart/jobs/tools/profile_feed.py --watch 120
 
     # product catalogue as SQL for product_catalog: SQL on stdout, summary on
-    # stderr (-T keeps docker from turning newlines into CRLF)
-    docker compose exec -T spark python3 /opt/kloudkart/jobs/tools/profile_feed.py --catalog-sql > sql/055_product_catalog_data.sql
+    # stderr (-T keeps docker from turning newlines into CRLF). Command for
+    # Windows PowerShell: Out-File -Encoding utf8 is used instead of ">"
+    # because ">" in Windows PowerShell writes UTF-16, which PostgreSQL
+    # can't read.
+    docker compose exec -T spark python3 /opt/kloudkart/jobs/tools/profile_feed.py --catalog-sql | Out-File -Encoding utf8 sql\055_product_catalog_data.sql
 
 It never modifies the landing folder.
 """
@@ -1100,8 +1103,10 @@ def catalog_sql(folder: Path):
         return s.encode("ascii", "backslashreplace").decode().replace("\n", " ")
 
     landing = ascii_text(str(folder))
+    target = CATALOG_SQL_TARGET.replace("/", "\\")
     command = (f"docker compose exec -T spark python3 /opt/kloudkart/jobs/tools/"
-               f"profile_feed.py --catalog-sql --landing {landing} > {CATALOG_SQL_TARGET}")
+               f"profile_feed.py --catalog-sql --landing {landing}"
+               f" | Out-File -Encoding utf8 {target}")
     # left-out list as comment lines of about 74 characters, never splitting
     # an entry such as "123 (4)" across lines
     left_out_lines, line = [], ""
