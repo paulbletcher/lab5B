@@ -466,10 +466,13 @@ BEGIN
         failed := failed || 'product_catalog rejected 9027 Beauty'::text;
     END IF;
 
+    -- Two separate statements: a check in the same statement as the insert
+    -- would read the table as it was before the insert, and never see the row.
     IF pg_temp.is_rejected($q$
-        SELECT pg_temp.load_event('e-test-0401', p_category => 'Beauty', p_product_id => 9027)$q$)
-       OR NOT EXISTS (SELECT 1 FROM raw_events WHERE event_id = 'e-test-0401') THEN
-        failed := failed || 'raw_events did not accept a Beauty row'::text;
+        SELECT pg_temp.load_event('e-test-0401', p_category => 'Beauty', p_product_id => 9027)$q$) THEN
+        failed := failed || 'raw_events rejected a Beauty row'::text;
+    ELSIF NOT EXISTS (SELECT 1 FROM raw_events WHERE event_id = 'e-test-0401') THEN
+        failed := failed || 'raw_events did not store the Beauty row'::text;
     END IF;
 
     -- e-test-0001 (test 1) uses Fashion, so Fashion is in use even on an

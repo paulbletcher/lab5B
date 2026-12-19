@@ -1,6 +1,6 @@
 ﻿-> test_constraints.sql
- test_no | result |                                                           test                                                            
----------+--------+---------------------------------------------------------------------------------------------------------------------------
+ test_no | result |                                     test                                     
+---------+--------+------------------------------------------------------------------------------
        1 | PASS   | first load of 3 new events inserts 3
        2 | PASS   | re-upload of 3 under a new file name plus 1 new inserts only 1
        3 | PASS   | reused event_id on different content is not inserted again
@@ -12,16 +12,13 @@
        9 | PASS   | unknown/none category and NULL session, customer, product are accepted
       10 | PASS   | metrics must add up; file metrics need an existing batch
       11 | PASS   | upsert adds 2 + 3 into one row of 5; plain duplicate INSERT rejected
-      12 | FAIL   | new category Beauty works everywhere; in-use category cannot be deleted -- failed: raw_events did not accept a Beauty row
+      12 | PASS   | new category Beauty works everywhere; in-use category cannot be deleted
 (12 rows)
 
  passed | failed 
 --------+--------
-     11 |      1
+     12 |      0
 (1 row)
 
-psql:<stdin>:509: ERROR:  constraint tests failed: 1 failed, 12 of 12 reported
-CONTEXT:  PL/pgSQL function inline_code_block line 10 at RAISE
-FAILED: test_constraints.sql (psql exit code 3)
 
-1 of 1 test file(s) failed: test_constraints.sql
+All 1 test file(s) passed.
