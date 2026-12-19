@@ -21,6 +21,44 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test_db.ps1   # run sql\tests
 
 `init_db.ps1 -Reset` drops and recreates every pipeline table, which deletes all loaded data. Clear the Spark checkpoint too before restarting the job, or Spark will skip files it has already processed.
 
+## Run the Python tests
+
+All pure-Python tests, plus the writer's SQL against the database (rolled back, leaves no trace). Run from the repo root once the tables exist:
+
+```powershell
+docker compose exec -e PYTHONDONTWRITEBYTECODE=1 spark sh -c 'for t in /opt/kloudkart/jobs/tests/test_*.py; do python3 $t || exit 1; done'
+```
+
+## Run the pipeline
+
+In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_checkpoints`, so both are Docker volumes, not folders in the repo. The generator therefore runs inside the Spark container.
+
+1. Create the tables (once): `powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1`
+2. Start the job (terminal 1). It keeps running; stop it with Ctrl-C:
+   ```powershell
+   docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py
+   ```
+   Options: `--trigger-seconds N` (default 5) and `--stream-name NAME` (default `raw_events_v1`; also names the checkpoint folder).
+3. Start the feed (terminal 2), for example 3 minutes:
+   ```powershell
+   docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3
+   ```
+4. Re-upload test (the outage replay): `docker compose exec spark python3 /opt/kloudkart/event_generator.py --replay /opt/kloudkart/landing --out /opt/kloudkart/landing`
+
+How files flow: the generator writes into `landing/`. The job's settler thread hard-links each file into `landing/ready/` once it has not changed for 2 seconds (so Spark never reads a half-written file), and Spark reads only `landing/ready/`. The originals stay in `landing/`, so `--replay` works as documented. Each batch is logged with its counts.
+
+### Start again from nothing
+
+Stop the job first (Ctrl-C), then:
+
+```powershell
+docker compose exec spark sh -c 'rm -f /opt/kloudkart/landing/*.csv /opt/kloudkart/landing/.*.partial /opt/kloudkart/landing/ready/*.csv'
+docker compose exec spark rm -rf /opt/kloudkart/checkpoints/raw_events_v1
+powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset
+```
+
+Always clear all three together: files, checkpoint and tables. A checkpoint without its tables, or tables without their checkpoint, no longer describe the same data.
+
 ## Folder map
 
 | Path | Purpose |
@@ -29,8 +67,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test_db.ps1   # run sql\tests
 | `jobs/` | Mounted into Spark at `/opt/kloudkart/jobs`. Everything Spark runs lives here |
 | `sql/` | Database DDL, run in numeric order |
 | `scripts/` | Host-side scripts (not run in Spark) |
-| `landing/` | Generator output (gitignored) |
-| `checkpoints/` | Spark checkpoints (gitignored) |
+| `landing/` | Generator output (gitignored). Unused while `.env` sets `LANDING_DIR=spark_landing` (a Docker volume); the job reads `landing/ready/` inside the volume |
+| `checkpoints/` | Spark checkpoints (gitignored). Unused while `.env` sets `CHECKPOINT_DIR=spark_checkpoints` (a Docker volume) |
 | `evidence/` | Proof from real runs: load_test, latency, alerts, drills, screenshots |
 | `decisions/` | Architecture decision records |
 | `event_generator.py` | Feed generator |

@@ -13,8 +13,12 @@ to produce rows in.
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 from collections import Counter
+from dataclasses import dataclass, field
+
+from common.cleaning import KIND_HEADER, RESULT_KEYS, clean_line
 
 # The generator's file names: events_<6-digit sequence>_<write time>.csv.
 # Re-uploads get NEW sequence numbers that continue after the last one, so
@@ -122,3 +126,67 @@ def row_key(row: dict) -> tuple[str, str]:
     if row["event_id"] is not None:
         return ("id", row["event_id"])
     return ("line", row["raw_line"])
+
+
+# ------------------------------------------------- used by the Spark job
+
+def parse_file(text: str | None) -> list[dict]:
+    """What the job's UDF does with one whole file (decisions 3.2 and 3.6):
+    split it into numbered lines and run clean_line on each.
+
+    Returns one dict per line: line_no (1, 2, 3...), raw_line, and every key
+    of clean_line's result. Header lines are included (kind "header"), so
+    the job can count them per file. An empty file gives [].
+    """
+    lines = []
+    for line_no, raw in enumerate(split_file_lines(text or ""), start=1):
+        result = clean_line(raw)
+        lines.append({"line_no": line_no, "raw_line": raw,
+                      **{key: result[key] for key in RESULT_KEYS}})
+    return lines
+
+
+def as_utc(value: dt.datetime | None) -> dt.datetime | None:
+    """A datetime marked as UTC. Spark hands timestamps back to Python
+    without a time zone; the job runs with its time zone set to UTC, so they
+    ARE UTC, and this makes that explicit before they reach PostgreSQL."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=dt.timezone.utc)
+    return value.astimezone(dt.timezone.utc)
+
+
+@dataclass
+class AssembledBatch:
+    """One micro-batch, ready for first_copies and the writer."""
+    files: dict[str, dt.datetime] = field(default_factory=dict)  # file -> landed at
+    rows: list[dict] = field(default_factory=list)       # every non-header line
+    headers: Counter = field(default_factory=Counter)    # header lines, per file
+    unusable_product_ids: Counter = field(default_factory=Counter)  # per file
+
+
+def assemble_batch(collected: list[dict]) -> AssembledBatch:
+    """Turn the rows Spark collected for one batch into an AssembledBatch.
+
+    Each collected dict has source_file, file_landed_at and the fields of one
+    line from parse_file. A file with no lines at all arrives as one dict
+    whose line_no is None (Spark's explode_outer keeps it), so it still gets
+    its metrics row. Header lines are counted, then dropped; lines with an
+    unusable product ID are counted (decision 3.5) and kept. Times are marked
+    as UTC.
+    """
+    batch = AssembledBatch()
+    for row in collected:
+        path = row["source_file"]
+        batch.files[path] = as_utc(row["file_landed_at"])
+        if row["line_no"] is None:
+            continue                       # an empty file
+        if row["kind"] == KIND_HEADER:
+            batch.headers[path] += 1
+            continue
+        if row["product_id_unusable"]:
+            batch.unusable_product_ids[path] += 1
+        batch.rows.append(dict(row, event_time=as_utc(row["event_time"]),
+                               file_landed_at=batch.files[path]))
+    return batch

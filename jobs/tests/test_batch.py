@@ -6,6 +6,7 @@ Plain unittest (built into Python). Run inside the container:
     docker compose exec -e PYTHONDONTWRITEBYTECODE=1 spark python3 /opt/kloudkart/jobs/tests/test_batch.py -v
 """
 
+import datetime as dt
 import sys
 import unittest
 from pathlib import Path
@@ -15,9 +16,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from common.batch import (  # noqa: E402
-    file_name, file_order_key, file_sequence, first_copies, row_key,
-    split_file_lines,
+    as_utc, assemble_batch, file_name, file_order_key, file_sequence,
+    first_copies, parse_file, row_key, split_file_lines,
 )
+from common.cleaning import HEADER  # noqa: E402
+
+UTC = dt.timezone.utc
 
 READY = "file:///opt/kloudkart/landing/ready/"
 
@@ -171,6 +175,72 @@ class FirstCopiesTests(unittest.TestCase):
 
     def test_empty_batch(self):
         self.assertEqual(first_copies([]), ([], {}))
+
+
+GOOD_LINE = ("e-0a1b2c3d4e5f6,2026-12-19 16:40:02,s-41f2,,9003,"
+             "Phones and Accessories,view,1,85.00,GHS,android,Accra")
+
+
+class ParseFileTests(unittest.TestCase):
+    def test_lines_are_numbered_and_cleaned(self):
+        text = ",".join(HEADER) + "\r\n" + GOOD_LINE + "\r\n" + "e-0a1b2c3d4e5f8,short\r\n"
+        lines = parse_file(text)
+        self.assertEqual([(l["line_no"], l["kind"]) for l in lines],
+                         [(1, "header"), (2, "clean"), (3, "quarantine")])
+        self.assertEqual(lines[1]["raw_line"], GOOD_LINE)
+        self.assertEqual(lines[1]["event_id"], "e-0a1b2c3d4e5f6")
+        self.assertEqual(lines[2]["reason"], "short_row")
+
+    def test_empty_or_missing_text_gives_no_lines(self):
+        self.assertEqual(parse_file(""), [])
+        self.assertEqual(parse_file(None), [])
+
+
+def collected(source_file, line, landed=dt.datetime(2026, 12, 19, 16, 40, 5)):
+    """One row as Spark's collect() hands it back: naive times, as Spark
+    returns them, plus the file's path and landing time."""
+    if line is None:   # a file with no lines (explode_outer)
+        fields = dict.fromkeys(["line_no", "raw_line", "kind", "event_time",
+                                "product_id_unusable"])
+    else:
+        fields = dict(line)
+        if fields["event_time"] is not None:
+            fields["event_time"] = fields["event_time"].replace(tzinfo=None)
+    return dict(fields, source_file=source_file, file_landed_at=landed)
+
+
+class AssembleBatchTests(unittest.TestCase):
+    def test_headers_counted_and_dropped_rows_kept(self):
+        lines = parse_file(",".join(HEADER) + "\r\n" + GOOD_LINE + "\r\n")
+        batch = assemble_batch([collected(FILE_13, l) for l in lines])
+        self.assertEqual(batch.headers, {FILE_13: 1})
+        self.assertEqual([r["line_no"] for r in batch.rows], [2])
+
+    def test_empty_file_is_still_in_the_batch(self):
+        batch = assemble_batch([collected(FILE_10, None)])
+        self.assertIn(FILE_10, batch.files)
+        self.assertEqual(batch.rows, [])
+
+    def test_unusable_product_ids_are_counted_and_kept(self):
+        lines = parse_file(GOOD_LINE.replace(",9003,", ",abc,") + "\n")
+        batch = assemble_batch([collected(FILE_13, l) for l in lines])
+        self.assertEqual(batch.unusable_product_ids, {FILE_13: 1})
+        self.assertEqual(len(batch.rows), 1)
+
+    def test_times_are_marked_as_utc(self):
+        lines = parse_file(GOOD_LINE + "\n")
+        batch = assemble_batch([collected(FILE_13, l)
+                                for l in lines])
+        row = batch.rows[0]
+        self.assertEqual(row["event_time"], dt.datetime(2026, 12, 19, 16, 40, 2, tzinfo=UTC))
+        self.assertEqual(row["file_landed_at"], dt.datetime(2026, 12, 19, 16, 40, 5, tzinfo=UTC))
+        self.assertEqual(batch.files[FILE_13].utcoffset(), dt.timedelta(0))
+
+    def test_as_utc(self):
+        self.assertIsNone(as_utc(None))
+        plus_one = dt.timezone(dt.timedelta(hours=1))
+        self.assertEqual(as_utc(dt.datetime(2026, 12, 19, 17, 0, tzinfo=plus_one)),
+                         dt.datetime(2026, 12, 19, 16, 0, tzinfo=UTC))
 
 
 if __name__ == "__main__":
