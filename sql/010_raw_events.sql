@@ -28,7 +28,9 @@ CREATE TABLE IF NOT EXISTS raw_events (
     loaded_at       timestamptz   NOT NULL DEFAULT now(),
     loaded_batch_id bigint        NOT NULL,
 
-    CHECK ((category = 'unknown') = (category_source = 'none'))
+    CHECK ((category = 'unknown') = (category_source = 'none')),
+    -- a category looked up by product needs a product_id
+    CHECK (category_source <> 'product' OR product_id IS NOT NULL)
 );
 
 CREATE INDEX IF NOT EXISTS raw_events_event_time_idx  ON raw_events (event_time);
