@@ -53,7 +53,8 @@ CREATE FUNCTION pg_temp.load_event(
     p_session_id      text    DEFAULT 's-test-0001',
     p_customer_id     text    DEFAULT 'c-test-0001',
     p_product_id      integer DEFAULT 9015,
-    p_currency        text    DEFAULT 'GHS'
+    p_currency        text    DEFAULT 'GHS',
+    p_ab_variant      text    DEFAULT 'A'
 ) RETURNS integer LANGUAGE plpgsql AS $$
 DECLARE
     n integer;
@@ -66,7 +67,7 @@ BEGIN
     SELECT p_event_id, timestamptz '1999-01-01 00:00:10+00',
            p_session_id, p_customer_id, p_product_id,
            p_category, p_category_source, p_event_type, p_quantity,
-           10.00, p_currency, 'mobile', 'Accra', 'A',
+           10.00, p_currency, 'mobile', 'Accra', p_ab_variant,
            'TEST-ONLY raw line for ' || p_event_id, p_source_file,
            timestamptz '1999-01-01 00:00:15+00', -1
     WHERE NOT EXISTS (SELECT 1 FROM quarantine q WHERE q.event_id = p_event_id)
@@ -264,6 +265,7 @@ END $$;
 --   checkout:       finding 3 (checkout is mapped to purchase before loading)
 --   quantity 0:     finding 10
 --   session_id '':  finding 13 (blank becomes NULL, never '')
+--   ab_variant '':  decision 3.5 (blank becomes NULL, never '')
 --   appliances, category/source pairs: finding 6 (category from product ID)
 --   USD:            finding 1 (only GHS and GHp)
 --   product_id NULL with source product: finding 6 (a category looked up
@@ -284,6 +286,8 @@ BEGIN
          $q$SELECT pg_temp.load_event('e-test-0202', p_quantity => 0)$q$),
         ('raw_events session_id empty',
          $q$SELECT pg_temp.load_event('e-test-0203', p_session_id => '')$q$),
+        ('raw_events ab_variant empty',
+         $q$SELECT pg_temp.load_event('e-test-0210', p_ab_variant => '')$q$),
         ('raw_events category appliances (not in categories)',
          $q$SELECT pg_temp.load_event('e-test-0204', p_category => 'appliances')$q$),
         ('raw_events Fashion with source none',
@@ -308,7 +312,7 @@ BEGIN
             failed := failed || ('accepted: ' || c.label);
         END IF;
     END LOOP;
-    PERFORM pg_temp.report(8, 'bad values are rejected (11 cases)', failed);
+    PERFORM pg_temp.report(8, 'bad values are rejected (12 cases)', failed);
 END $$;
 
 -- ---------------------------------------------------------------------------
@@ -317,6 +321,7 @@ END $$;
 
 -- Test 9: findings 12 and 13 (DECISION: keep and flag). An unknown category
 -- with source 'none', and NULL session, customer and product IDs, are valid.
+-- Decision 3.5: any experiment variant (here a new 'C') and NULL are valid.
 DO $$
 DECLARE
     c      record;
@@ -330,7 +335,11 @@ BEGIN
         ('e-test-0303', 'customer_id NULL',
          $q$SELECT pg_temp.load_event('e-test-0303', p_customer_id => NULL)$q$),
         ('e-test-0304', 'product_id NULL with source text',
-         $q$SELECT pg_temp.load_event('e-test-0304', p_product_id => NULL, p_category_source => 'text')$q$)
+         $q$SELECT pg_temp.load_event('e-test-0304', p_product_id => NULL, p_category_source => 'text')$q$),
+        ('e-test-0305', 'ab_variant C (a new variant)',
+         $q$SELECT pg_temp.load_event('e-test-0305', p_ab_variant => 'C')$q$),
+        ('e-test-0306', 'ab_variant NULL',
+         $q$SELECT pg_temp.load_event('e-test-0306', p_ab_variant => NULL)$q$)
     ) AS t(event_id, label, sql)
     LOOP
         IF pg_temp.is_rejected(c.sql) THEN
@@ -339,7 +348,7 @@ BEGIN
             failed := failed || ('not stored: ' || c.label);
         END IF;
     END LOOP;
-    PERFORM pg_temp.report(9, 'unknown/none category and NULL session, customer, product are accepted', failed);
+    PERFORM pg_temp.report(9, 'unknown/none category, NULL session, customer, product, and any ab_variant are accepted', failed);
 END $$;
 
 -- ---------------------------------------------------------------------------

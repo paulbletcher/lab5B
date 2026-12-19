@@ -30,7 +30,9 @@ CREATE TABLE IF NOT EXISTS raw_events (
 
     device          text,
     city            text,
-    ab_variant      text          CHECK (ab_variant IN ('A', 'B')),
+    -- any experiment variant is kept (A, B, or a new C): it is business data
+    -- that can grow, so it is not a fixed list (decision 3.5)
+    ab_variant      text          CHECK (ab_variant <> ''),
 
     raw_line        text          NOT NULL,
     source_file     text          NOT NULL,
