@@ -2,6 +2,10 @@
 --
 -- Each rejected row is kept with its raw line, the reason and the source
 -- file. Rows are never dropped silently.
+-- reason is the FIRST check the row fails, in the order the cleaning code
+-- runs them (decision 3.3). too_many_fields (more than 13 fields) and
+-- invalid_quantity (not a whole number) have not appeared in the feed yet,
+-- but need a reason: an unlisted reason would fail the whole batch.
 -- An event_id is "used up" the first time it is seen in either table: a row
 -- is not quarantined if its event_id is already in raw_events, and the
 -- loader skips raw_events rows whose event_id is already here.
@@ -12,9 +16,11 @@ CREATE TABLE IF NOT EXISTS quarantine (
     event_id        text        CHECK (event_id <> ''),
     reason          text        NOT NULL CHECK (reason IN (
                         'short_row',
+                        'too_many_fields',
                         'missing_event_id',
                         'invalid_event_time',
                         'unknown_event_type',
+                        'invalid_quantity',
                         'non_positive_quantity',
                         'invalid_price',
                         'unknown_currency'

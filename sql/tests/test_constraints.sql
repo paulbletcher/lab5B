@@ -484,6 +484,31 @@ BEGIN
     PERFORM pg_temp.report(12, 'new category Beauty works everywhere; in-use category cannot be deleted', failed);
 END $$;
 
+-- Test 13: every reason the cleaning code can give is accepted by quarantine
+-- (decision 3.3). Test 8 proves an unlisted reason is refused; this proves
+-- no listed reason is refused, so a real bad row never fails its batch.
+DO $$
+DECLARE
+    r      text;
+    failed text[];
+BEGIN
+    FOREACH r IN ARRAY ARRAY['short_row', 'too_many_fields', 'missing_event_id',
+                             'invalid_event_time', 'unknown_event_type',
+                             'invalid_quantity', 'non_positive_quantity',
+                             'invalid_price', 'unknown_currency']
+    LOOP
+        IF pg_temp.is_rejected(format(
+               $q$SELECT pg_temp.quarantine_row(NULL, %L, %L)$q$,
+               r, 'TEST-ONLY reason ' || r)) THEN
+            failed := failed || ('rejected: ' || r);
+        ELSIF NOT EXISTS (SELECT 1 FROM quarantine
+                          WHERE raw_line = 'TEST-ONLY reason ' || r) THEN
+            failed := failed || ('not stored: ' || r);
+        END IF;
+    END LOOP;
+    PERFORM pg_temp.report(13, 'every cleaning reason is accepted (9 reasons)', failed);
+END $$;
+
 -- ---------------------------------------------------------------------------
 -- Results
 -- ---------------------------------------------------------------------------
@@ -505,8 +530,8 @@ BEGIN
     SELECT count(*) FILTER (WHERE result = 'FAIL'), count(*)
     INTO n_failed, n_reported
     FROM test_results;
-    IF n_failed > 0 OR n_reported <> 12 THEN
-        RAISE EXCEPTION 'constraint tests failed: % failed, % of 12 reported',
+    IF n_failed > 0 OR n_reported <> 13 THEN
+        RAISE EXCEPTION 'constraint tests failed: % failed, % of 13 reported',
             n_failed, n_reported;
     END IF;
 END $$;
