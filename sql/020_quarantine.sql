@@ -1,4 +1,12 @@
--- Will create the quarantine table for rejected records.
+-- quarantine: rows rejected for impossible or missing values.
+--
+-- Each rejected row is kept with its raw line, the reason and the source
+-- file. Rows are never dropped silently.
+-- An event_id is "used up" the first time it is seen in either table: a row
+-- is not quarantined if its event_id is already in raw_events, and the
+-- loader skips raw_events rows whose event_id is already here.
+-- The unique indexes on event_id and on md5(raw_line) stop a re-uploaded
+-- file from quarantining the same row twice, with or without an event_id.
 CREATE TABLE IF NOT EXISTS quarantine (
     quarantine_id   bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     event_id        text        CHECK (event_id <> ''),

@@ -1,11 +1,26 @@
-# ADR 0005: Folder-to-queue swap (stretch)
+# ADR-005: <to be decided>
 
-## Status
+- **Status:** Accepted | Superseded by ADR-00M
+- **Date:** YYYY-MM-DD
+- **Decision owner:**
 
 ## Context
 
-## Options considered
-
 ## Decision
 
-## Consequences / cost if wrong
+## Alternatives considered
+
+### Alternative A: <name>
+
+- **How it would work:**
+- **Why it is attractive:**
+- **Why rejected:**
+
+## Consequences
+
+- **What this buys:**
+- **What this costs:**
+- **What it costs the client if I am wrong:**
+- **What would make me revisit this:**
+
+## What this survives

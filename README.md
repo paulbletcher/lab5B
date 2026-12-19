@@ -12,7 +12,14 @@ docker compose up -d --build   # start
 docker compose down            # stop
 ```
 
-Apply the database schema with `scripts/init_db.ps1` (once implemented).
+Create the database tables, then run the database tests, from the repo root in Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1   # create tables (safe to re-run)
+powershell -ExecutionPolicy Bypass -File .\scripts\test_db.ps1   # run sql\tests\*.sql (leaves no trace)
+```
+
+`init_db.ps1 -Reset` drops and recreates every pipeline table, which deletes all loaded data. Clear the Spark checkpoint too before restarting the job, or Spark will skip files it has already processed.
 
 ## Folder map
 
@@ -25,6 +32,6 @@ Apply the database schema with `scripts/init_db.ps1` (once implemented).
 | `landing/` | Generator output (gitignored) |
 | `checkpoints/` | Spark checkpoints (gitignored) |
 | `evidence/` | Proof from real runs: load_test, latency, alerts, drills, screenshots |
-| `docs/adr/` | Architecture decision records |
+| `decisions/` | Architecture decision records |
 | `event_generator.py` | Feed generator |
 | `data_findings.md`, `latency_report.md`, `runbook.md`, `postmortem.md`, `memo_to_nana.md` | Lab deliverables |

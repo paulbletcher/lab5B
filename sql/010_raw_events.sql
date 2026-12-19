@@ -1,3 +1,13 @@
+-- raw_events: every valid event, stored once, however late it arrives.
+--
+-- event_id is the primary key and rows are written with ON CONFLICT DO
+-- NOTHING, so a re-uploaded file adds nothing. File names cannot be used to
+-- spot re-uploads, because re-uploads arrive under new names.
+-- Blank values are stored as NULL, never ''.
+-- category comes from product_catalog where possible; category_source says
+-- where it came from ('product', 'text', or 'none' for 'unknown').
+-- The checks are strict on purpose: a bad value fails the whole batch, so it
+-- is never saved silently.
 CREATE TABLE IF NOT EXISTS raw_events (
     event_id        text          PRIMARY KEY CHECK (event_id <> ''),
     event_time      timestamptz   NOT NULL,

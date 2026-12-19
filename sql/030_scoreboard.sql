@@ -1,3 +1,12 @@
+-- Live scoreboard: per-minute counts (UTC, by event_time) for each category
+-- and event type.
+--
+-- The primary key allows one row per cell. Counts are added with
+-- INSERT ... ON CONFLICT DO UPDATE, and only from rows newly inserted into
+-- raw_events, so a re-uploaded or re-run batch adds nothing (ADR-002).
+-- The view scoreboard_by_minute shows views, cart adds and purchases side by
+-- side per minute and category.
+
 -- scoreboard: event counts per one-minute window, category and event type.
 -- One row per (window_start, category, event_type); category must exist in
 -- categories, and only view / add_to_cart / purchase events are counted.

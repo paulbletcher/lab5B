@@ -1,4 +1,14 @@
--- pipeline_metrics: one row per processed batch of a stream, recording when
+-- Pipeline metrics: what each batch did, written in the same transaction as
+-- the data.
+--
+-- One row per batch attempt, not per batch_id: a batch that is re-run, or a
+-- checkpoint that is changed, can repeat a batch_id.
+-- Rows read must equal inserted + duplicate + quarantined, so no row can
+-- disappear silently.
+-- Per-file rows give each file's latency and catch half-read files.
+-- The file_latency view feeds the 30-second latency report and alert.
+
+-- pipeline_metrics: one row per batch attempt of a stream, recording when
 -- it ran, how many files and rows it read, and what happened to each row.
 -- Every row read is either inserted, a duplicate or quarantined, so the three
 -- counts must add up to rows_read. The landed_at columns give the age range
