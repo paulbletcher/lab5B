@@ -1,0 +1,43 @@
+2026-12-20T17:43:42Z INFO reconcile started; landing folder /opt/kloudkart/landing
+2026-12-20T17:43:42Z INFO snapshot at 2026-12-20T17:43:42.872286+00:00; 19 feed files listed
+Reconciliation: landing feed vs raw_events, quarantine and scoreboard
+
+  snapshot time (UTC):                        2026-12-20T17:43:42.872286+00:00
+  landing folder:                             /opt/kloudkart/landing
+  late limit:                                 0:30:00
+
+Summary
+  feed files:                                 19 (finished 18, pending 1)
+  data lines in finished files:               1,480
+  header lines in finished files:             18
+  distinct events in finished files:          1,470
+  duplicates in the feed:                     10
+  lost data lines (see check 1):              0
+  data lines = distinct + duplicates + lost:  1,480 = 1,470 + 10 + 0
+  raw_events rows:                            1,444
+  quarantine rows:                            26
+  raw_events + quarantine = distinct events:  1,470 = 1,470: yes
+  scoreboard:                                 66 cells, total 1,437
+  too late (left off the scoreboard):         7
+  committed batch attempts, raw_events_v1:    11 (18 file metric rows)
+  files with re-run attempts:                 0
+
+Checks
+  1. Nothing lost: PASS
+       1,480 data lines in finished files: 1,480 found by event_id, 0 by raw line, 0 lost
+  2. Nothing twice: PASS
+       event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
+  3. Nothing invented: PASS
+       rows checked: 1,444 raw_events, 26 quarantine; from a file not in the feed (or unfinished): 0; not found in their own file: 0; metrics files not in the feed: 0
+  4. Every line read, per-file counts match the tables: PASS
+       finished files: 18; matching: 18; with more than one attempt (re-runs): 0
+  5. Scoreboard follows from raw_events: PASS
+       5a cells wrong or extra: 0, recount cells missing: 0
+       5b scoreboard 1,437 + too late 7 = 1,444; raw_events 1,444
+       5c too late in file metrics 7; in raw_events 7
+
+Pending files (no committed batch yet, lines not checked): 1
+  events_000020_20261220T174340.csv  landed 3 s ago
+
+RESULT: PASS SO FAR (1 files pending, oldest landed 3 s ago)
+2026-12-20T17:43:42Z INFO finished in 0.1 s, exit code 3

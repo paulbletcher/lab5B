@@ -1,0 +1,14 @@
+in-flight check at 2026-12-20T17:45:50Z
+latest offsets/N: 20; latest commits/N: 19
+offsets/20 exists: yes; commits/20 exists: no
+commits/ listing (incl. hidden): 8 .8.crc 9 .9.crc 
+read from: /opt/kloudkart/checkpoints/raw_events_v1/sources/0/20
+files of batch 20:
+  events_000055_20261220T174525.csv
+metric_id|stream_name|batch_id|committed_at|files|rows_read|rows_inserted|rows_duplicate|rows_quarantined|rows_too_late
+21|raw_events_v1|20|2026-12-20 17:45:30.726922+00|1|50|49|0|1|0
+(1 row)
+raw_events_rows|quarantine_rows
+49|1
+(1 row)
+scoreboard max(updated_at): 2026-12-20 17:45:30.724752+00

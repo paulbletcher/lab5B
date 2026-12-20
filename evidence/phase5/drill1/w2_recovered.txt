@@ -1,0 +1,22 @@
+== batch 20 after restart, 2026-12-20T17:46:26Z
+metric_id|stream_name|batch_id|batch_started_at|committed_at|files|rows_read|rows_inserted|rows_duplicate|rows_quarantined|rows_too_late
+21|raw_events_v1|20|2026-12-20 17:45:30.243394+00|2026-12-20 17:45:30.726922+00|1|50|49|0|1|0
+22|raw_events_v1|20|2026-12-20 17:46:18.785651+00|2026-12-20 17:46:21.04611+00|1|50|0|50|0|0
+(2 rows)
+metric_id|file|rows_read|rows_inserted|rows_duplicate|rows_quarantined|rows_too_late
+21|events_000055_20261220T174525.csv|50|49|0|1|0
+22|events_000055_20261220T174525.csv|50|0|50|0|0
+(2 rows)
+commits/20 exists: yes
+-- scoreboard: max(updated_at) before the restart (w2_in_flight.txt): 2026-12-20 17:45:30.724752+00
+-- scoreboard: max(updated_at) right after the second attempt was seen: 2026-12-20 17:45:30.724752+00
+-- scoreboard cells updated during the second attempt (between its batch_started_at and committed_at):
+cells_updated_during_second_attempt
+0
+(1 row)
+-- job log lines for the restart and batch 20:
+2026-12-20T17:45:30Z INFO kloudkart.stream: batch 20: 1 file(s), 50 rows read = 49 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 1 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.4s; batch took 0.5s
+2026-12-20T17:46:10Z INFO kloudkart.stream: starting raw_events_v1: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v1, trigger 5s
+2026-12-20T17:46:17Z INFO kloudkart.stream: stream raw_events_v1 started
+2026-12-20T17:46:21Z INFO kloudkart.stream: batch 20: 1 file(s), 50 rows read = 0 inserted + 50 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 55.7s; batch took 2.3s
+2026-12-20T17:46:21Z WARNING kloudkart.stream: batch 20: oldest file waited 55.7s, over the 30s bar

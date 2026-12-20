@@ -1,0 +1,4 @@
+pid|xact_start|wait_event_type|wait_event|state|query_start
+18104|2026-12-20 17:44:00.30871+00|Lock|relation|active|INSERT INTO scoreboard (window_start, category, event_type, 
+(1 row)
+seen at 2026-12-20T17:44:13Z (poll 1)

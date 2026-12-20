@@ -1,0 +1,13 @@
+== batch 14 after restart, 2026-12-20T17:45:07Z
+metric_id|stream_name|batch_id|batch_started_at|committed_at|files|rows_read|rows_inserted|rows_duplicate|rows_quarantined|rows_too_late
+15|raw_events_v1|14|2026-12-20 17:45:02.415493+00|2026-12-20 17:45:04.425069+00|1|60|55|3|2|0
+(1 row)
+metric_id|file|rows_read|rows_inserted|rows_duplicate|rows_quarantined|rows_too_late
+15|events_000025_20261220T174355.csv|60|55|3|2|0
+(1 row)
+commits/14 exists: yes
+-- job log lines for the restart and batch 14:
+2026-12-20T17:44:55Z INFO kloudkart.stream: starting raw_events_v1: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v1, trigger 5s
+2026-12-20T17:45:00Z INFO kloudkart.stream: stream raw_events_v1 started
+2026-12-20T17:45:04Z INFO kloudkart.stream: batch 14: 1 file(s), 60 rows read = 55 inserted + 3 duplicate + 2 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 69.2s; batch took 2.0s
+2026-12-20T17:45:04Z WARNING kloudkart.stream: batch 14: oldest file waited 69.2s, over the 30s bar

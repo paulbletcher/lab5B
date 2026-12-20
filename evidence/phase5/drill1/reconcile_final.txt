@@ -1,0 +1,43 @@
+2026-12-20T17:54:59Z INFO reconcile started; landing folder /opt/kloudkart/landing
+2026-12-20T17:54:59Z INFO snapshot at 2026-12-20T17:54:59.198427+00:00; 240 feed files listed
+Reconciliation: landing feed vs raw_events, quarantine and scoreboard
+
+  snapshot time (UTC):                        2026-12-20T17:54:59.198427+00:00
+  landing folder:                             /opt/kloudkart/landing
+  late limit:                                 0:30:00
+
+Summary
+  feed files:                                 240 (finished 240, pending 0)
+  data lines in finished files:               18,767
+  header lines in finished files:             233
+  distinct events in finished files:          18,553
+  duplicates in the feed:                     214
+  lost data lines (see check 1):              0
+  data lines = distinct + duplicates + lost:  18,767 = 18,553 + 214 + 0
+  raw_events rows:                            18,229
+  quarantine rows:                            324
+  raw_events + quarantine = distinct events:  18,553 = 18,553: yes
+  scoreboard:                                 296 cells, total 18,161
+  too late (left off the scoreboard):         68
+  committed batch attempts, raw_events_v1:    120 (241 file metric rows)
+  files with re-run attempts:                 1
+
+Checks
+  1. Nothing lost: PASS
+       18,767 data lines in finished files: 18,767 found by event_id, 0 by raw line, 0 lost
+  2. Nothing twice: PASS
+       event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
+  3. Nothing invented: PASS
+       rows checked: 18,229 raw_events, 324 quarantine; from a file not in the feed (or unfinished): 0; not found in their own file: 0; metrics files not in the feed: 0
+  4. Every line read, per-file counts match the tables: PASS
+       finished files: 240; matching: 240; with more than one attempt (re-runs): 1
+  5. Scoreboard follows from raw_events: PASS
+       5a cells wrong or extra: 0, recount cells missing: 0
+       5b scoreboard 18,161 + too late 68 = 18,229; raw_events 18,229
+       5c too late in file metrics 68; in raw_events 68
+
+Files read by more than one committed attempt: 1
+  events_000055_20261220T174525.csv  2 attempts
+
+RESULT: PASS
+2026-12-20T17:54:59Z INFO finished in 0.3 s, exit code 0

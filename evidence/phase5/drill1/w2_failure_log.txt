@@ -1,0 +1,40 @@
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000045_20261220T174455.csv
+2026-12-20T17:45:00Z INFO kloudkart.stream: stream raw_events_v1 started
+2026-12-20T17:45:00Z INFO kloudkart.settler: settled: events_000046_20261220T174458.csv
+2026-12-20T17:45:03Z INFO kloudkart.settler: settled: events_000047_20261220T174501.csv
+2026-12-20T17:45:04Z INFO kloudkart.stream: batch 14: 1 file(s), 60 rows read = 55 inserted + 3 duplicate + 2 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 69.2s; batch took 2.0s
+2026-12-20T17:45:04Z WARNING kloudkart.stream: batch 14: oldest file waited 69.2s, over the 30s bar
+2026-12-20T17:45:06Z INFO kloudkart.stream: batch 15: 22 file(s), 1770 rows read = 1725 inserted + 15 duplicate + 30 quarantined; 10 too late for the scoreboard; 24 scoreboard minute(s) recounted; 20 header line(s); 0 unusable product ID(s); oldest file waited 68.1s; batch took 0.9s
+2026-12-20T17:45:06Z WARNING kloudkart.stream: batch 15: oldest file waited 68.1s, over the 30s bar
+2026-12-20T17:45:06Z INFO kloudkart.settler: settled: events_000048_20261220T174504.csv
+2026-12-20T17:45:09Z INFO kloudkart.settler: settled: events_000049_20261220T174507.csv
+2026-12-20T17:45:11Z INFO kloudkart.stream: batch 16: 2 file(s), 169 rows read = 167 inserted + 0 duplicate + 2 quarantined; 0 too late for the scoreboard; 8 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.9s; batch took 0.8s
+2026-12-20T17:45:12Z INFO kloudkart.settler: settled: events_000050_20261220T174510.csv
+2026-12-20T17:45:15Z INFO kloudkart.settler: settled: events_000051_20261220T174513.csv
+2026-12-20T17:45:15Z INFO kloudkart.stream: batch 17: 1 file(s), 117 rows read = 114 inserted + 1 duplicate + 2 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.5s; batch took 0.4s
+2026-12-20T17:45:18Z INFO kloudkart.settler: settled: events_000052_20261220T174516.csv
+2026-12-20T17:45:20Z INFO kloudkart.stream: batch 18: 2 file(s), 143 rows read = 139 inserted + 0 duplicate + 4 quarantined; 1 too late for the scoreboard; 6 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.2s; batch took 0.4s
+2026-12-20T17:45:21Z INFO kloudkart.settler: settled: events_000053_20261220T174519.csv
+2026-12-20T17:45:24Z INFO kloudkart.settler: settled: events_000054_20261220T174522.csv
+2026-12-20T17:45:26Z INFO kloudkart.stream: batch 19: 2 file(s), 147 rows read = 146 inserted + 0 duplicate + 1 quarantined; 1 too late for the scoreboard; 9 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.8s; batch took 0.7s
+2026-12-20T17:45:27Z INFO kloudkart.settler: settled: events_000055_20261220T174525.csv
+2026-12-20T17:45:30Z INFO kloudkart.settler: settled: events_000056_20261220T174528.csv
+2026-12-20T17:45:30Z INFO kloudkart.stream: batch 20: 1 file(s), 50 rows read = 49 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 1 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.4s; batch took 0.5s
+2026-12-20T17:45:31Z ERROR kloudkart.stream: stream raw_events_v1 failed: /opt/kloudkart/checkpoints/raw_events_v1/commits/..20.c3a6ea21-0c79-4ad8-9bee-3d6d595555cd.tmp.crc (Permission denied)
+=== Streaming Query ===
+Identifier: raw_events_v1 [id = 7d69cc6a-eda4-4106-a851-3fecd839f32b, runId = a1d7ec47-a66a-49c4-b018-9720aa1612a4]
+Current Committed Offsets: {FileStreamSource[file:/opt/kloudkart/landing/ready]: {"logOffset":19}}
+Current Available Offsets: {FileStreamSource[file:/opt/kloudkart/landing/ready]: {"logOffset":20}}
+
+Current State: ACTIVE
+Thread State: RUNNABLE
+
+Logical Plan:
+~WriteToMicroBatchDataSourceV1 ForeachBatchSink, 7d69cc6a-eda4-4106-a851-3fecd839f32b, [queryName=raw_events_v1, checkpointLocation=/opt/kloudkart/checkpoints/raw_events_v1], Append
++- ~Project [source_file#2, file_landed_at#3, line#8.line_no AS line_no#10, line#8.raw_line AS raw_line#11, line#8.kind AS kind#12, line#8.reason AS reason#13, line#8.event_id AS event_id#14, line#8.event_time AS event_time#15, line#8.session_id AS session_id#16, line#8.customer_id AS customer_id#17, line#8.product_id AS product_id#18, line#8.product_id_unusable AS product_id_unusable#19, line#8.category_text AS category_text#20, line#8.event_type AS event_type#21, line#8.quantity AS quantity#22, line#8.unit_price_ghs AS unit_price_ghs#23, line#8.currency AS currency#24, line#8.device AS device#25, line#8.city AS city#26, line#8.ab_variant AS ab_variant#27]
+   +- ~Project [_metadata#5.file_path AS source_file#2, _metadata#5.file_modification_time AS file_landed_at#3, line#8]
+      +- ~Generate explode(parse_file_for_udf(value#0)#1), true, [line#8]
+         +- ~StreamingExecutionRelation FileStreamSource[file:/opt/kloudkart/landing/ready], [value#0, _metadata#5]
+
+2026-12-20T17:45:31Z INFO kloudkart.settler: settler stopped
+2026-12-20T17:45:32Z INFO kloudkart.stream: stream raw_events_v1 stopped (exit code 1)

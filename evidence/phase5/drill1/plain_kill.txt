@@ -1,0 +1,15 @@
+plain kill at 2026-12-20T17:46:48Z; checked at 2026-12-20T17:46:50Z
+latest offsets/N: 26; latest commits/N: 26
+no batch in flight: latest offsets/N = latest commits/N = 26
+metric_id|batch_id|committed_at|rows_read|rows_inserted
+28|26|2026-12-20 17:46:45.283832+00|112|109
+(1 row)
+-- job sessions in pg_stat_activity:
+pid|application_name|state|query_start
+(0 rows)
+-- last job log lines:
+2026-12-20T17:46:40Z INFO kloudkart.stream: batch 25: 2 file(s), 146 rows read = 135 inserted + 6 duplicate + 5 quarantined; 0 too late for the scoreboard; 5 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file wait
+2026-12-20T17:46:42Z INFO kloudkart.settler: settled: events_000080_20261220T174640.csv
+2026-12-20T17:46:45Z INFO kloudkart.stream: batch 26: 1 file(s), 112 rows read = 109 inserted + 0 duplicate + 3 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file wait
+2026-12-20T17:46:45Z INFO kloudkart.settler: settled: events_000081_20261220T174643.csv
+case: between batches (batch 26 committed in PostgreSQL at 17:46:45Z and in commits/26 before the kill; batch 27 not yet planned)

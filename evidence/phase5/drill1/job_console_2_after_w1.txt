@@ -1,0 +1,151 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+2026-12-20T17:44:55Z INFO kloudkart.stream: starting raw_events_v1: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v1, trigger 5s
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/20 17:44:55 INFO SparkContext: Running Spark version 4.1.3
+26/12/20 17:44:55 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/20 17:44:55 INFO SparkContext: Java version 17.0.19+10
+26/12/20 17:44:55 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/20 17:44:55 INFO ResourceUtils: ==============================================================
+26/12/20 17:44:55 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/20 17:44:55 INFO ResourceUtils: ==============================================================
+26/12/20 17:44:55 INFO SparkContext: Submitted application: kloudkart-raw_events_v1
+26/12/20 17:44:55 INFO SecurityManager: Changing view acls to: spark
+26/12/20 17:44:55 INFO SecurityManager: Changing modify acls to: spark
+26/12/20 17:44:55 INFO SecurityManager: Changing view acls groups to: spark
+26/12/20 17:44:55 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/20 17:44:55 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/20 17:44:55 INFO Utils: Successfully started service 'sparkDriver' on port 34531.
+26/12/20 17:44:55 INFO SparkEnv: Registering MapOutputTracker
+26/12/20 17:44:55 INFO SparkEnv: Registering BlockManagerMaster
+26/12/20 17:44:55 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/20 17:44:55 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/20 17:44:55 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/20 17:44:55 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-c9f5f72b-3ec8-4709-af00-018562584c2c
+26/12/20 17:44:56 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/20 17:44:56 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/20 17:44:56 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/20 17:44:56 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/20 17:44:56 INFO ResourceProfile: Limiting resource is cpu
+26/12/20 17:44:56 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/20 17:44:56 INFO SecurityManager: Changing view acls to: spark
+26/12/20 17:44:56 INFO SecurityManager: Changing modify acls to: spark
+26/12/20 17:44:56 INFO SecurityManager: Changing view acls groups to: spark
+26/12/20 17:44:56 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/20 17:44:56 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/20 17:44:56 INFO Executor: Starting executor ID driver on host 1551ea9f4c14
+26/12/20 17:44:56 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/20 17:44:56 INFO Executor: Java version 17.0.19+10
+26/12/20 17:44:56 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/20 17:44:56 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@5505525f for default.
+26/12/20 17:44:56 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 40149.
+26/12/20 17:44:56 INFO NettyBlockTransferService: Server created on 1551ea9f4c14:40149
+26/12/20 17:44:56 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/20 17:44:56 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1551ea9f4c14, 40149, None)
+26/12/20 17:44:56 INFO BlockManagerMasterEndpoint: Registering block manager 1551ea9f4c14:40149 with 1048.8 MiB RAM, BlockManagerId(driver, 1551ea9f4c14, 40149, None)
+26/12/20 17:44:56 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1551ea9f4c14, 40149, None)
+26/12/20 17:44:56 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1551ea9f4c14, 40149, None)
+2026-12-20T17:44:58Z INFO kloudkart.settler: settler started: /opt/kloudkart/landing -> /opt/kloudkart/landing/ready (settle 2.0s, poll 0.5s)
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000032_20261220T174416.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000033_20261220T174419.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000034_20261220T174422.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000035_20261220T174425.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000036_20261220T174428.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000037_20261220T174431.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000038_20261220T174434.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000039_20261220T174437.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000040_20261220T174440.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000041_20261220T174443.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000042_20261220T174446.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000043_20261220T174449.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000044_20261220T174452.csv
+2026-12-20T17:44:58Z INFO kloudkart.settler: settled: events_000045_20261220T174455.csv
+26/12/20 17:45:00 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+2026-12-20T17:45:00Z INFO kloudkart.stream: stream raw_events_v1 started
+2026-12-20T17:45:00Z INFO kloudkart.settler: settled: events_000046_20261220T174458.csv
+2026-12-20T17:45:03Z INFO kloudkart.settler: settled: events_000047_20261220T174501.csv
+2026-12-20T17:45:04Z INFO kloudkart.stream: batch 14: 1 file(s), 60 rows read = 55 inserted + 3 duplicate + 2 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 69.2s; batch took 2.0s
+2026-12-20T17:45:04Z WARNING kloudkart.stream: batch 14: oldest file waited 69.2s, over the 30s bar
+2026-12-20T17:45:06Z INFO kloudkart.stream: batch 15: 22 file(s), 1770 rows read = 1725 inserted + 15 duplicate + 30 quarantined; 10 too late for the scoreboard; 24 scoreboard minute(s) recounted; 20 header line(s); 0 unusable product ID(s); oldest file waited 68.1s; batch took 0.9s
+2026-12-20T17:45:06Z WARNING kloudkart.stream: batch 15: oldest file waited 68.1s, over the 30s bar
+2026-12-20T17:45:06Z INFO kloudkart.settler: settled: events_000048_20261220T174504.csv
+2026-12-20T17:45:09Z INFO kloudkart.settler: settled: events_000049_20261220T174507.csv
+2026-12-20T17:45:11Z INFO kloudkart.stream: batch 16: 2 file(s), 169 rows read = 167 inserted + 0 duplicate + 2 quarantined; 0 too late for the scoreboard; 8 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.9s; batch took 0.8s
+2026-12-20T17:45:12Z INFO kloudkart.settler: settled: events_000050_20261220T174510.csv
+2026-12-20T17:45:15Z INFO kloudkart.settler: settled: events_000051_20261220T174513.csv
+2026-12-20T17:45:15Z INFO kloudkart.stream: batch 17: 1 file(s), 117 rows read = 114 inserted + 1 duplicate + 2 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.5s; batch took 0.4s
+2026-12-20T17:45:18Z INFO kloudkart.settler: settled: events_000052_20261220T174516.csv
+2026-12-20T17:45:20Z INFO kloudkart.stream: batch 18: 2 file(s), 143 rows read = 139 inserted + 0 duplicate + 4 quarantined; 1 too late for the scoreboard; 6 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.2s; batch took 0.4s
+2026-12-20T17:45:21Z INFO kloudkart.settler: settled: events_000053_20261220T174519.csv
+2026-12-20T17:45:24Z INFO kloudkart.settler: settled: events_000054_20261220T174522.csv
+2026-12-20T17:45:26Z INFO kloudkart.stream: batch 19: 2 file(s), 147 rows read = 146 inserted + 0 duplicate + 1 quarantined; 1 too late for the scoreboard; 9 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.8s; batch took 0.7s
+2026-12-20T17:45:27Z INFO kloudkart.settler: settled: events_000055_20261220T174525.csv
+2026-12-20T17:45:30Z INFO kloudkart.settler: settled: events_000056_20261220T174528.csv
+2026-12-20T17:45:30Z INFO kloudkart.stream: batch 20: 1 file(s), 50 rows read = 49 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 1 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.4s; batch took 0.5s
+26/12/20 17:45:30 ERROR MicroBatchExecution: Query raw_events_v1 [id = 7d69cc6a-eda4-4106-a851-3fecd839f32b, runId = a1d7ec47-a66a-49c4-b018-9720aa1612a4] terminated with error
+java.io.FileNotFoundException: /opt/kloudkart/checkpoints/raw_events_v1/commits/..20.c3a6ea21-0c79-4ad8-9bee-3d6d595555cd.tmp.crc (Permission denied)
+	at java.base/java.io.FileOutputStream.open0(Native Method)
+	at java.base/java.io.FileOutputStream.open(FileOutputStream.java:293)
+	at java.base/java.io.FileOutputStream.<init>(FileOutputStream.java:235)
+	at org.apache.hadoop.fs.RawLocalFileSystem$LocalFSFileOutputStream.<init>(RawLocalFileSystem.java:514)
+	at org.apache.hadoop.fs.RawLocalFileSystem$LocalFSFileOutputStream.<init>(RawLocalFileSystem.java:477)
+	at org.apache.hadoop.fs.RawLocalFileSystem.createOutputStreamWithMode(RawLocalFileSystem.java:640)
+	at org.apache.hadoop.fs.RawLocalFileSystem.create(RawLocalFileSystem.java:629)
+	at org.apache.hadoop.fs.RawLocalFileSystem.create(RawLocalFileSystem.java:660)
+	at org.apache.hadoop.fs.FileSystem.primitiveCreate(FileSystem.java:1356)
+	at org.apache.hadoop.fs.DelegateToFileSystem.createInternal(DelegateToFileSystem.java:107)
+	at org.apache.hadoop.fs.ChecksumFs$ChecksumFSOutputSummer.<init>(ChecksumFs.java:383)
+	at org.apache.hadoop.fs.ChecksumFs.createInternal(ChecksumFs.java:423)
+	at org.apache.hadoop.fs.AbstractFileSystem.create(AbstractFileSystem.java:638)
+	at org.apache.hadoop.fs.FileContext$3.next(FileContext.java:703)
+	at org.apache.hadoop.fs.FileContext$3.next(FileContext.java:699)
+	at org.apache.hadoop.fs.FSLinkResolver.resolve(FSLinkResolver.java:90)
+	at org.apache.hadoop.fs.FileContext.create(FileContext.java:705)
+	at org.apache.spark.sql.execution.streaming.checkpointing.FileContextBasedCheckpointFileManager.createTempFile(CheckpointFileManager.scala:380)
+	at org.apache.spark.sql.execution.streaming.checkpointing.CheckpointFileManager$RenameBasedFSDataOutputStream.<init>(CheckpointFileManager.scala:145)
+	at org.apache.spark.sql.execution.streaming.checkpointing.CheckpointFileManager$RenameBasedFSDataOutputStream.<init>(CheckpointFileManager.scala:148)
+	at org.apache.spark.sql.execution.streaming.checkpointing.FileContextBasedCheckpointFileManager.createAtomic(CheckpointFileManager.scala:386)
+	at org.apache.spark.sql.execution.streaming.checkpointing.HDFSMetadataLog.write(HDFSMetadataLog.scala:204)
+	at org.apache.spark.sql.execution.streaming.checkpointing.HDFSMetadataLog.addNewBatchByStream(HDFSMetadataLog.scala:240)
+	at org.apache.spark.sql.execution.streaming.checkpointing.HDFSMetadataLog.add(HDFSMetadataLog.scala:133)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.$anonfun$markMicroBatchEnd$9(MicroBatchExecution.scala:1306)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.scala:18)
+	at org.apache.spark.sql.execution.streaming.runtime.ProgressContext.reportTimeTaken(ProgressReporter.scala:200)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.markMicroBatchEnd(MicroBatchExecution.scala:1298)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.$anonfun$runBatch$21(MicroBatchExecution.scala:1099)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.scala:18)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.withProgressLocked(MicroBatchExecution.scala:1340)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.runBatch(MicroBatchExecution.scala:1097)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.$anonfun$executeOneBatch$2(MicroBatchExecution.scala:516)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.scala:18)
+	at org.apache.spark.sql.execution.streaming.runtime.ProgressContext.reportTimeTaken(ProgressReporter.scala:200)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.executeOneBatch(MicroBatchExecution.scala:481)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.$anonfun$runActivatedStream$1(MicroBatchExecution.scala:461)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.$anonfun$runActivatedStream$1$adapted(MicroBatchExecution.scala:461)
+	at org.apache.spark.sql.execution.streaming.runtime.TriggerExecutor.runOneBatch(TriggerExecutor.scala:40)
+	at org.apache.spark.sql.execution.streaming.runtime.TriggerExecutor.runOneBatch$(TriggerExecutor.scala:38)
+	at org.apache.spark.sql.execution.streaming.runtime.ProcessingTimeExecutor.runOneBatch(TriggerExecutor.scala:71)
+	at org.apache.spark.sql.execution.streaming.runtime.ProcessingTimeExecutor.execute(TriggerExecutor.scala:83)
+	at org.apache.spark.sql.execution.streaming.runtime.MicroBatchExecution.runActivatedStream(MicroBatchExecution.scala:461)
+	at org.apache.spark.sql.execution.streaming.runtime.StreamExecution.$anonfun$runStream$1(StreamExecution.scala:347)
+	at scala.runtime.java8.JFunction0$mcV$sp.apply(JFunction0$mcV$sp.scala:18)
+	at org.apache.spark.sql.SparkSession.withActive(SparkSession.scala:804)
+	at org.apache.spark.sql.execution.streaming.runtime.StreamExecution.org$apache$spark$sql$execution$streaming$runtime$StreamExecution$$runStream(StreamExecution.scala:307)
+	at org.apache.spark.sql.execution.streaming.runtime.StreamExecution$$anon$1.run(StreamExecution.scala:230)
+2026-12-20T17:45:31Z ERROR kloudkart.stream: stream raw_events_v1 failed: /opt/kloudkart/checkpoints/raw_events_v1/commits/..20.c3a6ea21-0c79-4ad8-9bee-3d6d595555cd.tmp.crc (Permission denied)
+=== Streaming Query ===
+Identifier: raw_events_v1 [id = 7d69cc6a-eda4-4106-a851-3fecd839f32b, runId = a1d7ec47-a66a-49c4-b018-9720aa1612a4]
+Current Committed Offsets: {FileStreamSource[file:/opt/kloudkart/landing/ready]: {"logOffset":19}}
+Current Available Offsets: {FileStreamSource[file:/opt/kloudkart/landing/ready]: {"logOffset":20}}
+
+Current State: ACTIVE
+Thread State: RUNNABLE
+
+Logical Plan:
+~WriteToMicroBatchDataSourceV1 ForeachBatchSink, 7d69cc6a-eda4-4106-a851-3fecd839f32b, [queryName=raw_events_v1, checkpointLocation=/opt/kloudkart/checkpoints/raw_events_v1], Append
++- ~Project [source_file#2, file_landed_at#3, line#8.line_no AS line_no#10, line#8.raw_line AS raw_line#11, line#8.kind AS kind#12, line#8.reason AS reason#13, line#8.event_id AS event_id#14, line#8.event_time AS event_time#15, line#8.session_id AS session_id#16, line#8.customer_id AS customer_id#17, line#8.product_id AS product_id#18, line#8.product_id_unusable AS product_id_unusable#19, line#8.category_text AS category_text#20, line#8.event_type AS event_type#21, line#8.quantity AS quantity#22, line#8.unit_price_ghs AS unit_price_ghs#23, line#8.currency AS currency#24, line#8.device AS device#25, line#8.city AS city#26, line#8.ab_variant AS ab_variant#27]
+   +- ~Project [_metadata#5.file_path AS source_file#2, _metadata#5.file_modification_time AS file_landed_at#3, line#8]
+      +- ~Generate explode(parse_file_for_udf(value#0)#1), true, [line#8]
+         +- ~StreamingExecutionRelation FileStreamSource[file:/opt/kloudkart/landing/ready], [value#0, _metadata#5]
+
+2026-12-20T17:45:31Z INFO kloudkart.settler: settler stopped
+2026-12-20T17:45:32Z INFO kloudkart.stream: stream raw_events_v1 stopped (exit code 1)

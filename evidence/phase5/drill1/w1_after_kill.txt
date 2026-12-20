@@ -1,0 +1,19 @@
+== after kill, 2026-12-20T17:44:30Z
+-- job processes (pgrep -af 'stream_job.py|pyspark|SparkSubmit'):
+pgrep exit: 1 (1 = none)
+-- generator:
+484 python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 12
+pgrep exit: 0
+-- pg_stat_activity (non-idle client sessions, lock holder included):
+pid|application_name|state|wait_event_type|xact_start|query_start
+18103|drill1_lock|active|Timeout|2026-12-20 17:43:57.35093+00|BEGIN; LOCK TABLE scoreboard IN EXCLUSIV
+18104||active|Lock|2026-12-20 17:44:00.30871+00|INSERT INTO scoreboard (window_start, ca
+(2 rows)
+== lock holder ended, 2026-12-20T17:44:43Z; job session pid 18104 count after 1 polls at 2026-12-20T17:44:44Z: 0 (0 = gone)
+pid|application_name|state|wait_event_type|query_start
+(0 rows)
+-- rows from batch 14's files, and its metrics:
+raw_events_rows|quarantine_rows|pipeline_metrics_rows
+0|0|0
+(1 row)
+offsets/14 exists: yes; commits/14 exists: no
