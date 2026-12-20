@@ -1,4 +1,4 @@
-﻿docker : test_category_decision (__main__.WriterDbTests) ... ok
+docker : test_category_decision (__main__.WriterDbTests) ... ok
 At line:3 char:1
 + docker compose exec -e PYTHONDONTWRITEBYTECODE=1 spark python3 /opt/k ...
 + ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

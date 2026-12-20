@@ -1,0 +1,18 @@
+Phase 4 proof run: scoreboard fingerprint (sql/checks/phase4_checks.sql section 1)
+before = after the 3-minute run; after = after the replay of 30 files (batches 37-39).
+
+--- before replay (checks_before_replay.txt)
+== 1. Scoreboard fingerprint (run before and after a replay)
+ cells | events_counted |         last_recount          |           fingerprint            
+-------+----------------+-------------------------------+----------------------------------
+   133 |           4574 | 2026-12-20 02:09:45.264665+00 | 6c9a91a410ff784b844e08f8c0f36a2d
+(1 row)
+
+--- after replay (checks_after_replay.txt)
+== 1. Scoreboard fingerprint (run before and after a replay)
+ cells | events_counted |         last_recount          |           fingerprint            
+-------+----------------+-------------------------------+----------------------------------
+   133 |           4574 | 2026-12-20 02:09:45.264665+00 | 6c9a91a410ff784b844e08f8c0f36a2d
+(1 row)
+
+IDENTICAL
