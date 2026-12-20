@@ -1,0 +1,21 @@
+== first raw_events_v2 batch, 2026-12-20T18:45:53Z
+metric_id|stream_name|batch_id|batch_started_at|committed_at|files|rows_read|rows_inserted|rows_duplicate|rows_quarantined|rows_too_late
+81|raw_events_v2|0|2026-12-20 18:45:44.724831+00|2026-12-20 18:45:50.228387+00|118|9372|2655|6666|51|8
+(1 row)
+-- job log lines:
+2026-12-20T18:45:32Z INFO kloudkart.stream: starting raw_events_v2: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v2, trigger 5s
+2026-12-20T18:45:39Z INFO kloudkart.stream: stream raw_events_v2 started
+2026-12-20T18:45:50Z INFO kloudkart.stream: batch 0: 118 file(s), 9372 rows read = 2655 inserted + 6666 duplicate + 51 quarantined; 8 too late for the scoreboard; 25 scoreboard minute(s) recounted; 113 header line(s); 0 unusable product ID(s); oldest file waited 366.3s; batch took 5.5s
+-- v2 first batch, per file, split by whether v1 had finished the file:
+files_group|files|rows_read|rows_inserted|rows_duplicate|rows_quarantined
+finished by v1|83|6634|0|6634|0
+not finished by v1|35|2738|2655|32|51
+(2 rows)
+-- files v1 finished that are NOT in v2's first batch (expect 0 rows):
+v1_files|v1_files_missing_from_v2_first_batch
+83|0
+(1 row)
+-- files v1 finished with rows inserted or quarantined under v2 (expect 0):
+bad_files
+0
+(1 row)

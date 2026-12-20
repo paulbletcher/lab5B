@@ -1,0 +1,71 @@
+2026-12-20T18:45:16Z INFO reconcile started; landing folder /opt/kloudkart/landing
+2026-12-20T18:45:16Z INFO snapshot at 2026-12-20T18:45:16.455250+00:00; 111 feed files listed
+Reconciliation: landing feed vs raw_events, quarantine and scoreboard
+
+  snapshot time (UTC):                        2026-12-20T18:45:16.455250+00:00
+  landing folder:                             /opt/kloudkart/landing
+  late limit:                                 0:30:00
+
+Summary
+  feed files:                                 111 (finished 83, pending 28)
+  data lines in finished files:               6,634
+  header lines in finished files:             80
+  distinct events in finished files:          6,572
+  duplicates in the feed:                     62
+  lost data lines (see check 1):              0
+  data lines = distinct + duplicates + lost:  6,634 = 6,572 + 62 + 0
+  raw_events rows:                            6,450
+  quarantine rows:                            122
+  raw_events + quarantine = distinct events:  6,572 = 6,572: yes
+  scoreboard:                                 163 cells, total 6,419
+  scoreboard value (GHS):                     view 8,089,223.53; add_to_cart 1,725,072.79; purchase 469,237.35
+  too late (left off the scoreboard):         31
+  committed batch attempts, raw_events_v1:    50 (83 file metric rows)
+  files with re-run attempts:                 0
+
+Checks
+  1. Nothing lost: PASS
+       6,634 data lines in finished files: 6,634 found by event_id, 0 by raw line, 0 lost
+  2. Nothing twice: PASS
+       event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
+  3. Nothing invented: PASS
+       rows checked: 6,450 raw_events, 122 quarantine; from a file not in the feed (or unfinished): 0; not found in their own file: 0; metrics files not in the feed: 0
+  4. Every line read, per-file counts match the tables: PASS
+       finished files: 83; matching: 83; with more than one attempt (re-runs): 0
+  5. Scoreboard follows from raw_events: PASS
+       5a cells wrong or extra: 0, recount cells missing: 0
+       5b scoreboard 6,419 + too late 31 = 6,450; raw_events 6,450
+       5c too late in file metrics 31; in raw_events 31
+
+Pending files (no committed batch yet, lines not checked): 28
+  events_000085_20261220T184353.csv  landed 83 s ago
+  events_000086_20261220T184356.csv  landed 80 s ago
+  events_000087_20261220T184359.csv  landed 77 s ago
+  events_000088_20261220T184402.csv  landed 74 s ago
+  events_000089_20261220T184405.csv  landed 71 s ago
+  events_000090_20261220T184408.csv  landed 68 s ago
+  events_000091_20261220T184411.csv  landed 65 s ago
+  events_000092_20261220T184414.csv  landed 62 s ago
+  events_000093_20261220T184417.csv  landed 59 s ago
+  events_000094_20261220T184420.csv  landed 56 s ago
+  events_000095_20261220T184423.csv  landed 53 s ago
+  events_000096_20261220T184426.csv  landed 50 s ago
+  events_000097_20261220T184429.csv  landed 47 s ago
+  events_000098_20261220T184432.csv  landed 44 s ago
+  events_000099_20261220T184435.csv  landed 41 s ago
+  events_000100_20261220T184438.csv  landed 38 s ago
+  events_000101_20261220T184441.csv  landed 35 s ago
+  events_000102_20261220T184444.csv  landed 32 s ago
+  events_000103_20261220T184447.csv  landed 29 s ago
+  events_000104_20261220T184450.csv  landed 26 s ago
+  events_000105_20261220T184453.csv  landed 23 s ago
+  events_000106_20261220T184456.csv  landed 20 s ago
+  events_000107_20261220T184459.csv  landed 17 s ago
+  events_000108_20261220T184502.csv  landed 14 s ago
+  events_000109_20261220T184505.csv  landed 11 s ago
+  events_000110_20261220T184508.csv  landed 8 s ago
+  events_000111_20261220T184511.csv  landed 5 s ago
+  events_000112_20261220T184514.csv  landed 2 s ago
+
+RESULT: PASS SO FAR (28 files pending, oldest landed 83 s ago)
+2026-12-20T18:45:16Z INFO finished in 0.4 s, exit code 3

@@ -1,0 +1,13 @@
+Revenue check: scoreboard purchase revenue + purchase value of too-late purchases = purchase value of all purchases in raw_events
+Run at 2026-12-20T18:52:28Z in one read-only snapshot; late limit 30 minutes (file_landed_at - event_time > 30 minutes is too late, as in jobs/common/config.py LATE_THRESHOLD)
+
+BEGIN
+item|ghs
+a scoreboard purchase revenue (sum of value_ghs, purchase cells)|1113355.50
+c all purchases in raw_events (sum of quantity * unit_price_ghs)|1115814.18
+b too-late purchases (sum of quantity * unit_price_ghs)|2458.68
+(3 rows)
+a_plus_b|c|equal
+1115814.18|1115814.18|t
+(1 row)
+COMMIT

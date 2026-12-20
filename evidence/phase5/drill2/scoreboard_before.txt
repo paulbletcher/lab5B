@@ -1,0 +1,7 @@
+== scoreboard and metrics with v1 running, 2026-12-20T18:43:51Z
+cells|events_counted
+162|6303
+(1 row)
+stream_name|batch_attempts|max_batch_id|last_committed_at
+raw_events_v1|49|48|2026-12-20 18:43:50.436956+00
+(1 row)

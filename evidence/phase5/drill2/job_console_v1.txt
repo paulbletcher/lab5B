@@ -1,0 +1,189 @@
+WARNING: Using incubator modules: jdk.incubator.vector
+2026-12-20T18:39:34Z INFO kloudkart.stream: starting raw_events_v1: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v1, trigger 5s
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/20 18:39:34 INFO SparkContext: Running Spark version 4.1.3
+26/12/20 18:39:34 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/20 18:39:34 INFO SparkContext: Java version 17.0.19+10
+26/12/20 18:39:34 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/20 18:39:34 INFO ResourceUtils: ==============================================================
+26/12/20 18:39:34 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/20 18:39:34 INFO ResourceUtils: ==============================================================
+26/12/20 18:39:34 INFO SparkContext: Submitted application: kloudkart-raw_events_v1
+26/12/20 18:39:34 INFO SecurityManager: Changing view acls to: spark
+26/12/20 18:39:34 INFO SecurityManager: Changing modify acls to: spark
+26/12/20 18:39:34 INFO SecurityManager: Changing view acls groups to: spark
+26/12/20 18:39:34 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/20 18:39:34 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/20 18:39:34 INFO Utils: Successfully started service 'sparkDriver' on port 46545.
+26/12/20 18:39:34 INFO SparkEnv: Registering MapOutputTracker
+26/12/20 18:39:34 INFO SparkEnv: Registering BlockManagerMaster
+26/12/20 18:39:34 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/20 18:39:34 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/20 18:39:34 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/20 18:39:34 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-812bd077-8893-43b5-9d2c-d389294cb639
+26/12/20 18:39:34 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/20 18:39:34 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/20 18:39:35 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/20 18:39:35 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/20 18:39:35 INFO ResourceProfile: Limiting resource is cpu
+26/12/20 18:39:35 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/20 18:39:35 INFO SecurityManager: Changing view acls to: spark
+26/12/20 18:39:35 INFO SecurityManager: Changing modify acls to: spark
+26/12/20 18:39:35 INFO SecurityManager: Changing view acls groups to: spark
+26/12/20 18:39:35 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/20 18:39:35 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/20 18:39:35 INFO Executor: Starting executor ID driver on host 1551ea9f4c14
+26/12/20 18:39:35 INFO Executor: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/20 18:39:35 INFO Executor: Java version 17.0.19+10
+26/12/20 18:39:35 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/12/20 18:39:35 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@48abf940 for default.
+26/12/20 18:39:35 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 36691.
+26/12/20 18:39:35 INFO NettyBlockTransferService: Server created on 1551ea9f4c14:36691
+26/12/20 18:39:35 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/20 18:39:35 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 1551ea9f4c14, 36691, None)
+26/12/20 18:39:35 INFO BlockManagerMasterEndpoint: Registering block manager 1551ea9f4c14:36691 with 1048.8 MiB RAM, BlockManagerId(driver, 1551ea9f4c14, 36691, None)
+26/12/20 18:39:35 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 1551ea9f4c14, 36691, None)
+26/12/20 18:39:35 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 1551ea9f4c14, 36691, None)
+2026-12-20T18:39:37Z INFO kloudkart.settler: settler started: /opt/kloudkart/landing -> /opt/kloudkart/landing/ready (settle 2.0s, poll 0.5s)
+26/12/20 18:39:39 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+2026-12-20T18:39:39Z INFO kloudkart.stream: stream raw_events_v1 started
+2026-12-20T18:39:46Z INFO kloudkart.settler: settled: events_000002_20261220T183943.csv
+2026-12-20T18:39:49Z INFO kloudkart.settler: settled: events_000003_20261220T183946.csv
+2026-12-20T18:39:52Z INFO kloudkart.settler: settled: events_000004_20261220T183949.csv
+2026-12-20T18:39:53Z INFO kloudkart.stream: batch 0: 2 file(s), 201 rows read = 198 inserted + 0 duplicate + 3 quarantined; 0 too late for the scoreboard; 9 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 9.4s; batch took 1.9s
+2026-12-20T18:39:55Z INFO kloudkart.settler: settled: events_000005_20261220T183952.csv
+2026-12-20T18:39:55Z INFO kloudkart.stream: batch 1: 1 file(s), 62 rows read = 61 inserted + 0 duplicate + 1 quarantined; 1 too late for the scoreboard; 3 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.8s; batch took 0.5s
+2026-12-20T18:39:58Z INFO kloudkart.settler: settled: events_000006_20261220T183955.csv
+2026-12-20T18:40:00Z INFO kloudkart.stream: batch 2: 2 file(s), 151 rows read = 148 inserted + 2 duplicate + 1 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.7s; batch took 0.5s
+2026-12-20T18:40:01Z INFO kloudkart.settler: settled: events_000007_20261220T183959.csv
+2026-12-20T18:40:04Z INFO kloudkart.settler: settled: events_000008_20261220T184002.csv
+2026-12-20T18:40:05Z INFO kloudkart.stream: batch 3: 2 file(s), 140 rows read = 137 inserted + 0 duplicate + 3 quarantined; 0 too late for the scoreboard; 8 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.6s; batch took 0.5s
+2026-12-20T18:40:07Z INFO kloudkart.settler: settled: events_000009_20261220T184005.csv
+2026-12-20T18:40:10Z INFO kloudkart.stream: batch 4: 1 file(s), 83 rows read = 78 inserted + 3 duplicate + 2 quarantined; 1 too late for the scoreboard; 7 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.3s; batch took 0.2s
+2026-12-20T18:40:10Z INFO kloudkart.settler: settled: events_000010_20261220T184008.csv
+2026-12-20T18:40:13Z INFO kloudkart.settler: settled: events_000011_20261220T184011.csv
+2026-12-20T18:40:15Z INFO kloudkart.stream: batch 5: 2 file(s), 214 rows read = 212 inserted + 1 duplicate + 1 quarantined; 1 too late for the scoreboard; 8 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.5s; batch took 0.4s
+2026-12-20T18:40:16Z INFO kloudkart.settler: settled: events_000012_20261220T184014.csv
+2026-12-20T18:40:19Z INFO kloudkart.settler: settled: events_000013_20261220T184017.csv
+2026-12-20T18:40:20Z INFO kloudkart.stream: batch 6: 2 file(s), 86 rows read = 83 inserted + 0 duplicate + 3 quarantined; 0 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.4s; batch took 0.3s
+2026-12-20T18:40:22Z INFO kloudkart.settler: settled: events_000014_20261220T184020.csv
+2026-12-20T18:40:25Z INFO kloudkart.stream: batch 7: 1 file(s), 47 rows read = 43 inserted + 3 duplicate + 1 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.3s; batch took 0.2s
+2026-12-20T18:40:25Z INFO kloudkart.settler: settled: events_000015_20261220T184023.csv
+2026-12-20T18:40:28Z INFO kloudkart.settler: settled: events_000016_20261220T184026.csv
+2026-12-20T18:40:30Z INFO kloudkart.stream: batch 8: 2 file(s), 208 rows read = 202 inserted + 1 duplicate + 5 quarantined; 1 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.5s; batch took 0.4s
+2026-12-20T18:40:31Z INFO kloudkart.settler: settled: events_000017_20261220T184029.csv
+2026-12-20T18:40:34Z INFO kloudkart.settler: settled: events_000018_20261220T184032.csv
+2026-12-20T18:40:35Z INFO kloudkart.stream: batch 9: 2 file(s), 222 rows read = 216 inserted + 0 duplicate + 6 quarantined; 2 too late for the scoreboard; 9 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.3s; batch took 0.2s
+2026-12-20T18:40:37Z INFO kloudkart.settler: settled: events_000019_20261220T184035.csv
+2026-12-20T18:40:40Z INFO kloudkart.stream: batch 10: 1 file(s), 66 rows read = 66 inserted + 0 duplicate + 0 quarantined; 1 too late for the scoreboard; 3 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.3s; batch took 0.2s
+2026-12-20T18:40:40Z INFO kloudkart.settler: settled: events_000020_20261220T184038.csv
+2026-12-20T18:40:43Z INFO kloudkart.settler: settled: events_000021_20261220T184041.csv
+2026-12-20T18:40:45Z INFO kloudkart.stream: batch 11: 2 file(s), 142 rows read = 136 inserted + 0 duplicate + 6 quarantined; 0 too late for the scoreboard; 6 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.5s; batch took 0.4s
+2026-12-20T18:40:46Z INFO kloudkart.settler: settled: events_000022_20261220T184044.csv
+2026-12-20T18:40:49Z INFO kloudkart.settler: settled: events_000023_20261220T184047.csv
+2026-12-20T18:40:50Z INFO kloudkart.stream: batch 12: 2 file(s), 82 rows read = 81 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 3 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.3s; batch took 0.2s
+2026-12-20T18:40:52Z INFO kloudkart.settler: settled: events_000024_20261220T184050.csv
+2026-12-20T18:40:55Z INFO kloudkart.stream: batch 13: 1 file(s), 115 rows read = 110 inserted + 4 duplicate + 1 quarantined; 1 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.1s; batch took 0.1s
+2026-12-20T18:40:55Z INFO kloudkart.settler: settled: events_000025_20261220T184053.csv
+2026-12-20T18:40:58Z INFO kloudkart.settler: settled: events_000026_20261220T184056.csv
+2026-12-20T18:41:00Z INFO kloudkart.stream: batch 14: 2 file(s), 152 rows read = 146 inserted + 3 duplicate + 3 quarantined; 1 too late for the scoreboard; 3 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.3s; batch took 0.3s
+2026-12-20T18:41:01Z INFO kloudkart.settler: settled: events_000027_20261220T184059.csv
+2026-12-20T18:41:04Z INFO kloudkart.settler: settled: events_000028_20261220T184102.csv
+2026-12-20T18:41:05Z INFO kloudkart.stream: batch 15: 2 file(s), 168 rows read = 163 inserted + 3 duplicate + 2 quarantined; 0 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.2s; batch took 0.2s
+2026-12-20T18:41:07Z INFO kloudkart.settler: settled: events_000029_20261220T184105.csv
+2026-12-20T18:41:10Z INFO kloudkart.stream: batch 16: 1 file(s), 77 rows read = 74 inserted + 0 duplicate + 3 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.1s; batch took 0.1s
+2026-12-20T18:41:10Z INFO kloudkart.settler: settled: events_000030_20261220T184108.csv
+2026-12-20T18:41:13Z INFO kloudkart.settler: settled: events_000031_20261220T184111.csv
+2026-12-20T18:41:15Z INFO kloudkart.stream: batch 17: 2 file(s), 211 rows read = 199 inserted + 9 duplicate + 3 quarantined; 1 too late for the scoreboard; 6 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.2s; batch took 0.3s
+2026-12-20T18:41:16Z INFO kloudkart.settler: settled: events_000032_20261220T184114.csv
+2026-12-20T18:41:19Z INFO kloudkart.settler: settled: events_000033_20261220T184117.csv
+2026-12-20T18:41:20Z INFO kloudkart.stream: batch 18: 2 file(s), 206 rows read = 202 inserted + 0 duplicate + 4 quarantined; 3 too late for the scoreboard; 11 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 6.2s; batch took 0.2s
+2026-12-20T18:41:22Z INFO kloudkart.settler: settled: events_000034_20261220T184120.csv
+2026-12-20T18:41:25Z INFO kloudkart.stream: batch 19: 1 file(s), 104 rows read = 102 inserted + 0 duplicate + 2 quarantined; 0 too late for the scoreboard; 5 scoreboard minute(s) recounted; 0 header line(s); 0 unusable product ID(s); oldest file waited 5.1s; batch took 0.1s
+2026-12-20T18:41:25Z INFO kloudkart.settler: settled: events_000035_20261220T184123.csv
+2026-12-20T18:41:28Z INFO kloudkart.settler: settled: events_000036_20261220T184126.csv
+2026-12-20T18:41:30Z INFO kloudkart.stream: batch 20: 2 file(s), 112 rows read = 110 inserted + 0 duplicate + 2 quarantined; 1 too late for the scoreboard; 2 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.3s; batch took 0.3s
+2026-12-20T18:41:31Z INFO kloudkart.settler: settled: events_000037_20261220T184129.csv
+2026-12-20T18:41:34Z INFO kloudkart.settler: settled: events_000038_20261220T184132.csv
+2026-12-20T18:41:35Z INFO kloudkart.stream: batch 21: 2 file(s), 141 rows read = 137 inserted + 0 duplicate + 4 quarantined; 2 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.1s; batch took 0.2s
+2026-12-20T18:41:37Z INFO kloudkart.settler: settled: events_000039_20261220T184135.csv
+2026-12-20T18:41:40Z INFO kloudkart.stream: batch 22: 1 file(s), 70 rows read = 70 inserted + 0 duplicate + 0 quarantined; 0 too late for the scoreboard; 1 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.0s; batch took 0.1s
+2026-12-20T18:41:40Z INFO kloudkart.settler: settled: events_000040_20261220T184138.csv
+2026-12-20T18:41:43Z INFO kloudkart.settler: settled: events_000041_20261220T184141.csv
+2026-12-20T18:41:45Z INFO kloudkart.stream: batch 23: 2 file(s), 159 rows read = 155 inserted + 0 duplicate + 4 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.2s; batch took 0.3s
+2026-12-20T18:41:46Z INFO kloudkart.settler: settled: events_000042_20261220T184144.csv
+2026-12-20T18:41:49Z INFO kloudkart.settler: settled: events_000043_20261220T184147.csv
+2026-12-20T18:41:50Z INFO kloudkart.stream: batch 24: 2 file(s), 173 rows read = 169 inserted + 2 duplicate + 2 quarantined; 0 too late for the scoreboard; 6 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.1s; batch took 0.2s
+2026-12-20T18:41:52Z INFO kloudkart.settler: settled: events_000044_20261220T184150.csv
+2026-12-20T18:41:55Z INFO kloudkart.stream: batch 25: 1 file(s), 82 rows read = 82 inserted + 0 duplicate + 0 quarantined; 0 too late for the scoreboard; 6 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.0s; batch took 0.1s
+2026-12-20T18:41:55Z INFO kloudkart.settler: settled: events_000045_20261220T184153.csv
+2026-12-20T18:41:58Z INFO kloudkart.settler: settled: events_000046_20261220T184156.csv
+2026-12-20T18:42:00Z INFO kloudkart.stream: batch 26: 2 file(s), 89 rows read = 88 inserted + 1 duplicate + 0 quarantined; 1 too late for the scoreboard; 2 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.1s; batch took 0.2s
+2026-12-20T18:42:01Z INFO kloudkart.settler: settled: events_000047_20261220T184159.csv
+2026-12-20T18:42:04Z INFO kloudkart.settler: settled: events_000048_20261220T184202.csv
+2026-12-20T18:42:05Z INFO kloudkart.stream: batch 27: 2 file(s), 191 rows read = 187 inserted + 0 duplicate + 4 quarantined; 1 too late for the scoreboard; 6 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.0s; batch took 0.2s
+2026-12-20T18:42:07Z INFO kloudkart.settler: settled: events_000049_20261220T184205.csv
+2026-12-20T18:42:10Z INFO kloudkart.stream: batch 28: 1 file(s), 64 rows read = 63 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 5 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.0s; batch took 0.1s
+2026-12-20T18:42:10Z INFO kloudkart.settler: settled: events_000050_20261220T184208.csv
+2026-12-20T18:42:13Z INFO kloudkart.settler: settled: events_000051_20261220T184211.csv
+2026-12-20T18:42:15Z INFO kloudkart.stream: batch 29: 2 file(s), 174 rows read = 169 inserted + 1 duplicate + 4 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.2s; batch took 0.4s
+2026-12-20T18:42:16Z INFO kloudkart.settler: settled: events_000052_20261220T184214.csv
+2026-12-20T18:42:19Z INFO kloudkart.settler: settled: events_000053_20261220T184217.csv
+2026-12-20T18:42:20Z INFO kloudkart.stream: batch 30: 2 file(s), 172 rows read = 169 inserted + 0 duplicate + 3 quarantined; 2 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.1s; batch took 0.3s
+2026-12-20T18:42:22Z INFO kloudkart.settler: settled: events_000054_20261220T184220.csv
+2026-12-20T18:42:25Z INFO kloudkart.stream: batch 31: 1 file(s), 61 rows read = 61 inserted + 0 duplicate + 0 quarantined; 0 too late for the scoreboard; 5 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.0s; batch took 0.2s
+2026-12-20T18:42:25Z INFO kloudkart.settler: settled: events_000055_20261220T184223.csv
+2026-12-20T18:42:28Z INFO kloudkart.settler: settled: events_000056_20261220T184226.csv
+2026-12-20T18:42:30Z INFO kloudkart.stream: batch 32: 2 file(s), 97 rows read = 92 inserted + 4 duplicate + 1 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.0s; batch took 0.2s
+2026-12-20T18:42:31Z INFO kloudkart.settler: settled: events_000057_20261220T184229.csv
+2026-12-20T18:42:34Z INFO kloudkart.settler: settled: events_000058_20261220T184232.csv
+2026-12-20T18:42:35Z INFO kloudkart.stream: batch 33: 2 file(s), 203 rows read = 200 inserted + 0 duplicate + 3 quarantined; 1 too late for the scoreboard; 8 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 5.9s; batch took 0.2s
+2026-12-20T18:42:37Z INFO kloudkart.settler: settled: events_000059_20261220T184235.csv
+2026-12-20T18:42:40Z INFO kloudkart.stream: batch 34: 1 file(s), 87 rows read = 85 inserted + 0 duplicate + 2 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 4.9s; batch took 0.1s
+2026-12-20T18:42:40Z INFO kloudkart.settler: settled: events_000060_20261220T184238.csv
+2026-12-20T18:42:43Z INFO kloudkart.settler: settled: events_000061_20261220T184241.csv
+2026-12-20T18:42:45Z INFO kloudkart.stream: batch 35: 2 file(s), 106 rows read = 102 inserted + 1 duplicate + 3 quarantined; 1 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.1s; batch took 0.3s
+2026-12-20T18:42:46Z INFO kloudkart.settler: settled: events_000062_20261220T184244.csv
+2026-12-20T18:42:49Z INFO kloudkart.settler: settled: events_000063_20261220T184247.csv
+2026-12-20T18:42:50Z INFO kloudkart.stream: batch 36: 2 file(s), 186 rows read = 181 inserted + 2 duplicate + 3 quarantined; 0 too late for the scoreboard; 10 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.9s; batch took 0.2s
+2026-12-20T18:42:52Z INFO kloudkart.settler: settled: events_000064_20261220T184250.csv
+2026-12-20T18:42:55Z INFO kloudkart.stream: batch 37: 1 file(s), 98 rows read = 97 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 4.9s; batch took 0.1s
+2026-12-20T18:42:55Z INFO kloudkart.settler: settled: events_000065_20261220T184253.csv
+2026-12-20T18:42:58Z INFO kloudkart.settler: settled: events_000066_20261220T184256.csv
+2026-12-20T18:43:00Z INFO kloudkart.stream: batch 38: 2 file(s), 231 rows read = 221 inserted + 5 duplicate + 5 quarantined; 1 too late for the scoreboard; 10 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.0s; batch took 0.3s
+2026-12-20T18:43:01Z INFO kloudkart.settler: settled: events_000067_20261220T184259.csv
+2026-12-20T18:43:04Z INFO kloudkart.settler: settled: events_000068_20261220T184302.csv
+2026-12-20T18:43:05Z INFO kloudkart.stream: batch 39: 2 file(s), 163 rows read = 154 inserted + 5 duplicate + 4 quarantined; 3 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.0s; batch took 0.2s
+2026-12-20T18:43:07Z INFO kloudkart.settler: settled: events_000069_20261220T184305.csv
+2026-12-20T18:43:10Z INFO kloudkart.stream: batch 40: 1 file(s), 83 rows read = 81 inserted + 0 duplicate + 2 quarantined; 3 too late for the scoreboard; 3 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 4.9s; batch took 0.2s
+2026-12-20T18:43:10Z INFO kloudkart.settler: settled: events_000070_20261220T184308.csv
+2026-12-20T18:43:13Z INFO kloudkart.settler: settled: events_000071_20261220T184311.csv
+2026-12-20T18:43:15Z INFO kloudkart.stream: batch 41: 2 file(s), 124 rows read = 121 inserted + 1 duplicate + 2 quarantined; 0 too late for the scoreboard; 3 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.2s; batch took 0.4s
+2026-12-20T18:43:16Z INFO kloudkart.settler: settled: events_000072_20261220T184314.csv
+2026-12-20T18:43:19Z INFO kloudkart.settler: settled: events_000073_20261220T184317.csv
+2026-12-20T18:43:20Z INFO kloudkart.stream: batch 42: 2 file(s), 124 rows read = 122 inserted + 0 duplicate + 2 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.0s; batch took 0.2s
+2026-12-20T18:43:22Z INFO kloudkart.settler: settled: events_000074_20261220T184320.csv
+2026-12-20T18:43:25Z INFO kloudkart.stream: batch 43: 1 file(s), 40 rows read = 39 inserted + 0 duplicate + 1 quarantined; 0 too late for the scoreboard; 2 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 4.9s; batch took 0.2s
+2026-12-20T18:43:25Z INFO kloudkart.settler: settled: events_000075_20261220T184323.csv
+2026-12-20T18:43:28Z INFO kloudkart.settler: settled: events_000076_20261220T184326.csv
+2026-12-20T18:43:30Z INFO kloudkart.stream: batch 44: 2 file(s), 124 rows read = 124 inserted + 0 duplicate + 0 quarantined; 0 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.0s; batch took 0.2s
+2026-12-20T18:43:31Z INFO kloudkart.settler: settled: events_000077_20261220T184329.csv
+2026-12-20T18:43:34Z INFO kloudkart.settler: settled: events_000078_20261220T184332.csv
+2026-12-20T18:43:35Z INFO kloudkart.stream: batch 45: 2 file(s), 213 rows read = 201 inserted + 3 duplicate + 9 quarantined; 1 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 5.9s; batch took 0.2s
+2026-12-20T18:43:37Z INFO kloudkart.settler: settled: events_000079_20261220T184335.csv
+2026-12-20T18:43:40Z INFO kloudkart.stream: batch 46: 1 file(s), 49 rows read = 45 inserted + 3 duplicate + 1 quarantined; 0 too late for the scoreboard; 3 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 4.8s; batch took 0.1s
+2026-12-20T18:43:40Z INFO kloudkart.settler: settled: events_000080_20261220T184338.csv
+2026-12-20T18:43:43Z INFO kloudkart.settler: settled: events_000081_20261220T184341.csv
+2026-12-20T18:43:45Z INFO kloudkart.stream: batch 47: 2 file(s), 196 rows read = 191 inserted + 0 duplicate + 5 quarantined; 0 too late for the scoreboard; 4 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.1s; batch took 0.4s
+2026-12-20T18:43:46Z INFO kloudkart.settler: settled: events_000082_20261220T184344.csv
+2026-12-20T18:43:49Z INFO kloudkart.settler: settled: events_000083_20261220T184347.csv
+2026-12-20T18:43:50Z INFO kloudkart.stream: batch 48: 2 file(s), 162 rows read = 160 inserted + 1 duplicate + 1 quarantined; 0 too late for the scoreboard; 7 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.0s; batch took 0.3s
+2026-12-20T18:43:52Z INFO kloudkart.settler: settled: events_000084_20261220T184350.csv
+2026-12-20T18:43:55Z INFO kloudkart.settler: settled: events_000085_20261220T184353.csv
+2026-12-20T18:43:55Z INFO kloudkart.stream: batch 49: 1 file(s), 123 rows read = 117 inserted + 4 duplicate + 2 quarantined; 1 too late for the scoreboard; 3 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 4.9s; batch took 0.5s
+2026-12-20T18:43:58Z INFO kloudkart.settler: settled: events_000086_20261220T184356.csv
+2026-12-20T18:43:58Z INFO kloudkart.stream: stop requested: stopping the stream
+26/12/20 18:43:58 WARN DAGScheduler: Failed to cancel job group 10fed2e1-0d81-4161-818b-2293a6b599c4. Cannot find active jobs for it.
+26/12/20 18:43:58 WARN DAGScheduler: Failed to cancel job group 10fed2e1-0d81-4161-818b-2293a6b599c4. Cannot find active jobs for it.
+2026-12-20T18:43:58Z INFO kloudkart.settler: settler stopped
+2026-12-20T18:43:59Z INFO kloudkart.stream: stream raw_events_v1 stopped (exit code 0)

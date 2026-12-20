@@ -1,0 +1,13 @@
+2026-12-20T18:45:09Z INFO scoreboard rebuild started
+Scoreboard rebuild from raw_events
+
+  late limit:          0:30:00
+  minutes recounted:   29
+  cells written:       163
+  before:              163 cells, 6,419 events counted, value 0.00 GHS
+  after:               163 cells, 6,419 events counted, value 10,283,533.67 GHS
+  stale cells:         0
+  time taken:          0.0 s
+
+RESULT: DONE
+2026-12-20T18:45:09Z INFO finished in 0.2 s, exit code 0

@@ -1,0 +1,76 @@
+== test_db.ps1 (sql/tests/test_constraints.sql)
+-> test_constraints.sql
+ test_no | result |                                                       test                                                       
+---------+--------+------------------------------------------------------------------------------------------------------------------
+       1 | PASS   | first load of 3 new events inserts 3
+       2 | PASS   | re-upload of 3 under a new file name plus 1 new inserts only 1
+       3 | PASS   | reused event_id on different content is not inserted again
+       4 | PASS   | event_id in quarantine blocks a later row with the same ID
+       5 | PASS   | same bad row re-uploaded is not quarantined twice (same event_id)
+       6 | PASS   | bad row with no event_id, re-uploaded, is quarantined once (md5 of raw_line)
+       7 | PASS   | bad row whose event_id is already in raw_events is not quarantined
+       8 | PASS   | bad values are rejected (13 cases)
+       9 | PASS   | unknown/none category, NULL session, customer, product, and any ab_variant are accepted
+      10 | PASS   | metrics must add up; too_late <= inserted; file metrics need an existing batch
+      11 | PASS   | recount upsert overwrites count 2 with 5 and value 2.00 with 5.00 (not 7, 7.00); plain duplicate INSERT rejected
+      12 | PASS   | new category Beauty works everywhere; in-use category cannot be deleted
+      13 | PASS   | every cleaning reason is accepted (9 reasons)
+(13 rows)
+
+ passed | failed 
+--------+--------
+     13 |      0
+(1 row)
+
+
+All 1 test file(s) passed.
+test_db.ps1 exit code: 0
+
+== test_writer_db.py
+test_category_decision (__main__.WriterDbTests) ... ok
+test_fake_in_a_later_file_of_the_same_batch_loses (__main__.WriterDbTests) ... ok
+test_late_event_stored_but_not_counted (__main__.WriterDbTests) ... ok
+test_metrics_rows (__main__.WriterDbTests) ... ok
+test_outage_does_not_make_events_late (__main__.WriterDbTests) ... ok
+test_quarantined_id_blocks_a_later_clean_row (__main__.WriterDbTests) ... ok
+test_recount_repairs_a_wrong_cell (__main__.WriterDbTests) ... ok
+test_rerun_changes_nothing (__main__.WriterDbTests) ... ok
+test_rerun_of_the_same_batch_adds_nothing (__main__.WriterDbTests) ... ok
+test_reupload_changes_nothing (__main__.WriterDbTests) ... ok
+test_scoreboard_counts_new_events (__main__.WriterDbTests) ... ok
+test_scoreboard_equals_recount (__main__.WriterDbTests) ... ok
+test_scoreboard_value_is_quantity_times_price (__main__.WriterDbTests) ... ok
+test_the_worked_example (__main__.WriterDbTests) ... ok
+test_too_late_event_adds_to_neither_count_nor_value (__main__.WriterDbTests) ... ok
+test_values_arrive_exactly (__main__.WriterDbTests) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.321s
+
+OK
+test_writer_db.py exit code: 0
+
+== test_rebuild_scoreboard.py
+test_cell_without_events_is_reported_not_deleted (__main__.RebuildScoreboardTests) ... ok
+test_missing_cell_is_created (__main__.RebuildScoreboardTests) ... ok
+test_running_twice_gives_the_same_scoreboard (__main__.RebuildScoreboardTests) ... ok
+test_wrong_cell_is_put_right (__main__.RebuildScoreboardTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.197s
+
+OK
+test_rebuild_scoreboard.py exit code: 0
+
+== left behind? 2026-12-20T18:44:54Z
+-- counts right after v1 stopped (step 3.1):
+raw_events|quarantine|scoreboard|scoreboard_events|pipeline_metrics|pipeline_file_metrics
+6450|122|163|6419|50|83
+(1 row)
+-- counts now:
+raw_events|quarantine|scoreboard|scoreboard_events|pipeline_metrics|pipeline_file_metrics
+6450|122|163|6419|50|83
+(1 row)
+scoreboard_rows_in_1999
+0
+(1 row)

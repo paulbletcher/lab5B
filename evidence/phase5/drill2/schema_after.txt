@@ -1,0 +1,18 @@
+== schema after init_db.ps1 x2, 2026-12-20T18:44:36Z
+column_name|data_type|numeric_precision|numeric_scale|is_nullable|column_default
+value_ghs|numeric|||NO|0
+(1 row)
+value_check
+CHECK ((value_ghs >= (0)::numeric))
+(1 row)
+ordinal_position|column_name|data_type
+1|window_start|timestamp with time zone
+2|window_end|timestamp with time zone
+3|category|text
+4|views|numeric
+5|cart_adds|numeric
+6|purchases|numeric
+7|updated_at|timestamp with time zone
+8|revenue_ghs|numeric
+9|cart_value_ghs|numeric
+(9 rows)
