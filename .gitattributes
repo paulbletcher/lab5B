@@ -1,5 +1,15 @@
-* text=auto
+# Line endings. Git stores every text file with LF endings, and writes them
+# to disk with LF too, whatever core.autocrlf says, because the containers
+# that read these files run Linux. Later lines win, so the PowerShell scripts
+# stay CRLF, the Windows convention.
+* text=auto eol=lf
 *.sh text eol=lf
 *.py text eol=lf
 *.sql text eol=lf
 *.ps1 text eol=crlf
+
+# Images are never text, so Git never changes their bytes.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
