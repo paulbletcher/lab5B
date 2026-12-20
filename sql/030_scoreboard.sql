@@ -8,8 +8,11 @@
 -- and running the recount twice gives the same answer (ADR-002, decision
 -- 4.1). Events more than 30 minutes late (file_landed_at - event_time) are
 -- not counted (ADR-003, decision 4.2).
--- The view scoreboard_by_minute shows views, cart adds and purchases side by
--- side per minute and category.
+-- The view scoreboard_by_minute, which shows views, cart adds and purchases
+-- side by side per minute and category, is defined in
+-- sql/035_scoreboard_value.sql, after the value_ghs column it also shows.
+-- Keeping it in one file keeps every SQL file safe to re-run: init_db.ps1
+-- re-applies all of them, and a view can gain columns but never lose them.
 
 -- scoreboard: event counts per one-minute window, category and event type.
 -- One row per (window_start, category, event_type); category must exist in
@@ -24,17 +27,3 @@ CREATE TABLE IF NOT EXISTS scoreboard (
     updated_at   timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (window_start, category, event_type)
 );
-
--- scoreboard_by_minute: the scoreboard pivoted to one row per minute and
--- category, with views, cart adds and purchases side by side (0 where a
--- type has no row) and the latest updated_at among that minute's rows.
-CREATE OR REPLACE VIEW scoreboard_by_minute AS
-SELECT window_start,
-       window_start + interval '1 minute' AS window_end,
-       category,
-       COALESCE(SUM(event_count) FILTER (WHERE event_type = 'view'),        0) AS views,
-       COALESCE(SUM(event_count) FILTER (WHERE event_type = 'add_to_cart'), 0) AS cart_adds,
-       COALESCE(SUM(event_count) FILTER (WHERE event_type = 'purchase'),    0) AS purchases,
-       MAX(updated_at) AS updated_at
-FROM scoreboard
-GROUP BY window_start, category;

@@ -23,7 +23,7 @@ The scoreboard can be wrong in three ways even when `raw_events` is right:
 2. **A Drill 1 crash** after the database commit but before Spark's checkpoint, so the same batch runs again.
 3. **A Drill 2 checkpoint change**, after which the scoreboard has to be rebuilt from `raw_events`.
 
-The `scoreboard` table has one row per (minute, category, event type), with that as its primary key (`sql/030_scoreboard.sql`). The view `scoreboard_by_minute` shows it wide. ADR-001 left step 4 of the batch transaction for the scoreboard update. In that step, step 2's `RETURNING` already lists exactly the rows `raw_events` accepted. After a re-upload or a re-run that list is empty.
+The `scoreboard` table has one row per (minute, category, event type), with that as its primary key (`sql/030_scoreboard.sql`). Each cell also holds `value_ghs`, the sum of quantity times unit price of the events it counts (`sql/035_scoreboard_value.sql`), recounted by the same query, so it is duplicate-safe in the same way. The view `scoreboard_by_minute` shows it wide. ADR-001 left step 4 of the batch transaction for the scoreboard update. In that step, step 2's `RETURNING` already lists exactly the rows `raw_events` accepted. After a re-upload or a re-run that list is empty.
 
 ## Decision
 

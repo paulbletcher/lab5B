@@ -10,6 +10,7 @@ import csv
 import io
 import sys
 import unittest
+from decimal import Decimal
 from pathlib import Path
 
 # Make jobs/ and jobs/tools/ importable when the file is run directly.
@@ -30,6 +31,7 @@ A = "events_000001_20261220T020641.csv"
 B = "events_000002_20261220T020646.csv"
 C = "events_000003_20261220T020651.csv"
 STREAM = "raw_events_v1"
+PHONES = "Phones and Accessories"
 
 
 def eid(n):
@@ -69,13 +71,15 @@ def attempt(name, read, inserted, quarantined, duplicate, metric_id=1, batch_id=
             "rows_too_late": 0}
 
 
-def scoreboard(raw_rows, diff=(), too_late=0, metrics_too_late=0, total=None):
+def scoreboard(raw_rows, diff=(), too_late=0, metrics_too_late=0, total=None,
+               value_by_type=None):
     """Scoreboard SQL results consistent with raw_rows unless told otherwise."""
     n = len(raw_rows)
     return {"diff_cells": list(diff), "cells": 1,
             "scoreboard_total": n - too_late if total is None else total,
             "raw_events_rows": n, "too_late": too_late,
-            "metrics_too_late": metrics_too_late}
+            "metrics_too_late": metrics_too_late,
+            "value_by_type": value_by_type or {"view": Decimal("85.00") * n}}
 
 
 def check(result, number):
@@ -109,6 +113,12 @@ class WorkedExampleTests(unittest.TestCase):
         result = worked()
         self.assertEqual(result.failed_checks, [], [c.failures for c in result.checks])
         self.assertEqual(result_line(result), "RESULT: PASS")
+
+    def test_summary_value_line(self):
+        values = {"view": Decimal("1234.5"), "purchase": Decimal("850.00")}
+        result = worked(scoreboard=scoreboard(WORKED_RAW, value_by_type=values))
+        self.assertEqual(summary(result, "scoreboard value (GHS)"),
+                         "view 1,234.50; add_to_cart 0.00; purchase 850.00")
 
     def test_summary_numbers(self):
         result = worked()
@@ -197,12 +207,24 @@ class FailureTests(unittest.TestCase):
         self.assertFalse(check(result, "4").passed)
 
     def test_scoreboard_cell_wrong_and_totals(self):
-        diff = [("2026-12-20 02:06:00+00", "Fashion", "view", 3, 2)]
+        diff = [("2026-12-20 02:06:00+00", "Fashion", "view", 3, 2,
+                 Decimal("255.00"), Decimal("170.00"))]
         result = worked(scoreboard=scoreboard(WORKED_RAW, diff=diff, total=3))
         c5 = check(result, "5")
         self.assertFalse(c5.passed)
         self.assertTrue(any(f.startswith("5a") for f in c5.failures))
         self.assertTrue(any(f.startswith("5b") for f in c5.failures))
+
+    def test_scoreboard_value_differs_with_count_equal(self):
+        diff = [("2026-12-20 02:06:00+00", PHONES, "purchase", 2, 2,
+                 Decimal("170.00"), Decimal("170.50"))]
+        result = worked(scoreboard=scoreboard(WORKED_RAW, diff=diff))
+        c5 = check(result, "5")
+        self.assertFalse(c5.passed)
+        self.assertEqual(len(c5.failures), 1)
+        self.assertIn("scoreboard count 2 value 170.00, recount count 2 value 170.50",
+                      c5.failures[0])
+        self.assertIn("5a cells wrong or extra: 1", c5.counts[0])
 
     def test_too_late_metrics_differ(self):
         result = worked(scoreboard=scoreboard(WORKED_RAW, too_late=1, metrics_too_late=0))

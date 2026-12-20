@@ -132,9 +132,13 @@ RETURNING event_id, raw_line
 # the same rule and the same LATE_THRESHOLD, so a bug in this query can't hide
 # from the checker. Rows are only ever inserted into raw_events, so a touched
 # cell's count never needs to go down (no cell has to be deleted).
+# The cell also holds the value of the events it counts (value_ghs, the sum
+# of quantity * unit_price_ghs), recounted and overwritten with the count.
 RECOUNT_MINUTES = """
-INSERT INTO scoreboard (window_start, category, event_type, event_count, updated_at)
-SELECT m.window_start, r.category, r.event_type, count(*), clock_timestamp()
+INSERT INTO scoreboard (window_start, category, event_type, event_count, value_ghs,
+                        updated_at)
+SELECT m.window_start, r.category, r.event_type, count(*),
+       sum(r.quantity * r.unit_price_ghs), clock_timestamp()
 FROM unnest(%(minutes)s::timestamptz[]) AS m(window_start)
 JOIN raw_events r
   ON r.event_time >= m.window_start
@@ -142,7 +146,8 @@ JOIN raw_events r
 WHERE r.file_landed_at - r.event_time <= %(late)s
 GROUP BY m.window_start, r.category, r.event_type
 ON CONFLICT (window_start, category, event_type)
-DO UPDATE SET event_count = EXCLUDED.event_count, updated_at = EXCLUDED.updated_at
+DO UPDATE SET event_count = EXCLUDED.event_count, value_ghs = EXCLUDED.value_ghs,
+              updated_at = EXCLUDED.updated_at
 """
 
 # committed_at is first set to the current clock and stamped again as the

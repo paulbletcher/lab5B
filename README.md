@@ -76,6 +76,24 @@ MSYS_NO_PATHCONV=1 docker compose exec -T spark sh -c 'python3 /opt/kloudkart/jo
 
 Docker carries standard output and standard error separately, so joining them outside the container can put log lines out of order; `2>&1` inside the container joins them there, and the report comes before the final log line.
 
+### Rebuild the scoreboard
+
+`jobs/tools/rebuild_scoreboard.py` recounts every minute of the scoreboard from `raw_events`, count and value (`value_ghs`), with the same query the job uses after each batch, and overwrites the cells, in one transaction:
+
+```powershell
+docker compose exec spark python3 /opt/kloudkart/jobs/tools/rebuild_scoreboard.py
+```
+
+Run it with no job running. It locks the scoreboard first, so a job that is running anyway can't leave a stale cell, but the lock is a safety belt, not a licence. It needs `sql/035_scoreboard_value.sql` applied. Option: `-v`.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Done: every cell recounted, no stale cells |
+| 1 | Done (the recount is committed), but stale cells were found: cells with no on-time events behind them, listed and not deleted |
+| 2 | Could not run: database unreachable, `value_ghs` missing (apply `sql/035_scoreboard_value.sql` first), or an unexpected error; nothing changed |
+
 ### Stop the job
 
 Graceful stop, from another terminal (exit code 0; the log ends with `stopped (exit code 0)`):

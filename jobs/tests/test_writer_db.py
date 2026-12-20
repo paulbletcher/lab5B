@@ -62,9 +62,10 @@ LANDED = {F10: dt.datetime(2026, 12, 19, 16, 39, 56, tzinfo=UTC),
 STREAM = "test-writer"
 PHONES = "Phones and Accessories"
 
-# Every scoreboard row in the 1999 test range.
+# Every scoreboard row in the 1999 test range (value_ghs last, so r[:4] is
+# still minute, category, type and count).
 SCOREBOARD_1999 = """
-SELECT window_start, category, event_type, event_count, updated_at
+SELECT window_start, category, event_type, event_count, updated_at, value_ghs
 FROM scoreboard
 WHERE window_start >= '1999-01-01 00:00:00+00' AND window_start < '2000-01-01 00:00:00+00'
 ORDER BY 1, 2, 3
@@ -137,6 +138,13 @@ class WriterDbTests(unittest.TestCase):
     def cell(self, window_start, category, event_type):
         """One scoreboard cell's count, or None if the cell has no row."""
         row = self.one("SELECT event_count FROM scoreboard WHERE window_start = %s "
+                       "AND category = %s AND event_type = %s",
+                       window_start, category, event_type)
+        return None if row is None else row[0]
+
+    def value(self, window_start, category, event_type):
+        """One scoreboard cell's value_ghs, or None if the cell has no row."""
+        row = self.one("SELECT value_ghs FROM scoreboard WHERE window_start = %s "
                        "AND category = %s AND event_type = %s",
                        window_start, category, event_type)
         return None if row is None else row[0]
@@ -281,7 +289,50 @@ class WriterDbTests(unittest.TestCase):
         self.assertEqual(again["scoreboard_minutes"], 0)
         after = self.scoreboard()
         self.assertEqual(before[0][3], 2)
-        self.assertEqual(after, before)
+        self.assertEqual(before[0][5], Decimal("170.00"))   # 2 views at 85.00
+        self.assertEqual(after, before)       # count, value and updated_at unchanged
+
+    def test_scoreboard_value_is_quantity_times_price(self):
+        # the cell's value is the sum of quantity * unit price (in cedis) of
+        # exactly the events it counts: a GHp price is converted, a quantity
+        # above 1 multiplies
+        self.write(-1, {G1: [
+            line(eid(181), event_time="1999-01-01 12:03:10"),                  # 1 x 85.00
+            line(eid(182), quantity="3", unit_price="12.50",
+                 event_time="1999-01-01 12:03:11"),                            # 3 x 12.50
+            line(eid(183), unit_price="8550", currency="GHp",
+                 event_time="1999-01-01 12:03:12"),                            # 1 x 85.50
+            line(eid(184), product_id="9016", category="Fashion", event_type="purchase",
+                 quantity="2", unit_price="60835", currency="GHp",
+                 event_time="1999-01-01 12:03:13"),                            # 2 x 608.35
+        ]})
+        self.assertEqual(self.cell(t1999(12, 3), PHONES, "view"), 3)
+        self.assertEqual(self.value(t1999(12, 3), PHONES, "view"), Decimal("208.00"))
+        self.assertEqual(self.cell(t1999(12, 3), "Fashion", "purchase"), 1)
+        self.assertEqual(self.value(t1999(12, 3), "Fashion", "purchase"), Decimal("1216.70"))
+        # the view shows the purchase value as revenue
+        self.assertEqual(self.one("SELECT views, purchases, revenue_ghs, cart_value_ghs "
+                                  "FROM scoreboard_by_minute WHERE window_start = %s "
+                                  "AND category = 'Fashion'", t1999(12, 3)),
+                         (0, 1, Decimal("1216.70"), 0))
+
+    def test_too_late_event_adds_to_neither_count_nor_value(self):
+        # all in minute 12:03. G1 (landed 12:03:40) and G2 (12:03:50) hold
+        # on-time events; G_LATE landed 12:34:00, so its 12:03:20 event is
+        # 30:40 late. The second batch's on-time event makes the minute be
+        # recounted while the late row is already in raw_events: the late
+        # row is left out of both the count and the value.
+        self.write(-1, {G1: [line(eid(191), quantity="2", unit_price="10.00",
+                                  event_time="1999-01-01 12:03:10")]})
+        result = self.write(-2, {
+            G_LATE: [line(eid(192), quantity="5", unit_price="99.00",
+                          event_time="1999-01-01 12:03:20")],
+            G2: [line(eid(193), event_time="1999-01-01 12:03:30")],
+        })
+        self.assertEqual(result["batch"], Counts(read=2, inserted=2, too_late=1))
+        self.assertEqual(result["scoreboard_minutes"], 1)
+        self.assertEqual(self.cell(t1999(12, 3), PHONES, "view"), 2)
+        self.assertEqual(self.value(t1999(12, 3), PHONES, "view"), Decimal("105.00"))
 
     def test_late_event_stored_but_not_counted(self):
         # decision 4.2: file landed 12:34:00; 12:03:00 is 31 min late,

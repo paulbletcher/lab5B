@@ -32,8 +32,10 @@ What it checks, and why each check exists:
      fine and is listed.
   5. The scoreboard follows from raw_events (SQL, in the same snapshot):
      5a. every cell equals a fresh recount of the on-time raw_events rows of
-         its minute, category and event type, and no recounted cell is
-         missing (the same rule as RECOUNT_MINUTES in jobs/common/writer.py);
+         its minute, category and event type, in count AND in value
+         (value_ghs, the sum of quantity * unit_price_ghs), and no recounted
+         cell is missing (the same rule as RECOUNT_MINUTES in
+         jobs/common/writer.py, but not the same query);
      5b. scoreboard total + too-late events = raw_events rows, so every
          stored event is either on the scoreboard or knowingly left off;
      5c. the too-late events recorded in pipeline_file_metrics = the
@@ -135,11 +137,14 @@ ORDER BY stream_name
 # rule as RECOUNT_MINUTES in jobs/common/writer.py ("on time" is
 # file_landed_at - event_time <= limit), over every minute at once, with the
 # limit passed in from config.LATE_THRESHOLD. Minutes are cut in UTC (the
-# session's time zone is set to UTC first), as the job cuts them.
+# session's time zone is set to UTC first), as the job cuts them. A cell
+# differs if its count OR its value (sum of quantity * unit_price_ghs)
+# differs. This recount is written here on purpose, not imported from the
+# writer, so a bug in the job's query can't hide from the check.
 SCOREBOARD_DIFF = """
 WITH recount AS (
     SELECT date_trunc('minute', event_time) AS window_start, category, event_type,
-           count(*) AS event_count
+           count(*) AS event_count, sum(quantity * unit_price_ghs) AS value_ghs
     FROM raw_events
     WHERE file_landed_at - event_time <= %(late)s
     GROUP BY 1, 2, 3
@@ -148,13 +153,16 @@ SELECT coalesce(s.window_start, r.window_start) AS window_start,
        coalesce(s.category, r.category)         AS category,
        coalesce(s.event_type, r.event_type)     AS event_type,
        s.event_count AS scoreboard_count,
-       r.event_count AS recount_count
+       r.event_count AS recount_count,
+       s.value_ghs   AS scoreboard_value,
+       r.value_ghs   AS recount_value
 FROM scoreboard s
 FULL OUTER JOIN recount r
   ON r.window_start = s.window_start
  AND r.category     = s.category
  AND r.event_type   = s.event_type
 WHERE s.event_count IS DISTINCT FROM r.event_count
+   OR s.value_ghs   IS DISTINCT FROM r.value_ghs
 ORDER BY 1, 2, 3
 """
 
@@ -170,6 +178,15 @@ SELECT (SELECT count(*) FROM scoreboard)                        AS cells,
        (SELECT coalesce(sum(rows_too_late), 0)
         FROM pipeline_file_metrics)                             AS metrics_too_late
 """
+
+# For the summary: the scoreboard's value per event type (purchase = revenue,
+# add_to_cart = value going into carts).
+SCOREBOARD_VALUE_BY_TYPE = """
+SELECT event_type, coalesce(sum(value_ghs), 0) FROM scoreboard GROUP BY event_type
+"""
+
+# The value types shown in the summary, in this order.
+EVENT_TYPES = ("view", "add_to_cart", "purchase")
 
 
 # ------------------------------------------------------- reading the feed
@@ -284,9 +301,10 @@ def run_checks(feed: dict[str, str], raw_rows: list[dict], quarantine_rows: list
                       stream_name, batch_id, source_file, rows_read,
                       rows_inserted, rows_quarantined (others are ignored)
     scoreboard      - the SQL results: diff_cells (list of (window_start,
-                      category, event_type, scoreboard_count, recount_count)),
-                      cells, scoreboard_total, raw_events_rows, too_late,
-                      metrics_too_late
+                      category, event_type, scoreboard_count, recount_count,
+                      scoreboard_value, recount_value)), cells,
+                      scoreboard_total, raw_events_rows, too_late,
+                      metrics_too_late, value_by_type ({event type: GHS})
     ages            - {file name: seconds since it was last modified} for
                       every file in the landing folder; a file listed here
                       but not in feed was not read (it is pending)
@@ -445,8 +463,9 @@ def run_checks(feed: dict[str, str], raw_rows: list[dict], quarantine_rows: list
     diff = scoreboard["diff_cells"]
     wrong = [d for d in diff if d[3] is not None]
     missing = [d for d in diff if d[3] is None]
-    for start, category, event_type, sb, rc in diff:
-        c5.fail(f"5a cell {start} {category} {event_type}: scoreboard {sb}, recount {rc}")
+    for start, category, event_type, sb, rc, sbv, rcv in diff:
+        c5.fail(f"5a cell {start} {category} {event_type}: scoreboard count {sb} value "
+                f"{sbv}, recount count {rc} value {rcv}")
     total, too_late = scoreboard["scoreboard_total"], scoreboard["too_late"]
     raw_count = scoreboard["raw_events_rows"]
     if total + too_late != raw_count:
@@ -490,6 +509,8 @@ def run_checks(feed: dict[str, str], raw_rows: list[dict], quarantine_rows: list
         ("raw_events + quarantine = distinct events",
          f"{tables:,} = {distinct:,}: {'yes' if tables == distinct else 'NO'}"),
         ("scoreboard", f"{scoreboard['cells']:,} cells, total {total:,}"),
+        ("scoreboard value (GHS)", "; ".join(
+            f"{t} {scoreboard['value_by_type'].get(t, 0):,.2f}" for t in EVENT_TYPES)),
         ("too late (left off the scoreboard)", f"{too_late:,}"),
     ]
     for s in streams or ["(none)"]:
@@ -620,6 +641,10 @@ def reconcile(landing: Path) -> tuple[str, int]:
             diff = timed("scoreboard diff", cur, SCOREBOARD_DIFF, late)
             cells, sb_total, raw_count, too_late, metrics_too_late = timed(
                 "scoreboard totals", cur, SCOREBOARD_TOTALS, late)[0]
+            value_by_type = dict(timed("scoreboard value", cur, SCOREBOARD_VALUE_BY_TYPE))
+    except psycopg.errors.UndefinedColumn as exc:
+        raise CannotRun(f"{str(exc).strip()}: apply sql/035_scoreboard_value.sql "
+                        "first") from None
     except psycopg.Error as exc:
         raise CannotRun(f"database error: {exc}".strip()) from None
     finally:
@@ -639,7 +664,7 @@ def reconcile(landing: Path) -> tuple[str, int]:
         feed, raw_rows, quarantine_rows, file_metrics,
         {"diff_cells": diff, "cells": cells, "scoreboard_total": sb_total,
          "raw_events_rows": raw_count, "too_late": too_late,
-         "metrics_too_late": metrics_too_late},
+         "metrics_too_late": metrics_too_late, "value_by_type": value_by_type},
         ages=ages, unreadable=unreadable, batches_by_stream=batches)
     header = [("snapshot time (UTC)", snapshot_at.astimezone(dt.timezone.utc).isoformat()),
               ("landing folder", str(landing)),

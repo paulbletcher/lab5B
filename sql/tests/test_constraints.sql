@@ -274,6 +274,8 @@ END $$;
 --   product_catalog 'unknown': finding 12 (the catalogue holds real
 --                   categories only); product_id -1 cannot be a real product
 --   scoreboard:     categories as data (foreign key to categories)
+--   scoreboard value_ghs -0.01: a cell's value is a sum of quantity * price,
+--                   which can't be negative (sql/035_scoreboard_value.sql)
 DO $$
 DECLARE
     c      record;
@@ -305,14 +307,17 @@ BEGIN
             VALUES (-1, 'unknown', 5, 100.00)$q$),
         ('scoreboard category not in categories',
          $q$INSERT INTO scoreboard (window_start, category, event_type, event_count)
-            VALUES ('1999-01-01 00:00:00+00', 'appliances', 'view', 1)$q$)
+            VALUES ('1999-01-01 00:00:00+00', 'appliances', 'view', 1)$q$),
+        ('scoreboard value_ghs -0.01',
+         $q$INSERT INTO scoreboard (window_start, category, event_type, event_count, value_ghs)
+            VALUES ('1999-01-01 00:01:00+00', 'Fashion', 'view', 1, -0.01)$q$)
     ) AS t(label, sql)
     LOOP
         IF NOT pg_temp.is_rejected(c.sql) THEN
             failed := failed || ('accepted: ' || c.label);
         END IF;
     END LOOP;
-    PERFORM pg_temp.report(8, 'bad values are rejected (12 cases)', failed);
+    PERFORM pg_temp.report(8, 'bad values are rejected (13 cases)', failed);
 END $$;
 
 -- ---------------------------------------------------------------------------
@@ -448,32 +453,40 @@ END $$;
 -- ---------------------------------------------------------------------------
 
 -- Test 11: the recount pattern (ADR-002, decision 4.1). Writing a cell as 2
--- and then upserting the same minute, category and event type with
--- DO UPDATE SET event_count = EXCLUDED.event_count and value 5 leaves one
--- row holding 5: the count is overwritten, not added to (not 7). A plain
--- second INSERT of the same cell is still rejected by the primary key.
+-- (value 2.00) and then upserting the same minute, category and event type
+-- with DO UPDATE SET event_count = EXCLUDED.event_count and value_ghs =
+-- EXCLUDED.value_ghs, with count 5 and value 5.00, leaves one row holding 5
+-- and 5.00: the count and the value are overwritten, not added to (not 7 and
+-- 7.00). A plain second INSERT of the same cell is still rejected by the
+-- primary key.
 DO $$
 DECLARE
     rows_found integer;
     total      bigint;
+    cell_value numeric;
     failed     text[];
 BEGIN
-    INSERT INTO scoreboard (window_start, category, event_type, event_count)
-    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 2);
+    INSERT INTO scoreboard (window_start, category, event_type, event_count, value_ghs)
+    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 2, 2.00);
 
-    INSERT INTO scoreboard (window_start, category, event_type, event_count)
-    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 5)
+    INSERT INTO scoreboard (window_start, category, event_type, event_count, value_ghs)
+    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 5, 5.00)
     ON CONFLICT (window_start, category, event_type) DO UPDATE
         SET event_count = EXCLUDED.event_count,
+            value_ghs   = EXCLUDED.value_ghs,
             updated_at  = EXCLUDED.updated_at;
 
-    SELECT count(*), sum(event_count) INTO rows_found, total
+    SELECT count(*), sum(event_count), sum(value_ghs) INTO rows_found, total, cell_value
     FROM scoreboard
     WHERE window_start = '1999-01-01 00:00:00+00'
       AND category = 'Fashion' AND event_type = 'view';
     IF rows_found <> 1 OR total IS DISTINCT FROM 5 THEN
         failed := failed || (rows_found || ' rows holding ' || coalesce(total::text, 'nothing')
                              || ', expected 1 row holding 5 (overwritten, not 2 + 5)');
+    END IF;
+    IF cell_value IS DISTINCT FROM 5.00 THEN
+        failed := failed || ('value ' || coalesce(cell_value::text, 'nothing')
+                             || ', expected 5.00 (overwritten, not 2.00 + 5.00)');
     END IF;
 
     IF NOT pg_temp.is_rejected($q$
@@ -482,7 +495,7 @@ BEGIN
         failed := failed || 'plain second INSERT of the same cell was accepted'::text;
     END IF;
 
-    PERFORM pg_temp.report(11, 'recount upsert overwrites 2 with 5 (not 7); plain duplicate INSERT rejected', failed);
+    PERFORM pg_temp.report(11, 'recount upsert overwrites count 2 with 5 and value 2.00 with 5.00 (not 7, 7.00); plain duplicate INSERT rejected', failed);
 END $$;
 
 -- ---------------------------------------------------------------------------
