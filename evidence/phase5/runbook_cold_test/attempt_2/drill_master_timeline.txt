@@ -1,0 +1,11 @@
+2026-12-20T19:22:26Z preconditions OK: tree clean, HEAD 3835f2a, db+spark up, no stream_job.py/event_generator.py (git status, docker compose ps, pgrep)
+2026-12-20T19:22:27Z status.py before start (dm_status_0_before.txt)
+2026-12-20T19:22:34Z job started: spark-submit stream_job.py --stream-name raw_events_v2 (dm_job_console.txt)
+2026-12-20T19:22:42Z job log: stream raw_events_v2 started (stream_job.log)
+2026-12-20T19:23:48Z generator started: cohort_1, 10 minutes (dm_generator.txt)
+2026-12-20T19:23:59Z VERDICT: HEALTHY: the job is running and no file has waited 30 s or more without being committed (dm_status_1_running.txt)
+2026-12-20T19:24:57Z docker compose kill spark issued (container clock just before kill; host clock after kill returned: 2026-12-20T19:24:59Z) (drill master)
+2026-12-20T19:24:55Z last committed batch: raw_events_v2 batch 85, committed_at 19:24:55.357Z, 82 rows all duplicate (pipeline_metrics)
+2026-12-20T19:24:57Z last job log line: settler settled events_000265_20261220T192454.csv (not yet in a committed batch) (stream_job.log)
+2026-12-20T19:25:04Z docker compose ps -a: spark Exited (137), db Up (healthy) (dm_after_kill.txt)
+2026-12-20T19:25:04Z job log copied read-only from stopped container with docker compose cp (dm_job_log_at_kill.txt); nothing restarted

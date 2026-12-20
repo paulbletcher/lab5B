@@ -22,10 +22,11 @@ sys.path.insert(0, str(JOBS / "tools"))
 
 from common.config import DEFAULT_STREAM_NAME  # noqa: E402
 from status import (  # noqa: E402
-    BEHIND, EXIT_CANNOT_RUN, EXIT_HEALTHY, EXIT_NOT_HEALTHY, HEALTHY, STOPPED, STUCK, batch_files,
-    current_stream, exit_code, how_job_ended, in_flight_committed, is_job_launcher,
-    is_leftover_spark, latest_batch, list_checkpoints, list_processes, parse_source_log,
-    read_log_tail, stream_name_from_args, stream_warnings, verdict, waiting_files,
+    BEHIND, EXIT_CANNOT_RUN, EXIT_HEALTHY, EXIT_NOT_HEALTHY, HEALTHY, STOPPED, STUCK, LastRun,
+    batch_files, classify_processes, current_stream, describe_job_processes, exit_code,
+    how_job_ended, in_flight_committed, is_job_launcher, is_pyspark_process, job_lines,
+    latest_batch, list_checkpoints, list_processes, parse_source_log, read_log_tail, read_ppid,
+    stream_name_from_args, stream_warnings, verdict, waiting_files,
 )
 
 READY = "file:///opt/kloudkart/landing/ready/"
@@ -139,6 +140,27 @@ class InFlightCommitted(unittest.TestCase):
         self.assertFalse(in_flight_committed([500.0], 1000.0))
 
 
+# The real tree while the job ran a batch (evidence/phase5/
+# spark_processes_while_running.txt): SparkSubmit 429 (parent 0) starts
+# the driver 481 and the PySpark daemon 603, which forks workers 606 and
+# 673. The generator 551 and a docker exec shell 848 are not Spark.
+JAVA = ["/opt/java/openjdk/bin/java", "-cp",
+        "/opt/spark/conf:/opt/spark/jars/slf4j-api-2.0.17.jar:/opt/spark/jars/*", "-Xmx2g",
+        "org.apache.spark.deploy.SparkSubmit", "/opt/kloudkart/jobs/stream_job.py",
+        "--stream-name", "raw_events_v2"]
+DRIVER = ["python3", "/opt/kloudkart/jobs/stream_job.py", "--stream-name", "raw_events_v2"]
+WORKER = ["python3", "-m", "pyspark.daemon", "pyspark.worker"]
+GENERATOR = ["python3", "/opt/kloudkart/event_generator.py", "--cohort", "cohort_1",
+             "--out", "/opt/kloudkart/landing", "--minutes", "1"]
+
+
+def real_tree():
+    return {1: (0, ["sleep", "infinity"]), 429: (0, JAVA), 481: (429, DRIVER),
+            551: (0, GENERATOR), 603: (429, WORKER), 606: (603, WORKER),
+            673: (603, WORKER), 848: (0, ["sh", "-c", "ps -eo pid,ppid,args 2>&1"]),
+            854: (848, ["ps", "-eo", "pid,ppid,args"])}
+
+
 class Processes(unittest.TestCase):
     def test_stream_name_from_command_line(self):
         py = ["python3", "/opt/kloudkart/jobs/stream_job.py"]
@@ -158,24 +180,27 @@ class Processes(unittest.TestCase):
         self.assertIsNone(stream_name_from_args([]))
 
     @staticmethod
-    def fake_proc(proc, pid, args):
+    def fake_proc(proc, pid, args, ppid=None):
         (proc / str(pid)).mkdir()
         (proc / str(pid) / "cmdline").write_bytes(b"\0".join(a.encode() for a in args) + b"\0")
+        if ppid is not None:
+            comm = Path(args[0]).name[:15]
+            (proc / str(pid) / "stat").write_text(f"{pid} ({comm}) S {ppid} {pid} 0 0 -1\n")
 
     def test_list_processes_skips_itself(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc = Path(tmp)
             self.fake_proc(proc, 10, ["python3", "/opt/kloudkart/jobs/stream_job.py",
-                                      "--stream-name", "raw_events_v2"])
+                                      "--stream-name", "raw_events_v2"], ppid=11)
             self.fake_proc(proc, 11, ["java", "org.apache.spark.deploy.SparkSubmit",
-                                      "/opt/kloudkart/jobs/stream_job.py"])
-            self.fake_proc(proc, 12, ["python3", "-m", "pyspark.daemon"])
+                                      "/opt/kloudkart/jobs/stream_job.py"], ppid=0)
+            self.fake_proc(proc, 12, ["python3", "-m", "pyspark.daemon"], ppid=11)
             self.fake_proc(proc, 13, ["python3", "/opt/kloudkart/jobs/stream_job.py"])  # "itself"
             (proc / "self").mkdir()
-            jobs, launchers, spark = list_processes(proc, self_pid=13)
-        self.assertEqual(jobs, [(10, "raw_events_v2")])
-        self.assertEqual(launchers, [11])
-        self.assertEqual(spark, [12])
+            p = list_processes(proc, self_pid=13)
+        self.assertEqual(p.jobs, [(10, "raw_events_v2")])
+        self.assertEqual(p.launchers, [11])
+        self.assertEqual((p.children, p.pyspark_children, p.leftovers), ([12], 1, []))
 
     def test_launcher_is_part_of_the_job(self):
         # the SparkSubmit process spark-submit starts for the running job:
@@ -185,30 +210,112 @@ class Processes(unittest.TestCase):
             self.fake_proc(proc, 20345, [
                 "/opt/java/openjdk/bin/java", "-cp", "/opt/spark/conf/:/opt/spark/jars/*",
                 "-Xmx1g", "org.apache.spark.deploy.SparkSubmit",
-                "/opt/kloudkart/jobs/stream_job.py", "--stream-name", "raw_events_v2"])
+                "/opt/kloudkart/jobs/stream_job.py", "--stream-name", "raw_events_v2"], ppid=0)
             self.fake_proc(proc, 20397, ["python3", "/opt/kloudkart/jobs/stream_job.py",
-                                         "--stream-name", "raw_events_v2"])
-            jobs, launchers, spark = list_processes(proc, self_pid=1)
-        self.assertEqual(jobs, [(20397, "raw_events_v2")])
-        self.assertEqual(launchers, [20345])
-        self.assertEqual(spark, [])
+                                         "--stream-name", "raw_events_v2"], ppid=20345)
+            p = list_processes(proc, self_pid=1)
+        self.assertEqual(p.jobs, [(20397, "raw_events_v2")])
+        self.assertEqual(p.launchers, [20345])
+        self.assertEqual((p.children, p.leftovers), ([], []))
+
+    def test_real_tree_is_entirely_the_job(self):
+        p = classify_processes(real_tree())
+        self.assertEqual(p.jobs, [(481, "raw_events_v2")])
+        self.assertEqual(p.launchers, [429])
+        self.assertEqual(p.children, [603, 606, 673])
+        self.assertEqual(p.pyspark_children, 3)
+        self.assertEqual(p.leftovers, [])
+        self.assertEqual(describe_job_processes(p), "5 (driver, launcher, 3 PySpark workers)")
+
+    def test_real_tree_read_from_proc(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp)
+            for pid, (ppid, args) in real_tree().items():
+                self.fake_proc(proc, pid, args, ppid=ppid)
+            p = list_processes(proc, self_pid=2)
+        self.assertEqual((p.jobs, p.launchers, p.children, p.leftovers),
+                         ([(481, "raw_events_v2")], [429], [603, 606, 673], []))
 
     def test_lone_pyspark_daemon_is_leftover(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc = Path(tmp)
-            self.fake_proc(proc, 30, ["python3", "-m", "pyspark.daemon"])
-            jobs, launchers, spark = list_processes(proc, self_pid=1)
-        self.assertEqual((jobs, launchers, spark), ([], [], [30]))
+            self.fake_proc(proc, 30, ["python3", "-m", "pyspark.daemon"], ppid=0)
+            p = list_processes(proc, self_pid=1)
+        self.assertEqual((p.jobs, p.launchers, p.children, p.leftovers), ([], [], [], [30]))
 
-    def test_launcher_and_leftover_rules(self):
+    def test_leftover_tree_of_a_dead_job(self):
+        # the job's driver and launcher are gone; the daemon and its worker remain
+        tree = {603: (0, WORKER), 606: (603, WORKER)}
+        self.assertEqual(classify_processes(tree).leftovers, [603, 606])
+
+    def test_pyspark_process_of_no_job_while_a_job_runs(self):
+        tree = real_tree()
+        tree[900] = (0, WORKER)          # not below the running job
+        p = classify_processes(tree)
+        self.assertEqual(p.children, [603, 606, 673])
+        self.assertEqual(p.leftovers, [900])
+
+    def test_no_parent_links_means_no_descendants(self):
+        # /proc/<pid>/stat unreadable: a worker can't be tied to the job
+        p = classify_processes({429: (None, JAVA), 481: (None, DRIVER),
+                                603: (None, WORKER)})
+        self.assertEqual((p.children, p.leftovers), ([], [603]))
+
+    def test_read_ppid(self):
+        self.assertEqual(read_ppid("603 (python3) S 429 603 0 0 -1 4194560"), 429)
+        self.assertEqual(read_ppid("7 (odd) name) (x) R 5 7 0"), 5)
+        self.assertIsNone(read_ppid("garbage"))
+
+    def test_launcher_and_pyspark_rules(self):
         launcher = ["java", "org.apache.spark.deploy.SparkSubmit", "/opt/kloudkart/jobs/stream_job.py"]
         self.assertTrue(is_job_launcher(launcher))
-        self.assertFalse(is_leftover_spark(launcher))
+        self.assertFalse(is_pyspark_process(launcher))
         # a SparkSubmit for something else is not this job's launcher
         self.assertFalse(is_job_launcher(["java", "org.apache.spark.deploy.SparkSubmit",
                                           "/opt/other.py"]))
-        self.assertTrue(is_leftover_spark(["python3", "-m", "pyspark.daemon"]))
-        self.assertFalse(is_leftover_spark(["python3", "/opt/kloudkart/jobs/tools/status.py"]))
+        self.assertTrue(is_pyspark_process(["python3", "-m", "pyspark.daemon"]))
+        self.assertFalse(is_pyspark_process(["python3", "/opt/kloudkart/jobs/tools/status.py"]))
+
+
+class JobSection(unittest.TestCase):
+    """The report's Job lines: kill advice only with no job running."""
+    LOG = Path("/opt/kloudkart/checkpoints/logs/stream_job.log")
+
+    def lines(self, tree, running):
+        p = classify_processes(tree)
+        last = LastRun("running" if running else "stopped cleanly at 2026-12-20T19:34:59Z",
+                       "2026-12-20T19:34:10Z INFO ...", "2026-12-20T19:34:10Z")
+        lines, warnings = job_lines(p, last, self.LOG)
+        return "\n".join(lines), "\n".join(warnings)
+
+    def test_running_job_with_workers_has_no_leftovers_and_no_kill_advice(self):
+        text, warns = self.lines(real_tree(), running=True)
+        self.assertIn("job processes:", text)
+        self.assertIn("5 (driver, launcher, 3 PySpark workers)", text)
+        self.assertNotIn("other Spark processes", text)
+        self.assertEqual(warns, "")
+        self.assertNotIn("kill", (text + warns).lower())
+
+    def test_running_job_and_a_stray_pyspark_process_still_no_kill_advice(self):
+        tree = real_tree()
+        tree[900] = (0, WORKER)
+        text, warns = self.lines(tree, running=True)
+        self.assertIn("other Spark processes:", text)
+        self.assertIn("not part of the running job", text)
+        self.assertNotIn("pkill", warns)
+        self.assertIn("Don't kill anything while a job runs", warns)
+
+    def test_no_job_and_a_lone_daemon_gets_kill_advice(self):
+        text, warns = self.lines({30: (0, WORKER)}, running=False)
+        self.assertIn("stream job running:", text)
+        self.assertIn("left over from a job that ended", text)
+        self.assertNotIn("job processes:", text)
+        self.assertIn("pkill -KILL -f pyspark", warns)
+
+    def test_no_job_no_processes(self):
+        text, warns = self.lines({}, running=False)
+        self.assertNotIn("other Spark processes", text)
+        self.assertEqual(warns, "")
 
 
 LOG = Path("/opt/kloudkart/checkpoints/logs/stream_job.log")

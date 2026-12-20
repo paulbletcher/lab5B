@@ -1,0 +1,74 @@
+== docker compose ps -a (host time 2026-12-20T19:25:04Z)
+NAME                  IMAGE                   COMMAND                  SERVICE   CREATED      STATUS                       PORTS
+kloudkart_analytics   postgres:16             "docker-entrypoint.s..."   db        2 days ago   Up 5 hours (healthy)         0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+lab5b-spark-1         kloudkart-spark:4.1.3   "/opt/entrypoint.sh ..."   spark     2 days ago   Exited (137) 6 seconds ago   
+
+== last committed batches (pipeline_metrics, read-only)
+-[ RECORD 1 ]---------+------------------------------
+metric_id             | 166
+stream_name           | raw_events_v2
+batch_id              | 85
+batch_started_at      | 2026-12-20 19:24:55.131072+00
+committed_at          | 2026-12-20 19:24:55.357419+00
+files                 | 2
+rows_read             | 82
+rows_inserted         | 0
+rows_duplicate        | 82
+rows_quarantined      | 0
+rows_too_late         | 0
+oldest_file_landed_at | 2026-12-20 19:24:48.974+00
+newest_file_landed_at | 2026-12-20 19:24:51.979+00
+-[ RECORD 2 ]---------+------------------------------
+metric_id             | 165
+stream_name           | raw_events_v2
+batch_id              | 84
+batch_started_at      | 2026-12-20 19:24:50.156417+00
+committed_at          | 2026-12-20 19:24:50.535915+00
+files                 | 2
+rows_read             | 142
+rows_inserted         | 0
+rows_duplicate        | 142
+rows_quarantined      | 0
+rows_too_late         | 0
+oldest_file_landed_at | 2026-12-20 19:24:42.964+00
+newest_file_landed_at | 2026-12-20 19:24:45.967+00
+-[ RECORD 3 ]---------+------------------------------
+metric_id             | 164
+stream_name           | raw_events_v2
+batch_id              | 83
+batch_started_at      | 2026-12-20 19:24:45.260591+00
+committed_at          | 2026-12-20 19:24:45.472521+00
+files                 | 1
+rows_read             | 66
+rows_inserted         | 0
+rows_duplicate        | 66
+rows_quarantined      | 0
+rows_too_late         | 0
+oldest_file_landed_at | 2026-12-20 19:24:39.962+00
+newest_file_landed_at | 2026-12-20 19:24:39.962+00
+
+
+== job log at kill: docker compose cp from stopped container
+ lab5b-spark-1 Copying lab5b-spark-1:/opt/kloudkart/checkpoints/logs/stream_job.log to evidence/phase5/runbook_cold_test/attempt_2/dm_job_log_at_kill.txt
+ lab5b-spark-1 Copied lab5b-spark-1:/opt/kloudkart/checkpoints/logs/stream_job.log to evidence/phase5/runbook_cold_test/attempt_2/dm_job_log_at_kill.txt
+copied OK; last 20 lines:
+2026-12-20T19:24:21Z INFO kloudkart.settler: settled: events_000253_20261220T192418.csv
+2026-12-20T19:24:24Z INFO kloudkart.settler: settled: events_000254_20261220T192421.csv
+2026-12-20T19:24:25Z INFO kloudkart.stream: batch 79: 2 file(s), 86 rows read = 0 inserted + 86 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.7s; batch took 0.4s
+2026-12-20T19:24:27Z INFO kloudkart.settler: settled: events_000255_20261220T192424.csv
+2026-12-20T19:24:30Z INFO kloudkart.settler: settled: events_000256_20261220T192427.csv
+2026-12-20T19:24:30Z INFO kloudkart.stream: batch 80: 1 file(s), 47 rows read = 0 inserted + 47 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.6s; batch took 0.3s
+2026-12-20T19:24:33Z INFO kloudkart.settler: settled: events_000257_20261220T192430.csv
+2026-12-20T19:24:35Z INFO kloudkart.stream: batch 81: 2 file(s), 208 rows read = 0 inserted + 208 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.6s; batch took 0.3s
+2026-12-20T19:24:36Z INFO kloudkart.settler: settled: events_000258_20261220T192433.csv
+2026-12-20T19:24:39Z INFO kloudkart.settler: settled: events_000259_20261220T192436.csv
+2026-12-20T19:24:40Z INFO kloudkart.stream: batch 82: 2 file(s), 222 rows read = 0 inserted + 222 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.6s; batch took 0.4s
+2026-12-20T19:24:42Z INFO kloudkart.settler: settled: events_000260_20261220T192439.csv
+2026-12-20T19:24:45Z INFO kloudkart.settler: settled: events_000261_20261220T192442.csv
+2026-12-20T19:24:45Z INFO kloudkart.stream: batch 83: 1 file(s), 66 rows read = 0 inserted + 66 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 1 header line(s); 0 unusable product ID(s); oldest file waited 5.5s; batch took 0.2s
+2026-12-20T19:24:48Z INFO kloudkart.settler: settled: events_000262_20261220T192445.csv
+2026-12-20T19:24:50Z INFO kloudkart.stream: batch 84: 2 file(s), 142 rows read = 0 inserted + 142 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 7.6s; batch took 0.4s
+2026-12-20T19:24:51Z INFO kloudkart.settler: settled: events_000263_20261220T192448.csv
+2026-12-20T19:24:54Z INFO kloudkart.settler: settled: events_000264_20261220T192451.csv
+2026-12-20T19:24:55Z INFO kloudkart.stream: batch 85: 2 file(s), 82 rows read = 0 inserted + 82 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 6.4s; batch took 0.2s
+2026-12-20T19:24:57Z INFO kloudkart.settler: settled: events_000265_20261220T192454.csv

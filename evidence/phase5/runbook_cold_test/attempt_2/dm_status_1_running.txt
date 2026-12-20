@@ -1,0 +1,46 @@
+2026-12-20T19:23:59Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T19:23:59.176+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     pid 20704, --stream-name raw_events_v2
+  its Java launcher (part of the job):    pid 20657
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  last log line at (UTC):                 2026-12-20T19:23:58Z
+  last log line:                          2026-12-20T19:23:58Z INFO kloudkart.stream: batch 73: 2 file(s), 201 rows read = 0 inserted + 201 duplicate + 0 quarantined; 0 too late for the scoreboard; 0 scoreboard minute(s) recounted; 2 header line(s); 0 unusable product ID(s); oldest file waited 9.3s; batch took 1.9s
+  how the job last ended:                 running
+  other Spark processes:                  3 (pids 20912, 20915, 20917)
+
+Current stream
+  current stream:                         raw_events_v2 (the most recent committed batch)
+  its checkpoint folder:                  present
+  start the job with:                     --stream-name raw_events_v2
+
+Last committed batch
+  stream, batch:                          raw_events_v2, batch 73
+  committed at (UTC):                     2026-12-20T19:23:58.143+00:00 (1 s ago)
+  files:                                  2
+  rows:                                   201 read = 0 inserted + 201 duplicate + 0 quarantined
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1.retired-20261220T1845Z: retired; offsets/49, commits/49
+  raw_events_v2: current; offsets/73, commits/73
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           1, oldest 1 s
+  in ready/, not processed yet:           1, oldest 4 s
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        2
+  p50 / p95 / max:                        7.8 s / 9.2 s / 9.3 s
+  over 30 s:                              0
+
+VERDICT: HEALTHY: the job is running and no file has waited 30 s or more without being committed
+2026-12-20T19:23:59Z INFO finished in 0.2 s, exit code 0

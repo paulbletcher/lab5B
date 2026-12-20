@@ -13,10 +13,13 @@ What it prints:
 
   1. Job: the stream job processes running in this container and the
      --stream-name each was started with (the default name if none was
-     given), the job's own Java launcher (SparkSubmit, part of the job), any
-     other Spark processes (left over if no job runs), and how the job last
-     ended, from the end of its log: running, stopped cleanly, failed, or
-     killed (no stop line in the log).
+     given), the job's own Java launcher (SparkSubmit, part of the job), how
+     many processes make up the job (its driver, launcher and their
+     descendants, such as the PySpark workers, found by following parent
+     links), any other PySpark processes (part of no job: left over; kill
+     advice only when no job runs), and how the job last ended, from the end
+     of its log: running, stopped cleanly, failed, or killed (no stop line in
+     the log).
   2. Current stream: the stream with the most recent committed batch in
      pipeline_metrics, and whether its checkpoint folder exists. A WARNING
      if a running job uses a different stream name, or the current stream's
@@ -119,19 +122,80 @@ def is_job_launcher(args: list[str]) -> bool:
     return "SparkSubmit" in joined and "stream_job.py" in joined
 
 
-def is_leftover_spark(args: list[str]) -> bool:
-    """Another Spark process: a PySpark worker daemon. Left over if no job
-    runs."""
+def is_pyspark_process(args: list[str]) -> bool:
+    """A PySpark worker process ("python3 -m pyspark.daemon ..."). Spark's
+    Java side starts the daemon when a batch first runs the cleaning UDF, and
+    the daemon forks the workers; they all carry the same command line."""
     return "pyspark.daemon" in " ".join(args)
 
 
-def list_processes(proc_root: Path = Path("/proc"), self_pid: int | None = None
-                   ) -> tuple[list[tuple[int, str]], list[int], list[int]]:
-    """([(pid, stream name)] of job processes, [pids of the jobs' Java
-    launchers], [pids of other Spark processes]) from /proc/<pid>/cmdline.
-    This process is never counted."""
+@dataclass
+class Processes:
+    """The Spark processes in this container, sorted out by parent links.
+
+    A job is its Python driver (python3 stream_job.py), its Java launcher
+    (SparkSubmit, the driver's parent) and every descendant of either: the
+    PySpark daemon and workers are children of the launcher. Only PySpark
+    processes that are part of no job are leftovers."""
+    jobs: list[tuple[int, str]] = field(default_factory=list)   # (driver pid, stream name)
+    launchers: list[int] = field(default_factory=list)
+    children: list[int] = field(default_factory=list)   # descendants of a driver or launcher
+    pyspark_children: int = 0                            # how many of them are PySpark workers
+    leftovers: list[int] = field(default_factory=list)  # PySpark processes of no job
+
+    @property
+    def job_count(self) -> int:
+        return len(self.jobs) + len(self.launchers) + len(self.children)
+
+
+def plural(n: int, word: str, words: str | None = None) -> str:
+    return f"{n} {word if n == 1 else (words or word + 's')}"
+
+
+def classify_processes(procs: dict[int, tuple[int | None, list[str]]]) -> Processes:
+    """Sort {pid: (parent pid or None, command line)} into the jobs'
+    drivers, launchers and their descendants, and leftover PySpark
+    processes. Parent links are followed from every driver and launcher
+    down; a process counts once."""
+    p = Processes()
+    p.jobs = sorted((pid, name) for pid, (_, args) in procs.items()
+                    if (name := stream_name_from_args(args)) is not None)
+    drivers = {pid for pid, _ in p.jobs}
+    p.launchers = sorted(pid for pid, (_, args) in procs.items()
+                         if pid not in drivers and is_job_launcher(args))
+    roots = drivers | set(p.launchers)
+    kids: dict[int, list[int]] = {}
+    for pid, (ppid, _) in procs.items():
+        if ppid is not None:
+            kids.setdefault(ppid, []).append(pid)
+    part, todo = set(), list(roots)
+    while todo:
+        for child in kids.get(todo.pop(), []):
+            if child not in roots and child not in part:
+                part.add(child)
+                todo.append(child)
+    p.children = sorted(part)
+    p.pyspark_children = sum(is_pyspark_process(procs[pid][1]) for pid in part)
+    p.leftovers = sorted(pid for pid, (_, args) in procs.items()
+                         if pid not in roots and pid not in part and is_pyspark_process(args))
+    return p
+
+
+def read_ppid(stat_text: str) -> int | None:
+    """The parent pid from /proc/<pid>/stat: "pid (comm) state ppid ...".
+    The command name can hold spaces and parentheses, so split after the
+    last ")"."""
+    try:
+        return int(stat_text.rsplit(")", 1)[1].split()[1])
+    except (IndexError, ValueError):
+        return None
+
+
+def list_processes(proc_root: Path = Path("/proc"), self_pid: int | None = None) -> Processes:
+    """The Spark processes, from /proc/<pid>/cmdline and /proc/<pid>/stat
+    (for the parent links). This process is never counted."""
     self_pid = os.getpid() if self_pid is None else self_pid
-    jobs, launchers, spark = [], [], []
+    procs: dict[int, tuple[int | None, list[str]]] = {}
     for entry in proc_root.iterdir():
         if not entry.name.isdigit() or int(entry.name) == self_pid:
             continue
@@ -139,15 +203,67 @@ def list_processes(proc_root: Path = Path("/proc"), self_pid: int | None = None
             raw = (entry / "cmdline").read_bytes()
         except OSError:            # the process ended while we looked
             continue
-        args = [a.decode("utf-8", "replace") for a in raw.split(b"\0") if a]
-        name = stream_name_from_args(args)
-        if name is not None:
-            jobs.append((int(entry.name), name))
-        elif is_job_launcher(args):
-            launchers.append(int(entry.name))
-        elif is_leftover_spark(args):
-            spark.append(int(entry.name))
-    return sorted(jobs), sorted(launchers), sorted(spark)
+        try:
+            ppid = read_ppid((entry / "stat").read_text())
+        except OSError:
+            ppid = None
+        procs[int(entry.name)] = (ppid, [a.decode("utf-8", "replace")
+                                         for a in raw.split(b"\0") if a])
+    return classify_processes(procs)
+
+
+def describe_job_processes(p: Processes) -> str:
+    """For example "5 (driver, launcher, 3 PySpark workers)"."""
+    parts = ["driver" if len(p.jobs) == 1 else plural(len(p.jobs), "driver")]
+    if p.launchers:
+        parts.append("launcher" if len(p.launchers) == 1 else plural(len(p.launchers), "launcher"))
+    if p.pyspark_children:
+        parts.append(plural(p.pyspark_children, "PySpark worker"))
+    others = len(p.children) - p.pyspark_children
+    if others:
+        parts.append(plural(others, "other child process", "other child processes"))
+    return f"{p.job_count} ({', '.join(parts)})"
+
+
+LEFTOVER_KILL = ("WARNING: Spark processes are left over with no job running. "
+                 "Stop them before starting a job: docker compose exec spark "
+                 "pkill -KILL -f pyspark")
+
+
+def job_lines(p: Processes, last_run: "LastRun", log_path: Path) -> tuple[list[str], list[str]]:
+    """The report's "Job" lines and the warnings about leftover processes.
+    Kill advice only when no job runs: while a job runs, its own workers are
+    counted as the job, and nothing is ever to be killed."""
+    lines, warnings = [], []
+    if p.jobs:
+        for pid, name in p.jobs:
+            lines.append(row("stream job running", f"pid {pid}, --stream-name {name}"))
+    else:
+        lines.append(row("stream job running", "no"))
+    if p.launchers:
+        lines.append(row("its Java launcher (part of the job)",
+                         f"pid {', '.join(map(str, p.launchers))}"))
+    if p.jobs:
+        lines.append(row("job processes", describe_job_processes(p)))
+    lines.append(row("job log", str(log_path)))
+    if last_run.last_line is not None:
+        lines.append(row("last log line at (UTC)", last_run.last_time))
+        lines.append(row("last log line", last_run.last_line))
+    lines.append(row("how the job last ended", last_run.sentence))
+    if p.leftovers:
+        pids = ", ".join(map(str, p.leftovers))
+        if p.jobs:
+            lines.append(row("other Spark processes",
+                             f"{len(p.leftovers)} (pids {pids}): not part of the running job"))
+            warnings.append(f"WARNING: {plural(len(p.leftovers), 'Spark process', 'Spark processes')} "
+                            "not part of the running job. Don't kill anything while a job "
+                            "runs. If they are still there once the job has been stopped "
+                            "gracefully, status says how to stop them.")
+        else:
+            lines.append(row("other Spark processes", f"{len(p.leftovers)} (pids {pids}): "
+                             "left over from a job that ended"))
+            warnings.append(LEFTOVER_KILL)
+    return lines, warnings
 
 
 # ------------------------------------------------------ how the job ended
@@ -513,7 +629,8 @@ def status(landing: Path, checkpoint_root: Path,
     if not checkpoint_root.is_dir():
         raise CannotRun(f"checkpoint folder {checkpoint_root} does not exist")
 
-    jobs, launchers, leftovers = list_processes()
+    procs = list_processes()
+    jobs = procs.jobs
     log_path = default_log_file(checkpoint_root) if log_file is None else log_file
     last_run = how_job_ended(read_log_tail(log_path), bool(jobs), log_path)
     checkpoints = list_checkpoints(checkpoint_root)
@@ -533,23 +650,8 @@ def status(landing: Path, checkpoint_root: Path,
              row("landing folder", str(landing)),
              row("checkpoint folder", str(checkpoint_root)),
              "", "Job"]
-    if jobs:
-        for pid, name in jobs:
-            lines.append(row("stream job running", f"pid {pid}, --stream-name {name}"))
-    else:
-        lines.append(row("stream job running", "no"))
-    if launchers:
-        lines.append(row("its Java launcher (part of the job)",
-                         f"pid {', '.join(map(str, launchers))}"))
-    lines.append(row("job log", str(log_path)))
-    if last_run.last_line is not None:
-        lines.append(row("last log line at (UTC)", last_run.last_time))
-        lines.append(row("last log line", last_run.last_line))
-    lines.append(row("how the job last ended", last_run.sentence))
-    if leftovers:
-        lines.append(row("other Spark processes", f"{len(leftovers)} (pids "
-                         f"{', '.join(map(str, leftovers))})"
-                         + ("" if jobs else ": left over from a job that ended")))
+    job_section, process_warnings = job_lines(procs, last_run, log_path)
+    lines += job_section
 
     lines += ["", "Current stream"]
     if current is None:
@@ -560,11 +662,7 @@ def status(landing: Path, checkpoint_root: Path,
                          else "MISSING"))
         lines.append(row("start the job with", f"--stream-name {current}" if current in names
                          else "do not start it yet: see the warning below"))
-    warnings = stream_warnings(job_streams, current, names)
-    if leftovers and not jobs:
-        warnings.append("WARNING: Spark processes are left over with no job running. "
-                        "Stop them before starting a job: docker compose exec spark "
-                        "pkill -KILL -f pyspark")
+    warnings = stream_warnings(job_streams, current, names) + process_warnings
     lines += [f"  {w}" for w in warnings]
 
     lines += ["", "Last committed batch"]

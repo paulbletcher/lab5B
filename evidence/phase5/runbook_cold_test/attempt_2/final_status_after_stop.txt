@@ -1,0 +1,44 @@
+2026-12-20T19:30:49Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T19:30:49.308+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     no
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  last log line at (UTC):                 2026-12-20T19:30:30Z
+  last log line:                          2026-12-20T19:30:30Z INFO kloudkart.stream: stream raw_events_v2 stopped (exit code 0)
+  how the job last ended:                 stopped cleanly at 2026-12-20T19:30:30Z
+
+Current stream
+  current stream:                         raw_events_v2 (the most recent committed batch)
+  its checkpoint folder:                  present
+  start the job with:                     --stream-name raw_events_v2
+
+Last committed batch
+  stream, batch:                          raw_events_v2, batch 86
+  committed at (UTC):                     2026-12-20T19:26:37.162+00:00 (252 s ago)
+  files:                                  2
+  rows:                                   175 read = 0 inserted + 175 duplicate + 0 quarantined
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1.retired-20261220T1845Z: retired; offsets/49, commits/49
+  raw_events_v2: current; offsets/86, commits/86
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           0
+  in ready/, not processed yet:           0
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        24
+  p50 / p95 / max:                        5.8 s / 85.7 s / 102.2 s
+  over 30 s:                              2
+
+VERDICT: STOPPED: no stream job process is running
+2026-12-20T19:30:49Z INFO finished in 0.1 s, exit code 1

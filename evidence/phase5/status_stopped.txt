@@ -1,14 +1,16 @@
-2026-12-20T19:20:10Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+2026-12-20T19:38:06Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
 Pipeline status
 
-  checked at (UTC):                       2026-12-20T19:20:10.308+00:00
+  checked at (UTC):                       2026-12-20T19:38:06.691+00:00
   landing folder:                         /opt/kloudkart/landing
   checkpoint folder:                      /opt/kloudkart/checkpoints
 
 Job
   stream job running:                     no
   job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
-  how the job last ended:                 no log file yet at /opt/kloudkart/checkpoints/logs/stream_job.log (the job writes it when it starts with the default log)
+  last log line at (UTC):                 2026-12-20T19:34:59Z
+  last log line:                          2026-12-20T19:34:59Z INFO kloudkart.stream: stream raw_events_v2 stopped (exit code 0)
+  how the job last ended:                 stopped cleanly at 2026-12-20T19:34:59Z
 
 Current stream
   current stream:                         raw_events_v2 (the most recent committed batch)
@@ -16,14 +18,14 @@ Current stream
   start the job with:                     --stream-name raw_events_v2
 
 Last committed batch
-  stream, batch:                          raw_events_v2, batch 72
-  committed at (UTC):                     2026-12-20T18:51:45.367+00:00 (1705 s ago)
+  stream, batch:                          raw_events_v2, batch 98
+  committed at (UTC):                     2026-12-20T19:34:10.455+00:00 (236 s ago)
   files:                                  2
-  rows:                                   157 read = 157 inserted + 0 duplicate + 0 quarantined
+  rows:                                   142 read = 0 inserted + 142 duplicate + 0 quarantined
 
 Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
   raw_events_v1.retired-20261220T1845Z: retired; offsets/49, commits/49
-  raw_events_v2: current; offsets/72, commits/72
+  raw_events_v2: current; offsets/98, commits/98
 
 In flight (planned but not done)
   nothing in flight
@@ -34,7 +36,9 @@ Waiting files (not committed yet)
   .partial files (ignored by the job):    0
 
 Freshness, last 10 minutes (file_latency: landed to queryable)
-  files committed:                        0
+  files committed:                        20
+  p50 / p95 / max:                        5.5 s / 7.9 s / 8.0 s
+  over 30 s:                              0
 
 VERDICT: STOPPED: no stream job process is running
-2026-12-20T19:20:10Z INFO finished in 0.1 s, exit code 1
+2026-12-20T19:38:06Z INFO finished in 0.1 s, exit code 1

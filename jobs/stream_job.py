@@ -62,8 +62,9 @@ log = logging.getLogger("kloudkart.stream")
 
 
 def setup_logging(log_file: Path | None = None) -> None:
-    """Timestamped log lines in UTC, to stdout and, with --log-file, also
-    appended to that file (UTF-8), so a run's log can be kept as evidence."""
+    """Timestamped log lines in UTC, to stdout and also appended to a file
+    (UTF-8): by default <CHECKPOINT_DIR>/logs/stream_job.log, or the file
+    --log-file names. status.py and the runbook read the default file."""
     logging.Formatter.converter = time.gmtime
     handlers: list[logging.Handler] = [logging.StreamHandler(sys.stdout)]
     if log_file is not None:

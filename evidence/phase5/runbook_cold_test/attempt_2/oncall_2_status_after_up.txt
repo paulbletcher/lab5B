@@ -1,0 +1,44 @@
+2026-12-20T19:26:18Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T19:26:18.735+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     no
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  last log line at (UTC):                 2026-12-20T19:24:57Z
+  last log line:                          2026-12-20T19:24:57Z INFO kloudkart.settler: settled: events_000265_20261220T192454.csv
+  how the job last ended:                 killed (no stop line in the log): the last thing it logged was at 2026-12-20T19:24:57Z
+
+Current stream
+  current stream:                         raw_events_v2 (the most recent committed batch)
+  its checkpoint folder:                  present
+  start the job with:                     --stream-name raw_events_v2
+
+Last committed batch
+  stream, batch:                          raw_events_v2, batch 85
+  committed at (UTC):                     2026-12-20T19:24:55.357+00:00 (83 s ago)
+  files:                                  2
+  rows:                                   82 read = 0 inserted + 82 duplicate + 0 quarantined
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1.retired-20261220T1845Z: retired; offsets/49, commits/49
+  raw_events_v2: current; offsets/85, commits/85
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           1, oldest 81 s
+  in ready/, not processed yet:           1, oldest 84 s
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        22
+  p50 / p95 / max:                        5.5 s / 7.6 s / 9.3 s
+  over 30 s:                              0
+
+VERDICT: STOPPED: no stream job process is running
+2026-12-20T19:26:18Z INFO finished in 0.2 s, exit code 1

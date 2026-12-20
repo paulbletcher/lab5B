@@ -1,0 +1,127 @@
+2026-12-20T19:37:26Z INFO reconcile started; landing folder /opt/kloudkart/landing
+2026-12-20T19:37:26Z INFO snapshot at 2026-12-20T19:37:26.460138+00:00; 284 feed files listed
+Reconciliation: landing feed vs raw_events, quarantine and scoreboard
+
+  snapshot time (UTC):                        2026-12-20T19:37:26.460138+00:00
+  landing folder:                             /opt/kloudkart/landing
+  late limit:                                 0:30:00
+
+Summary
+  feed files:                                 284 (finished 284, pending 0)
+  data lines in finished files:               22,268
+  header lines in finished files:             277
+  distinct events in finished files:          18,553
+  duplicates in the feed:                     3,715
+  lost data lines (see check 1):              0
+  data lines = distinct + duplicates + lost:  22,268 = 18,553 + 3,715 + 0
+  raw_events rows:                            18,229
+  quarantine rows:                            324
+  raw_events + quarantine = distinct events:  18,553 = 18,553: yes
+  scoreboard:                                 295 cells, total 18,161
+  scoreboard value (GHS):                     view 22,805,961.80; add_to_cart 4,863,508.96; purchase 1,113,355.50
+  too late (left off the scoreboard):         68
+  committed batch attempts, raw_events_v1:    50 (83 file metric rows)
+  committed batch attempts, raw_events_v2:    99 (284 file metric rows)
+  files with re-run attempts:                 83
+
+Checks
+  1. Nothing lost: PASS
+       22,268 data lines in finished files: 22,268 found by event_id, 0 by raw line, 0 lost
+  2. Nothing twice: PASS
+       event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
+  3. Nothing invented: PASS
+       rows checked: 18,229 raw_events, 324 quarantine; from a file not in the feed (or unfinished): 0; not found in their own file: 0; metrics files not in the feed: 0
+  4. Every line read, per-file counts match the tables: PASS
+       finished files: 284; matching: 284; with more than one attempt (re-runs): 83
+  5. Scoreboard follows from raw_events: PASS
+       5a cells wrong or extra: 0, recount cells missing: 0
+       5b scoreboard 18,161 + too late 68 = 18,229; raw_events 18,229
+       5c too late in file metrics 68; in raw_events 68
+
+Files read by more than one committed attempt: 83
+  events_000002_20261220T183943.csv  2 attempts
+  events_000003_20261220T183946.csv  2 attempts
+  events_000004_20261220T183949.csv  2 attempts
+  events_000005_20261220T183952.csv  2 attempts
+  events_000006_20261220T183955.csv  2 attempts
+  events_000007_20261220T183959.csv  2 attempts
+  events_000008_20261220T184002.csv  2 attempts
+  events_000009_20261220T184005.csv  2 attempts
+  events_000010_20261220T184008.csv  2 attempts
+  events_000011_20261220T184011.csv  2 attempts
+  events_000012_20261220T184014.csv  2 attempts
+  events_000013_20261220T184017.csv  2 attempts
+  events_000014_20261220T184020.csv  2 attempts
+  events_000015_20261220T184023.csv  2 attempts
+  events_000016_20261220T184026.csv  2 attempts
+  events_000017_20261220T184029.csv  2 attempts
+  events_000018_20261220T184032.csv  2 attempts
+  events_000019_20261220T184035.csv  2 attempts
+  events_000020_20261220T184038.csv  2 attempts
+  events_000021_20261220T184041.csv  2 attempts
+  events_000022_20261220T184044.csv  2 attempts
+  events_000023_20261220T184047.csv  2 attempts
+  events_000024_20261220T184050.csv  2 attempts
+  events_000025_20261220T184053.csv  2 attempts
+  events_000026_20261220T184056.csv  2 attempts
+  events_000027_20261220T184059.csv  2 attempts
+  events_000028_20261220T184102.csv  2 attempts
+  events_000029_20261220T184105.csv  2 attempts
+  events_000030_20261220T184108.csv  2 attempts
+  events_000031_20261220T184111.csv  2 attempts
+  events_000032_20261220T184114.csv  2 attempts
+  events_000033_20261220T184117.csv  2 attempts
+  events_000034_20261220T184120.csv  2 attempts
+  events_000035_20261220T184123.csv  2 attempts
+  events_000036_20261220T184126.csv  2 attempts
+  events_000037_20261220T184129.csv  2 attempts
+  events_000038_20261220T184132.csv  2 attempts
+  events_000039_20261220T184135.csv  2 attempts
+  events_000040_20261220T184138.csv  2 attempts
+  events_000041_20261220T184141.csv  2 attempts
+  events_000042_20261220T184144.csv  2 attempts
+  events_000043_20261220T184147.csv  2 attempts
+  events_000044_20261220T184150.csv  2 attempts
+  events_000045_20261220T184153.csv  2 attempts
+  events_000046_20261220T184156.csv  2 attempts
+  events_000047_20261220T184159.csv  2 attempts
+  events_000048_20261220T184202.csv  2 attempts
+  events_000049_20261220T184205.csv  2 attempts
+  events_000050_20261220T184208.csv  2 attempts
+  events_000051_20261220T184211.csv  2 attempts
+  events_000052_20261220T184214.csv  2 attempts
+  events_000053_20261220T184217.csv  2 attempts
+  events_000054_20261220T184220.csv  2 attempts
+  events_000055_20261220T184223.csv  2 attempts
+  events_000056_20261220T184226.csv  2 attempts
+  events_000057_20261220T184229.csv  2 attempts
+  events_000058_20261220T184232.csv  2 attempts
+  events_000059_20261220T184235.csv  2 attempts
+  events_000060_20261220T184238.csv  2 attempts
+  events_000061_20261220T184241.csv  2 attempts
+  events_000062_20261220T184244.csv  2 attempts
+  events_000063_20261220T184247.csv  2 attempts
+  events_000064_20261220T184250.csv  2 attempts
+  events_000065_20261220T184253.csv  2 attempts
+  events_000066_20261220T184256.csv  2 attempts
+  events_000067_20261220T184259.csv  2 attempts
+  events_000068_20261220T184302.csv  2 attempts
+  events_000069_20261220T184305.csv  2 attempts
+  events_000070_20261220T184308.csv  2 attempts
+  events_000071_20261220T184311.csv  2 attempts
+  events_000072_20261220T184314.csv  2 attempts
+  events_000073_20261220T184317.csv  2 attempts
+  events_000074_20261220T184320.csv  2 attempts
+  events_000075_20261220T184323.csv  2 attempts
+  events_000076_20261220T184326.csv  2 attempts
+  events_000077_20261220T184329.csv  2 attempts
+  events_000078_20261220T184332.csv  2 attempts
+  events_000079_20261220T184335.csv  2 attempts
+  events_000080_20261220T184338.csv  2 attempts
+  events_000081_20261220T184341.csv  2 attempts
+  events_000082_20261220T184344.csv  2 attempts
+  events_000083_20261220T184347.csv  2 attempts
+  events_000084_20261220T184350.csv  2 attempts
+
+RESULT: PASS
+2026-12-20T19:37:26Z INFO finished in 0.3 s, exit code 0

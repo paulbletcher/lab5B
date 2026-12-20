@@ -57,7 +57,7 @@ Always start the job with the name `status.py` prints under "start the job with"
    INFO kloudkart.stream: stream raw_events_v2 started
    ```
    Then one `batch N: ...` line for each batch that has files. If the job ends instead, see "When something else goes wrong".
-5. Run status again. The verdict should be `HEALTHY` once the job has caught up, with or without files arriving. Right after a restart it can be `BEHIND` for a while (see "Check health"). Under "Job" you also see `its Java launcher (part of the job): pid <n>`: that is the Java process `spark-submit` starts for the job, not a second job.
+5. Run status again. The verdict should be `HEALTHY` once the job has caught up, with or without files arriving. Right after a restart it can be `BEHIND` for a while (see "Check health"). Under "Job" you also see `its Java launcher (part of the job): pid <n>`: that is the Java process `spark-submit` starts for the job, not a second job. And `job processes: <n> (driver, launcher, ...)`: every process that belongs to the job, including the PySpark workers Spark starts once a batch runs (for example `5 (driver, launcher, 3 PySpark workers)`). They are the job, not leftovers; never kill them.
 
 **The feed.** In this lab the generator stands in for the real feed. It runs inside the Spark container, so a stopped or restarted container stops it too. The person running the exercise starts it by hand, with the command from the README ("Run the pipeline", step 3), for example:
 
@@ -95,14 +95,18 @@ Exit code 2 means status could not run: the database is unreachable, or a folder
 
 The other sections of the status output:
 
-- **Waiting files.** "In landing/, not settled yet" should only hold files a few seconds old: the settler waits until a file has not changed for 2 seconds. "In ready/, not processed yet" is the files Spark has not committed yet. `.partial` files are the generator's half-written files; the job ignores them.
-- **Job.** The job's Python process and its stream name, the job's own Java launcher (part of the job), and "other Spark processes" only if something else is left over. Then the job's log, its last line and the time of that line, and `how the job last ended`:
+- **Waiting files.** "In landing/, not settled yet" should only hold files a few seconds old while the job runs: the settler waits until a file has not changed for 2 seconds. The settler runs inside the job, so while the job is down, new files pile up here and get older; they are picked up after the restart. "In ready/, not processed yet" is the files Spark has not committed yet. `.partial` files are the generator's half-written files; the job ignores them.
+- **Job.** The job's Python process (the driver) and its stream name, the job's own Java launcher, and `job processes`: the driver, the launcher and everything they started, such as the PySpark workers, all part of the job. "Other Spark processes" appears only for PySpark processes that belong to no job. With no job running they are left over, and status prints the command that stops them. With a job running, status never advises killing anything: don't. Then the job's log, its last line and the time of that line, and `how the job last ended`:
   - `running`: a job is running now.
   - `stopped cleanly at <time>`: the last run ended with a graceful stop (`stream <name> stopped (exit code 0)`).
   - `failed at <time>: read the end of the log`: the last run ended with an `ERROR` or `exit code 1`. Read the end of the log (see "When something else goes wrong").
   - `killed (no stop line in the log): the last thing it logged was at <time>`: the last run never logged a stop line. It was killed, or its container stopped. That time is the latest the job could have died.
   - `no log file yet at ...`: no job has run with the fixed log yet. This is not an error.
 - **In flight.** A batch Spark planned (`offsets/N`) but has not marked done (`commits/N`). While the job runs, that is just the batch in progress. With no job running, status says which side of the database COMMIT the batch stopped on (see "Drill 1").
+
+### Batches of only duplicates
+
+A batch line like `batch 85: 2 file(s), 82 rows read = 0 inserted + 82 duplicate + 0 quarantined` reads new files but inserts nothing. Those files hold events that are already loaded (each event is stored once by its ID), for example a file uploaded again. That is the pipeline protecting the numbers, not an error, and the batch is not slow or stuck. `reconcile.py` is the proof: check 2 ("Nothing twice") passes. In this lab, running the generator again with the same cohort repeats earlier events, so its files come in as all duplicates; that is why every batch of the whole-container kill rehearsal was 0 inserted.
 
 ### reconcile.py
 
@@ -154,11 +158,20 @@ The freshness alert is not built yet; it arrives with the Phase 6 work. Until th
 
 Use this when the job stopped without a graceful stop: killed, crashed, or its container restarted.
 
-1. Run status:
+1. Check the containers first:
+   ```powershell
+   docker compose ps
+   ```
+   If `spark` (or `db`) is not running, bring it back BEFORE anything else:
+   ```powershell
+   docker compose up -d
+   docker compose ps
+   ```
+   Until then, status can't run: Docker says `service "spark" is not running`, and a saved copy of status (see "Keeping a copy of the output") is empty, because that message goes to the terminal, not into the file. If the whole Spark container was down, the generator that runs inside it died too (see step 6).
+   Then run status:
    ```powershell
    docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
    ```
-   If it can't run because the Spark container is down (`docker compose ps` doesn't show `spark` running), bring it back first with `docker compose up -d`, then run status. Restarting the container also stops the generator.
 2. Read `how the job last ended` under "Job" (see "Check health" for what each answer means):
    - `killed (no stop line in the log)`: the job died without stopping. Its last log line is the latest it could have died: use that time as the start of the outage.
    - `failed at <time>`: a batch failed. Read the end of the log first (see "When something else goes wrong"), fix the cause, then go on with step 3.
@@ -169,20 +182,23 @@ Use this when the job stopped without a graceful stop: killed, crashed, or its c
    - `metrics row ... committed after offsets/N was written: no`: killed or failed before the database COMMIT. Nothing from that batch is in the tables. On restart Spark redoes it.
    - `metrics row ... : yes`: killed or failed after the database COMMIT. The batch is in the tables. On restart Spark redoes it, and every row comes back as a duplicate.
    All three were rehearsed, and each recovered with the steps below.
-4. Check that nothing is left running: `stream job running: no`, no Java launcher line, and no "other Spark processes" line. If Spark processes are left over, status prints the command that stops them.
+4. Check that nothing is left running: `stream job running: no`, no Java launcher line, and no "other Spark processes" line. Only when NO job is running and status reports leftover Spark processes, stop them with the command status prints. Never kill anything while a job is running: its PySpark workers are part of the job (status counts them under `job processes`).
 5. Start the job with the stream name status prints (see "Start", step 3).
 6. Wait for the first `batch N` line in the log. If a batch was in flight, the first batch is that batch, redone. In the rehearsal, a batch killed before the COMMIT was redone once (55 rows inserted). A batch that failed after the COMMIT was redone with 0 inserted and 50 duplicates.
    - **No feed running.** If status shows no waiting files and none arrive, there is no new batch to wait for: the job has nothing to do, and that is fine. The proof is then reconcile with exit 0 and `pending 0` (step 7). Starting the feed is not on-call's job: in production the feed comes from the shop. In this lab, the person running the exercise starts the generator.
+   - **The feed died too.** If the whole Spark container was down, the generator running inside it died with it. Tell whoever runs the feed (in this lab, the person running the exercise) that it was cut off; don't restart it yourself. Reconcile's final proof (step 7) is then taken once nothing is pending, on the files that did arrive.
 7. Run reconcile until it gives exit 3 or 0 while the feed runs. Once the feed has finished and the job has caught up, it must give exit 0, with `pending 0` in the summary.
    - "Files read by more than one committed attempt" lists the files read twice. A file read twice by the SAME stream is a batch redone after a failure after the COMMIT, which is expected after that failure. The second attempt found only duplicates, and the per-file counts still match the tables. Files re-read by a newer stream after a switch-over are listed too; they are not part of this incident (see "reconcile.py").
 8. If reconcile gives exit 1, stop and escalate. Don't delete the checkpoint, and don't reset anything.
-9. **Leave the job running.** That is the point of recovering it. Before you hand over, status must say `VERDICT: HEALTHY`. It says HEALTHY whether the feed is running or idle, as long as no file has waited 30 s. `BEHIND` right after the restart is fine if it turns HEALTHY within a minute or two. Stop the job only at the end of a rehearsal, and then gracefully (see "Stop"), never with a kill.
+9. **How to leave it** depends on what this was:
+   - **After a real incident: leave the job running.** That is the point of recovering it. Before you hand over, status must say `VERDICT: HEALTHY`. It says HEALTHY whether the feed is running or idle, as long as no file has waited 30 s. `BEHIND` right after the restart is fine if it turns HEALTHY within a minute or two.
+   - **After a rehearsal, drill or test** (including a cold test of this runbook): stop the job gracefully (see "Stop"), never with a kill, and check status says `stopped cleanly`.
 
 **What to tell people about what was in flight.** If the batch died before the COMMIT, its files were simply late: none of their rows were visible until the restart, and then all of them were. If it died after the COMMIT, its rows were already visible and stayed correct; the restart re-read the files and changed nothing. Either way no event was lost or counted twice, and reconcile proves it. If nothing was in flight, say so: the job died between batches, and nothing was half-done.
 
 **How long it was down.** From when the job died (with `killed`, the time of the last log line status shows; with `failed`, the time of the failure) to the first committed batch after the restart (status's "Last committed batch", or the first `batch N` line in the log). It was 32 to 50 s in the rehearsal, including the checks. With no feed running there is no first batch. Then give the time from the death to the restart (`stream <name> started` in the log), and say that no file was waiting.
 
-**Not yet rehearsed:** a kill of the whole Spark container. The recovery is the same as above, plus bringing the container back in step 1. Status should then say `killed (no stop line in the log)`. The next cold test rehearses it.
+**A kill of the whole Spark container: rehearsed** in the runbook cold test, `evidence/phase5/runbook_cold_test/attempt_2/`. The container was killed at 19:24:57Z, a session using only this runbook brought it back (`docker compose up -d`, then the steps above; status said `killed (no stop line in the log)`, nothing in flight), the first new batch committed at 19:26:37Z (about 100 s from the last log line, including bringing the container back), and reconcile passed.
 
 ## Drill 2: a change the checkpoint can't absorb
 
@@ -311,4 +327,6 @@ Deploy it with the light path (see "Drill 2"). Run the database tests before dep
 - `evidence/phase3/stop_test.txt`: a graceful stop, exit code 0.
 - `evidence/phase5/drill1/`: Drill 1 rehearsal: killed before the COMMIT, failed after the COMMIT, a plain kill; final reconcile PASS.
 - `evidence/phase5/drill2/`: Drill 2 rehearsal: switch-over from `raw_events_v1` to `raw_events_v2` with the scoreboard value change; final reconcile PASS.
-- `evidence/phase5/status_stopped.txt`: `status.py` on the stopped system after Drill 2.
+- `evidence/phase5/status_stopped.txt`: `status.py` on the stopped system.
+- `evidence/phase5/runbook_cold_test/attempt_2/`: cold test of this runbook: a whole-container kill, recovered by a session that read only the runbook; final reconcile PASS.
+- `evidence/phase5/spark_processes_while_running.txt`: the job's processes while it ran a batch: Java launcher, Python driver, PySpark daemon and workers.
