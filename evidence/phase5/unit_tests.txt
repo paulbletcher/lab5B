@@ -1,13 +1,13 @@
 == /opt/kloudkart/jobs/tests/test_batch.py
 .............................
 ----------------------------------------------------------------------
-Ran 29 tests in 0.009s
+Ran 29 tests in 0.006s
 
 OK
 == /opt/kloudkart/jobs/tests/test_cleaning.py
 ................................................
 ----------------------------------------------------------------------
-Ran 48 tests in 0.018s
+Ran 48 tests in 0.011s
 
 OK
 == /opt/kloudkart/jobs/tests/test_config.py
@@ -17,15 +17,15 @@ Ran 6 tests in 0.004s
 
 OK
 == /opt/kloudkart/jobs/tests/test_reconcile.py
-............................
+..............................
 ----------------------------------------------------------------------
-Ran 28 tests in 0.006s
+Ran 30 tests in 0.006s
 
 OK
 == /opt/kloudkart/jobs/tests/test_settler.py
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.084s
+Ran 10 tests in 0.068s
 
 OK
 == /opt/kloudkart/jobs/tests/test_writer.py
@@ -37,6 +37,6 @@ OK
 == /opt/kloudkart/jobs/tests/test_writer_db.py
 ..............
 ----------------------------------------------------------------------
-Ran 14 tests in 0.314s
+Ran 14 tests in 0.270s
 
 OK

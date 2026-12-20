@@ -463,7 +463,11 @@ def run_checks(feed: dict[str, str], raw_rows: list[dict], quarantine_rows: list
                      f"in raw_events {too_late:,}")
 
     # ---- summary
+    # Duplicates are counted among the lines FOUND in a table only, so a lost
+    # line (already reported by check 1) is never mistaken for a duplicate.
     distinct = len(ids_found) + len(texts_found)
+    lost = len(c1.failures)
+    duplicates = by_id + by_text - distinct
     tables = len(raw_rows) + len(quarantine_rows)
     if batches_by_stream is None:
         seen: dict[str, set] = defaultdict(set)
@@ -477,7 +481,10 @@ def run_checks(feed: dict[str, str], raw_rows: list[dict], quarantine_rows: list
         ("data lines in finished files", f"{len(all_lines):,}"),
         ("header lines in finished files", f"{header_lines:,}"),
         ("distinct events in finished files", f"{distinct:,}"),
-        ("duplicates in the feed", f"{len(all_lines) - distinct:,}"),
+        ("duplicates in the feed", f"{duplicates:,}"),
+        ("lost data lines (see check 1)", f"{lost:,}"),
+        ("data lines = distinct + duplicates + lost",
+         f"{len(all_lines):,} = {distinct:,} + {duplicates:,} + {lost:,}"),
         ("raw_events rows", f"{len(raw_rows):,}"),
         ("quarantine rows", f"{len(quarantine_rows):,}"),
         ("raw_events + quarantine = distinct events",
@@ -530,7 +537,8 @@ def format_report(result: Result, header: list[tuple[str, str]]) -> str:
             out.append(f"       {line}")
         if c.failures:
             shown = c.failures[:MAX_EXAMPLES]
-            out.append(f"       {len(c.failures):,} problems; "
+            word = "problem" if len(c.failures) == 1 else "problems"
+            out.append(f"       {len(c.failures):,} {word}; "
                        f"{'first ' + str(len(shown)) if len(shown) < len(c.failures) else 'all'}:")
             for f in shown:
                 out.append(f"         - {f}")
@@ -668,7 +676,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:                          # unexpected: say where
         log.exception("unexpected error")
         return EXIT_CANNOT_RUN
-    print(report, flush=True)
+    print(report)
+    sys.stdout.flush()      # the report before the final log line in saved evidence
     log.info("finished in %.1f s, exit code %d", time.monotonic() - start, code)
     return code
 

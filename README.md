@@ -68,6 +68,14 @@ Exit codes:
 
 Take final evidence with nothing pending (exit code 0): stop the generator, let the job catch up, then run it.
 
+To save a run as evidence, from Git Bash at the repo root (put any options inside the quotes, after `reconcile.py`):
+
+```bash
+MSYS_NO_PATHCONV=1 docker compose exec -T spark sh -c 'python3 /opt/kloudkart/jobs/tools/reconcile.py 2>&1' > evidence/phase5/reconcile_phase4_data.txt; echo "exit code: $?"
+```
+
+Docker carries standard output and standard error separately, so joining them outside the container can put log lines out of order; `2>&1` inside the container joins them there, and the report comes before the final log line.
+
 ### Stop the job
 
 Graceful stop, from another terminal (exit code 0; the log ends with `stopped (exit code 0)`):

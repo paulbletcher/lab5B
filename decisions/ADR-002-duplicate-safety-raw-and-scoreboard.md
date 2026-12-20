@@ -38,7 +38,7 @@ How the recount is written:
 - It is a separate statement after the insert, in the same transaction, so it sees the new rows. A single statement cannot see its own writes, so a check or a count must always come in a later statement than the write it depends on.
 - It is one query, `RECOUNT_MINUTES` in `jobs/common/writer.py`.
 - It selects each minute as a range on `event_time`, so PostgreSQL can use the existing `event_time` index.
-- Given every minute of a day, the same query is the Drill 2 rebuild and the reconcile recount.
+- Given every minute of a day, the same query can rebuild the whole scoreboard (the Drill 2 rebuild). The reconcile check (`jobs/tools/reconcile.py`, check 5a) deliberately has its own read-only recount with the same rule and the same `LATE_THRESHOLD`, so a bug in this query can't hide from the check.
 
 Example: the cell (12:03, Phones and Accessories, view) holds 40.
 
@@ -74,7 +74,7 @@ Example: the cell (12:03, Phones and Accessories, view) holds 40.
 - **What this buys:**
   - **No double counting, by construction.** The update sets a value instead of adding one, so running it twice cannot inflate a number.
   - **It repairs itself.** The next batch that touches a wrong minute corrects it. A database test sets a cell to 99 by hand and shows the next batch putting it back to the true count.
-  - **One query, not two that must agree.** The live update, the Drill 2 rebuild and the reconcile check share it.
+  - **One query for the live update and the rebuild.** The live update and the Drill 2 rebuild can use the same query, so they can't disagree. The reconcile check recounts independently with the same rule and constant, and on the Phase 4 data found 0 differing cells (`evidence/phase5/reconcile_phase4_data.txt`).
   - **Proven on a real run** (`evidence/phase4/`, 2026-12-20). 60 files, then the generator's replay of 30 of them (2,291 rows) under new names.
     - Every replay batch inserted 0 and recounted 0 minutes.
     - The scoreboard's fingerprint (an md5 of every cell, count and last-update time) was identical before and after the replay, so the replay did not touch a single cell.

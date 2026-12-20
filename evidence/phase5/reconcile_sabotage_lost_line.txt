@@ -1,8 +1,8 @@
-2026-12-20T17:19:20Z INFO reconcile started; landing folder /tmp/reconcile_sabotage
-2026-12-20T17:19:21Z INFO snapshot at 2026-12-20T17:19:21.092630+00:00; 90 feed files listed
+2026-12-20T17:35:01Z INFO reconcile started; landing folder /tmp/reconcile_sabotage
+2026-12-20T17:35:01Z INFO snapshot at 2026-12-20T17:35:01.701248+00:00; 90 feed files listed
 Reconciliation: landing feed vs raw_events, quarantine and scoreboard
 
-  snapshot time (UTC):                        2026-12-20T17:19:21.092630+00:00
+  snapshot time (UTC):                        2026-12-20T17:35:01.701248+00:00
   landing folder:                             /tmp/reconcile_sabotage
   late limit:                                 0:30:00
 
@@ -11,7 +11,9 @@ Summary
   data lines in finished files:               7,010
   header lines in finished files:             86
   distinct events in finished files:          4,680
-  duplicates in the feed:                     2,330
+  duplicates in the feed:                     2,329
+  lost data lines (see check 1):              1
+  data lines = distinct + duplicates + lost:  7,010 = 4,680 + 2,329 + 1
   raw_events rows:                            4,596
   quarantine rows:                            84
   raw_events + quarantine = distinct events:  4,680 = 4,680: yes
@@ -23,7 +25,7 @@ Summary
 Checks
   1. Nothing lost: FAIL
        7,010 data lines in finished files: 7,009 found by event_id, 0 by raw line, 1 lost
-       1 problems; all:
+       1 problem; all:
          - LOST events_000033_20261220T020814.csv line 121: 'e-fffffffffffff,2026-12-20 02:08:10,s-ffffffffff,c-999999,9006,Phones and Accessories,view,1,1756.71,GHS,android,Kumasi'
   2. Nothing twice: PASS
        event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
@@ -31,7 +33,7 @@ Checks
        rows checked: 4,596 raw_events, 84 quarantine; from a file not in the feed (or unfinished): 0; not found in their own file: 0; metrics files not in the feed: 0
   4. Every line read, per-file counts match the tables: FAIL
        finished files: 90; matching: 89; with more than one attempt (re-runs): 0
-       1 problems; all:
+       1 problem; all:
          - events_000033_20261220T020814.csv: attempt metric_id 74 (raw_events_v1 batch 19) read 120 rows, the file has 121 data lines
   5. Scoreboard follows from raw_events: PASS
        5a cells wrong or extra: 0, recount cells missing: 0
@@ -39,4 +41,4 @@ Checks
        5c too late in file metrics 22; in raw_events 22
 
 RESULT: FAIL (checks: 1, 4)
-2026-12-20T17:19:21Z INFO finished in 0.2 s, exit code 1
+2026-12-20T17:35:01Z INFO finished in 0.2 s, exit code 1

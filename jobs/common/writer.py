@@ -126,10 +126,12 @@ RETURNING event_id, raw_line
 # same transaction, so it sees the new rows (decision 2.16's lesson: a
 # statement can't see its own writes). The range join, not
 # date_trunc(...) IN (...), lets PostgreSQL use the event_time index.
-# Written so that the same query, given every minute of a day, is the Drill 2
-# rebuild and the Phase 5 reconcile recount: one query, not two that must
-# agree. Rows are only ever inserted into raw_events, so a touched cell's
-# count never needs to go down (no cell has to be deleted).
+# Written so that the same query, given every minute of a day, can rebuild the
+# whole scoreboard (the Drill 2 rebuild). jobs/tools/reconcile.py deliberately
+# does not reuse it: it checks the result with its own read-only recount, using
+# the same rule and the same LATE_THRESHOLD, so a bug in this query can't hide
+# from the checker. Rows are only ever inserted into raw_events, so a touched
+# cell's count never needs to go down (no cell has to be deleted).
 RECOUNT_MINUTES = """
 INSERT INTO scoreboard (window_start, category, event_type, event_count, updated_at)
 SELECT m.window_start, r.category, r.event_type, count(*), clock_timestamp()

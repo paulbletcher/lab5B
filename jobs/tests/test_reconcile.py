@@ -21,7 +21,8 @@ from common.batch import split_file_lines  # noqa: E402
 from common.cleaning import HEADER, HEADER_WITH_VARIANT  # noqa: E402
 from reconcile import (  # noqa: E402
     EXIT_FAIL, EXIT_PASS, EXIT_PASS_SO_FAR, decode_feed, exit_code, file_name,
-    first_field, is_header_line, result_line, run_checks, split_lines,
+    first_field, format_report, is_header_line, result_line, run_checks,
+    split_lines,
 )
 
 READY = "file:/opt/kloudkart/landing/ready/"
@@ -132,6 +133,21 @@ class FailureTests(unittest.TestCase):
         # the file now has one more data line than the attempt read
         self.assertFalse(check(result, "4").passed)
         self.assertTrue(result_line(result).startswith("RESULT: FAIL (checks: 1, 4"))
+
+    def test_lost_line_is_not_a_duplicate(self):
+        result = worked(feed={A: WORKED + line(eid(99))})
+        self.assertEqual(summary(result, "data lines in finished files"), "6")
+        self.assertEqual(summary(result, "distinct events in finished files"), "4")
+        self.assertEqual(summary(result, "duplicates in the feed"), "1")
+        self.assertEqual(summary(result, "lost data lines (see check 1)"), "1")
+        self.assertEqual(summary(result, "data lines = distinct + duplicates + lost"),
+                         "6 = 4 + 1 + 1")
+
+    def test_problem_word_singular_and_plural(self):
+        one = format_report(worked(feed={A: WORKED + line(eid(99))}), [])
+        self.assertIn(" 1 problem; all:", one)
+        two = format_report(worked(feed={A: WORKED + line(eid(98)) + line(eid(99))}), [])
+        self.assertIn(" 2 problems; all:", two)
 
     def test_invented_raw_events_row(self):
         rows = WORKED_RAW + [raw(eid(50), A)]
