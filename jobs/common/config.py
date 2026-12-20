@@ -16,6 +16,11 @@ from pathlib import Path
 DEFAULT_STREAM_NAME = "raw_events_v1"
 DEFAULT_TRIGGER_SECONDS = 5          # decision 3.9
 STREAM_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+# The job's log has one fixed place, so whoever is on call can always find
+# the log of the job that last ran: CHECKPOINT_DIR/logs/stream_job.log.
+# --log-file PATH still overrides it.
+LOG_SUBDIR = "logs"
+LOG_FILE_NAME = "stream_job.log"
 
 # Decision 4.2 (ADR-003): an event whose file landed more than this long after
 # its event_time is stored in raw_events but left off the scoreboard.
@@ -33,7 +38,7 @@ class Settings:
     checkpoint_dir: Path      # Spark's memory of which files it has processed
     stream_name: str          # pipeline_metrics.stream_name and Spark's query name
     trigger_seconds: int      # how often a micro-batch starts (decision 3.9)
-    log_file: Path | None = None        # also write the job's log lines here
+    log_file: Path | None = None        # also write the job's log lines here (default: CHECKPOINT_DIR/logs/stream_job.log)
     db_connect_timeout_s: int = 10      # give up connecting after this long
     db_statement_timeout_s: int = 60    # no single SQL statement may run longer
 
@@ -53,7 +58,8 @@ def parse_settings(argv: list[str] | None = None,
     parser.add_argument("--trigger-seconds", type=int, default=DEFAULT_TRIGGER_SECONDS,
                         help=f"start a micro-batch every N seconds (default {DEFAULT_TRIGGER_SECONDS})")
     parser.add_argument("--log-file", type=Path, default=None,
-                        help="also append the job's log lines to this file (evidence)")
+                        help="also append the job's log lines to this file "
+                             f"(default CHECKPOINT_DIR/{LOG_SUBDIR}/{LOG_FILE_NAME})")
     args = parser.parse_args(argv)
 
     if not STREAM_NAME_RE.match(args.stream_name):
@@ -68,4 +74,9 @@ def parse_settings(argv: list[str] | None = None,
                     checkpoint_dir=checkpoints / args.stream_name,
                     stream_name=args.stream_name,
                     trigger_seconds=args.trigger_seconds,
-                    log_file=args.log_file)
+                    log_file=args.log_file or default_log_file(checkpoints))
+
+
+def default_log_file(checkpoints: Path) -> Path:
+    """The job's fixed log: <CHECKPOINT_DIR>/logs/stream_job.log."""
+    return checkpoints / LOG_SUBDIR / LOG_FILE_NAME

@@ -1,0 +1,48 @@
+docker : 2026-12-20T19:10:20Z INFO status started; landing /opt/kloudkart/landing, checkpoints 
+/opt/kloudkart/checkpoints
+At line:1 char:644
++ ... ssZ"); $o = docker compose exec spark python3 /opt/kloudkart/jobs/too ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-20T19:1...art/checkpoints:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T19:10:21.044+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     no
+
+Current stream
+  current stream:                         raw_events_v2 (the most recent committed batch)
+  its checkpoint folder:                  present
+  start the job with:                     --stream-name raw_events_v2
+
+Last committed batch
+  stream, batch:                          raw_events_v2, batch 72
+  committed at (UTC):                     2026-12-20T18:51:45.367+00:00 (1116 s ago)
+  files:                                  2
+  rows:                                   157 read = 157 inserted + 0 duplicate + 0 quarantined
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1.retired-20261220T1845Z: retired; offsets/49, commits/49
+  raw_events_v2: current; offsets/72, commits/72
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           0
+  in ready/, not processed yet:           0
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        0
+
+VERDICT: STOPPED: no stream job process is running
+2026-12-20T19:10:21Z INFO finished in 0.2 s, exit code 1
+
+exit code: 1
+

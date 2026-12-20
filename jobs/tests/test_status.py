@@ -23,9 +23,9 @@ sys.path.insert(0, str(JOBS / "tools"))
 from common.config import DEFAULT_STREAM_NAME  # noqa: E402
 from status import (  # noqa: E402
     BEHIND, EXIT_CANNOT_RUN, EXIT_HEALTHY, EXIT_NOT_HEALTHY, HEALTHY, STOPPED, STUCK, batch_files,
-    current_stream, exit_code, in_flight_committed, latest_batch, list_checkpoints,
-    list_processes, parse_source_log, stream_name_from_args, stream_warnings, verdict,
-    waiting_files,
+    current_stream, exit_code, how_job_ended, in_flight_committed, is_job_launcher,
+    is_leftover_spark, latest_batch, list_checkpoints, list_processes, parse_source_log,
+    read_log_tail, stream_name_from_args, stream_warnings, verdict, waiting_files,
 )
 
 READY = "file:///opt/kloudkart/landing/ready/"
@@ -157,25 +157,149 @@ class Processes(unittest.TestCase):
              "/opt/kloudkart/jobs/stream_job.py"]))
         self.assertIsNone(stream_name_from_args([]))
 
+    @staticmethod
+    def fake_proc(proc, pid, args):
+        (proc / str(pid)).mkdir()
+        (proc / str(pid) / "cmdline").write_bytes(b"\0".join(a.encode() for a in args) + b"\0")
+
     def test_list_processes_skips_itself(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc = Path(tmp)
-
-            def fake(pid, args):
-                (proc / str(pid)).mkdir()
-                (proc / str(pid) / "cmdline").write_bytes(
-                    b"\0".join(a.encode() for a in args) + b"\0")
-
-            fake(10, ["python3", "/opt/kloudkart/jobs/stream_job.py", "--stream-name",
-                      "raw_events_v2"])
-            fake(11, ["java", "org.apache.spark.deploy.SparkSubmit",
-                      "/opt/kloudkart/jobs/stream_job.py"])
-            fake(12, ["python3", "-m", "pyspark.daemon"])
-            fake(13, ["python3", "/opt/kloudkart/jobs/stream_job.py"])   # "itself"
+            self.fake_proc(proc, 10, ["python3", "/opt/kloudkart/jobs/stream_job.py",
+                                      "--stream-name", "raw_events_v2"])
+            self.fake_proc(proc, 11, ["java", "org.apache.spark.deploy.SparkSubmit",
+                                      "/opt/kloudkart/jobs/stream_job.py"])
+            self.fake_proc(proc, 12, ["python3", "-m", "pyspark.daemon"])
+            self.fake_proc(proc, 13, ["python3", "/opt/kloudkart/jobs/stream_job.py"])  # "itself"
             (proc / "self").mkdir()
-            jobs, spark = list_processes(proc, self_pid=13)
+            jobs, launchers, spark = list_processes(proc, self_pid=13)
         self.assertEqual(jobs, [(10, "raw_events_v2")])
-        self.assertEqual(spark, [11, 12])
+        self.assertEqual(launchers, [11])
+        self.assertEqual(spark, [12])
+
+    def test_launcher_is_part_of_the_job(self):
+        # the SparkSubmit process spark-submit starts for the running job:
+        # never "other Spark processes"
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp)
+            self.fake_proc(proc, 20345, [
+                "/opt/java/openjdk/bin/java", "-cp", "/opt/spark/conf/:/opt/spark/jars/*",
+                "-Xmx1g", "org.apache.spark.deploy.SparkSubmit",
+                "/opt/kloudkart/jobs/stream_job.py", "--stream-name", "raw_events_v2"])
+            self.fake_proc(proc, 20397, ["python3", "/opt/kloudkart/jobs/stream_job.py",
+                                         "--stream-name", "raw_events_v2"])
+            jobs, launchers, spark = list_processes(proc, self_pid=1)
+        self.assertEqual(jobs, [(20397, "raw_events_v2")])
+        self.assertEqual(launchers, [20345])
+        self.assertEqual(spark, [])
+
+    def test_lone_pyspark_daemon_is_leftover(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = Path(tmp)
+            self.fake_proc(proc, 30, ["python3", "-m", "pyspark.daemon"])
+            jobs, launchers, spark = list_processes(proc, self_pid=1)
+        self.assertEqual((jobs, launchers, spark), ([], [], [30]))
+
+    def test_launcher_and_leftover_rules(self):
+        launcher = ["java", "org.apache.spark.deploy.SparkSubmit", "/opt/kloudkart/jobs/stream_job.py"]
+        self.assertTrue(is_job_launcher(launcher))
+        self.assertFalse(is_leftover_spark(launcher))
+        # a SparkSubmit for something else is not this job's launcher
+        self.assertFalse(is_job_launcher(["java", "org.apache.spark.deploy.SparkSubmit",
+                                          "/opt/other.py"]))
+        self.assertTrue(is_leftover_spark(["python3", "-m", "pyspark.daemon"]))
+        self.assertFalse(is_leftover_spark(["python3", "/opt/kloudkart/jobs/tools/status.py"]))
+
+
+LOG = Path("/opt/kloudkart/checkpoints/logs/stream_job.log")
+START = ["2026-12-20T19:10:52Z INFO kloudkart.stream: starting raw_events_v2: landing "
+         "/opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint "
+         "/opt/kloudkart/checkpoints/raw_events_v2, trigger 5s",
+         "2026-12-20T19:10:55Z INFO kloudkart.settler: settler started: ...",
+         "2026-12-20T19:10:57Z INFO kloudkart.stream: stream raw_events_v2 started",
+         "2026-12-20T19:11:05Z INFO kloudkart.stream: batch 73: 1 file(s), 74 rows read = "
+         "74 inserted + 0 duplicate + 0 quarantined"]
+CLEAN_STOP = ["2026-12-20T19:11:23Z INFO kloudkart.stream: stop requested: stopping the stream",
+              "2026-12-20T19:11:23Z INFO kloudkart.settler: settler stopped",
+              "2026-12-20T19:11:24Z INFO kloudkart.stream: stream raw_events_v2 stopped "
+              "(exit code 0)"]
+
+
+def log_text(lines):
+    return "\n".join(lines) + "\n"
+
+
+class HowTheJobEnded(unittest.TestCase):
+    """The four endings of the job's log, and a missing log."""
+
+    def test_running(self):
+        r = how_job_ended(log_text(START), True, LOG)
+        self.assertEqual(r.sentence, "running")
+        self.assertEqual(r.last_time, "2026-12-20T19:11:05Z")
+
+    def test_stopped_cleanly(self):
+        r = how_job_ended(log_text(START + CLEAN_STOP), False, LOG)
+        self.assertEqual(r.sentence, "stopped cleanly at 2026-12-20T19:11:24Z")
+        self.assertEqual(r.last_line, CLEAN_STOP[-1])
+        self.assertEqual(r.last_time, "2026-12-20T19:11:24Z")
+
+    def test_failed_with_exit_code_1(self):
+        # as in the Drill 1 rehearsal: an ERROR over several lines, then the stop line
+        lines = START + [
+            "2026-12-20T17:45:31Z ERROR kloudkart.stream: stream raw_events_v2 failed: "
+            ".../commits/..20.x.tmp.crc (Permission denied)",
+            "=== Streaming Query ===",
+            "Current Committed Offsets: {...}",
+            "2026-12-20T17:45:32Z INFO kloudkart.stream: stream raw_events_v2 stopped "
+            "(exit code 1)"]
+        r = how_job_ended(log_text(lines), False, LOG)
+        self.assertTrue(r.sentence.startswith("failed at 2026-12-20T17:45:32Z"), r.sentence)
+        self.assertIn("read the end of the log", r.sentence)
+
+    def test_failed_log_ends_with_an_error(self):
+        lines = START + ["2026-12-20T19:12:00Z ERROR kloudkart.stream: stream raw_events_v2 "
+                         "failed: connection refused",
+                         "Traceback (most recent call last):",
+                         "  ..."]
+        r = how_job_ended(log_text(lines), False, LOG)
+        self.assertEqual(r.sentence, "failed at 2026-12-20T19:12:00Z: read the end of the log")
+        self.assertEqual(r.last_time, "2026-12-20T19:12:00Z")
+
+    def test_killed_no_stop_line(self):
+        r = how_job_ended(log_text(START), False, LOG)
+        self.assertEqual(r.sentence, "killed (no stop line in the log): the last thing it "
+                                     "logged was at 2026-12-20T19:11:05Z")
+
+    def test_only_the_last_run_counts(self):
+        # an earlier run stopped cleanly; the next one was killed
+        r = how_job_ended(log_text(START + CLEAN_STOP + START[:3]), False, LOG)
+        self.assertTrue(r.sentence.startswith("killed"), r.sentence)
+        # an earlier run failed; the next one stopped cleanly
+        failed = ["2026-12-20T17:45:31Z ERROR kloudkart.stream: stream raw_events_v2 failed: x",
+                  "2026-12-20T17:45:32Z INFO kloudkart.stream: stream raw_events_v2 stopped "
+                  "(exit code 1)"]
+        r = how_job_ended(log_text(START + failed + START + CLEAN_STOP), False, LOG)
+        self.assertEqual(r.sentence, "stopped cleanly at 2026-12-20T19:11:24Z")
+
+    def test_missing_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "logs" / "stream_job.log"
+            self.assertIsNone(read_log_tail(path))
+            r = how_job_ended(read_log_tail(path), False, path)
+        self.assertTrue(r.sentence.startswith("no log file yet at"), r.sentence)
+        self.assertIsNone(r.last_line)
+
+    def test_empty_log(self):
+        r = how_job_ended("", False, LOG)
+        self.assertIn("no log lines yet", r.sentence)
+
+    def test_read_log_tail_drops_the_cut_off_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "stream_job.log"
+            path.write_text(log_text(START + CLEAN_STOP))
+            self.assertEqual(read_log_tail(path), log_text(START + CLEAN_STOP))
+            tail = read_log_tail(path, max_bytes=len(log_text(CLEAN_STOP)) + 5)
+        self.assertEqual(tail, log_text(CLEAN_STOP))
 
 
 class CurrentStreamAndWarnings(unittest.TestCase):

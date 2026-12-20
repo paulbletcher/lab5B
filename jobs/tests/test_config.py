@@ -42,8 +42,19 @@ class ConfigTests(unittest.TestCase):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     parse_settings(argv, ENV)
 
-    def test_log_file_is_optional(self):
-        self.assertIsNone(parse_settings([], ENV).log_file)
+    def test_log_file_defaults_to_the_fixed_log(self):
+        # one fixed place, so on-call can always find the last job's log
+        self.assertEqual(parse_settings([], ENV).log_file,
+                         Path("/opt/kloudkart/checkpoints/logs/stream_job.log"))
+        # the same for every stream name: one log, not one per stream
+        s = parse_settings(["--stream-name", "raw_events_v2"], ENV)
+        self.assertEqual(s.log_file, Path("/opt/kloudkart/checkpoints/logs/stream_job.log"))
+
+    def test_log_file_follows_checkpoint_dir(self):
+        s = parse_settings([], dict(ENV, CHECKPOINT_DIR="/tmp/cp"))
+        self.assertEqual(s.log_file, Path("/tmp/cp/logs/stream_job.log"))
+
+    def test_log_file_override(self):
         s = parse_settings(["--log-file", "/opt/kloudkart/checkpoints/logs/run.log"], ENV)
         self.assertEqual(s.log_file, Path("/opt/kloudkart/checkpoints/logs/run.log"))
 

@@ -9,7 +9,7 @@ Run every command in Windows PowerShell from the repo root. Copy them as they ar
 - **The feed.** Shoppers' events arrive as CSV files in the landing folder, `/opt/kloudkart/landing` inside the Spark container.
 - **The settler.** A thread inside the job looks at `landing/` every half second. Once a file has not changed for 2 seconds, it links the file into `landing/ready/`. Spark reads only `ready/`, so it never sees a half-written file. The originals stay in `landing/`.
 - **The job.** Spark Structured Streaming, started by hand in the Spark container. Every 5 seconds it picks up the new files in `ready/` as one batch. It writes the whole batch to PostgreSQL in ONE transaction: `raw_events` (clean events), `quarantine` (rejected lines, with the reason), `scoreboard` (counts and value per minute, category and event type), and `pipeline_metrics` / `pipeline_file_metrics` (what each batch did). Only after that COMMIT does Spark mark the batch done in its checkpoint (`commits/N`).
-- **Where things live.** The Spark container has two Docker volumes: `spark_landing` (the feed, at `/opt/kloudkart/landing`) and `spark_checkpoints` (at `/opt/kloudkart/checkpoints`). The checkpoints volume holds one folder per stream, plus `logs/` for job logs. The tables are in the `db` container (PostgreSQL). The job's log goes to the terminal that started it, and to the file given with `--log-file`.
+- **Where things live.** The Spark container has two Docker volumes: `spark_landing` (the feed, at `/opt/kloudkart/landing`) and `spark_checkpoints` (at `/opt/kloudkart/checkpoints`). The checkpoints volume holds one folder per stream, plus `logs/` for job logs. The tables are in the `db` container (PostgreSQL). The job's log goes to the terminal that started it, and to one fixed file: `/opt/kloudkart/checkpoints/logs/stream_job.log`. Every run appends to that same file, so the end of it is always the job that ran last. The other files in `logs/` (`drill1.log`, `drill2.log`, `run.log` and so on) are evidence from the rehearsals; ignore them.
 - **Why a kill can't double count.** A kill before the COMMIT leaves nothing in the tables, and Spark redoes the batch on restart. A kill after the COMMIT makes Spark redo a batch that is already in the tables. Every event is stored once by its ID and the scoreboard is recounted, never added to, so every row of the redone batch comes back as a duplicate.
 
 ## Quick reference
@@ -17,12 +17,12 @@ Run every command in Windows PowerShell from the repo root. Copy them as they ar
 | What | Command |
 |---|---|
 | Status (run this first) | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py` |
-| Start the job | `docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name <current stream> --log-file /opt/kloudkart/checkpoints/logs/run.log` |
+| Start the job | `docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name <current stream>` |
 | Stop the job | `docker compose exec spark pkill -INT -f '^python3 .*stream_job.py'` |
 | Check the numbers | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py` |
 | Rebuild the scoreboard | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/rebuild_scoreboard.py` |
-| End of the job log | `docker compose exec spark tail -n 30 /opt/kloudkart/checkpoints/logs/run.log` |
-| Warnings and errors in the log | `docker compose exec spark grep -e WARNING -e ERROR /opt/kloudkart/checkpoints/logs/run.log` |
+| End of the job log | `docker compose exec spark tail -n 30 /opt/kloudkart/checkpoints/logs/stream_job.log` |
+| Warnings and errors in the log | `docker compose exec spark grep -e WARNING -e ERROR /opt/kloudkart/checkpoints/logs/stream_job.log` |
 | Containers | `docker compose ps` |
 
 ## The current stream
@@ -47,9 +47,9 @@ Always start the job with the name `status.py` prints under "start the job with"
    - If it prints any WARNING, read it and don't start until you understand it.
 3. In a terminal of its own, start the job with the name from step 2:
    ```powershell
-   docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v2 --log-file /opt/kloudkart/checkpoints/logs/run.log
+   docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v2
    ```
-   It keeps running in that terminal; leave it open.
+   It keeps running in that terminal; leave it open. Its log also goes to `/opt/kloudkart/checkpoints/logs/stream_job.log` (always that file; don't add `--log-file`), which is where status and the log commands in "Quick reference" read it.
 4. Started looks like this in the log, within about 10 seconds:
    ```
    INFO kloudkart.stream: starting raw_events_v2: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v2, trigger 5s
@@ -57,7 +57,7 @@ Always start the job with the name `status.py` prints under "start the job with"
    INFO kloudkart.stream: stream raw_events_v2 started
    ```
    Then one `batch N: ...` line for each batch that has files. If the job ends instead, see "When something else goes wrong".
-5. Run status again. With files arriving, the verdict should be `HEALTHY` once the job has caught up. Right after a restart it can be `BEHIND` for a while (see "Check health").
+5. Run status again. The verdict should be `HEALTHY` once the job has caught up, with or without files arriving. Right after a restart it can be `BEHIND` for a while (see "Check health"). Under "Job" you also see `its Java launcher (part of the job): pid <n>`: that is the Java process `spark-submit` starts for the job, not a second job.
 
 **The feed.** In this lab the generator stands in for the real feed. It runs inside the Spark container, so a stopped or restarted container stops it too. The person running the exercise starts it by hand, with the command from the README ("Run the pipeline", step 3), for example:
 
@@ -96,6 +96,12 @@ Exit code 2 means status could not run: the database is unreachable, or a folder
 The other sections of the status output:
 
 - **Waiting files.** "In landing/, not settled yet" should only hold files a few seconds old: the settler waits until a file has not changed for 2 seconds. "In ready/, not processed yet" is the files Spark has not committed yet. `.partial` files are the generator's half-written files; the job ignores them.
+- **Job.** The job's Python process and its stream name, the job's own Java launcher (part of the job), and "other Spark processes" only if something else is left over. Then the job's log, its last line and the time of that line, and `how the job last ended`:
+  - `running`: a job is running now.
+  - `stopped cleanly at <time>`: the last run ended with a graceful stop (`stream <name> stopped (exit code 0)`).
+  - `failed at <time>: read the end of the log`: the last run ended with an `ERROR` or `exit code 1`. Read the end of the log (see "When something else goes wrong").
+  - `killed (no stop line in the log): the last thing it logged was at <time>`: the last run never logged a stop line. It was killed, or its container stopped. That time is the latest the job could have died.
+  - `no log file yet at ...`: no job has run with the fixed log yet. This is not an error.
 - **In flight.** A batch Spark planned (`offsets/N`) but has not marked done (`commits/N`). While the job runs, that is just the batch in progress. With no job running, status says which side of the database COMMIT the batch stopped on (see "Drill 1").
 
 ### reconcile.py
@@ -112,6 +118,23 @@ docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
 | 1 | FAIL: at least one check failed. The report says which, with examples. |
 | 2 | Could not run: database unreachable, landing folder missing, or an unexpected error. |
 | 3 | PASS so far: every check passed, but some files are not processed yet. Normal while the feed runs. |
+
+"Files read by more than one committed attempt" (the summary's "files with re-run attempts") counts two different things:
+
+- **The same stream read a file twice.** That is a batch redone after a failure after the database COMMIT (see "Drill 1"). The second attempt found only duplicates.
+- **A new stream re-read a file after a checkpoint switch-over** (see "Drill 2"). Each such file has one attempt per stream: the old stream's, and the new stream's first batch, which found only duplicates. These stay in the list for good. Since the Drill 2 rehearsal, 83 files (`events_000002` to `events_000084`) are listed with 2 attempts for this reason.
+
+Either way, check 4 must still PASS: the per-file counts match the tables.
+
+### Keeping a copy of the output
+
+To save the output of `status.py` or `reconcile.py` (for an incident record, say), join the two streams inside the container and write the file as ASCII:
+
+```powershell
+docker compose exec -T spark sh -c 'python3 /opt/kloudkart/jobs/tools/status.py 2>&1' | Out-File -Encoding ascii status.txt; "exit code: $LASTEXITCODE"
+```
+
+Both scripts write their log lines to standard error. Windows PowerShell wraps redirected standard error from a program (`2>&1` outside the container) in an error message. A plain `>` writes UTF-16 or a byte-order mark instead of plain text. `-T` stops Docker from adding terminal control characters. `$LASTEXITCODE` is still the script's exit code.
 
 ### The log's "over the 30s bar" warnings
 
@@ -136,21 +159,30 @@ Use this when the job stopped without a graceful stop: killed, crashed, or its c
    docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
    ```
    If it can't run because the Spark container is down (`docker compose ps` doesn't show `spark` running), bring it back first with `docker compose up -d`, then run status. Restarting the container also stops the generator.
-2. Read "In flight":
+2. Read `how the job last ended` under "Job" (see "Check health" for what each answer means):
+   - `killed (no stop line in the log)`: the job died without stopping. Its last log line is the latest it could have died: use that time as the start of the outage.
+   - `failed at <time>`: a batch failed. Read the end of the log first (see "When something else goes wrong"), fix the cause, then go on with step 3.
+   - `stopped cleanly at <time>`: someone stopped it gracefully. Nothing died; this is a plain restart (see "Start"). The steps below are still safe.
+   If this contradicts what you were told (for example "it was killed", but status says `stopped cleanly`), believe the log and the checkpoint: they are written by the job itself. Say in the incident notes what you were told, and what the log and the checkpoint showed.
+3. Read "In flight":
    - `nothing in flight`: the job died between batches. Nothing is half-done.
    - `metrics row ... committed after offsets/N was written: no`: killed or failed before the database COMMIT. Nothing from that batch is in the tables. On restart Spark redoes it.
    - `metrics row ... : yes`: killed or failed after the database COMMIT. The batch is in the tables. On restart Spark redoes it, and every row comes back as a duplicate.
    All three were rehearsed, and each recovered with the steps below.
-3. Check that nothing is left running: `stream job running: no` and no "other Spark processes" line. If Spark processes are left over, status prints the command that stops them.
-4. Start the job with the stream name status prints (see "Start", step 3).
-5. Wait for the first `batch N` line in the log. If a batch was in flight, the first batch is that batch, redone. In the rehearsal, a batch killed before the COMMIT was redone once (55 rows inserted). A batch that failed after the COMMIT was redone with 0 inserted and 50 duplicates.
-6. Run reconcile until it gives exit 3 or 0 while the feed runs. Once the feed has finished and the job has caught up, it must give exit 0.
-   - "Files read by more than one committed attempt" (re-run attempts) lists the files a redone batch read twice. This is expected after a failure after the COMMIT. The second attempt found only duplicates, and the per-file counts still match the tables.
-7. If reconcile gives exit 1, stop and escalate. Don't delete the checkpoint, and don't reset anything.
+4. Check that nothing is left running: `stream job running: no`, no Java launcher line, and no "other Spark processes" line. If Spark processes are left over, status prints the command that stops them.
+5. Start the job with the stream name status prints (see "Start", step 3).
+6. Wait for the first `batch N` line in the log. If a batch was in flight, the first batch is that batch, redone. In the rehearsal, a batch killed before the COMMIT was redone once (55 rows inserted). A batch that failed after the COMMIT was redone with 0 inserted and 50 duplicates.
+   - **No feed running.** If status shows no waiting files and none arrive, there is no new batch to wait for: the job has nothing to do, and that is fine. The proof is then reconcile with exit 0 and `pending 0` (step 7). Starting the feed is not on-call's job: in production the feed comes from the shop. In this lab, the person running the exercise starts the generator.
+7. Run reconcile until it gives exit 3 or 0 while the feed runs. Once the feed has finished and the job has caught up, it must give exit 0, with `pending 0` in the summary.
+   - "Files read by more than one committed attempt" lists the files read twice. A file read twice by the SAME stream is a batch redone after a failure after the COMMIT, which is expected after that failure. The second attempt found only duplicates, and the per-file counts still match the tables. Files re-read by a newer stream after a switch-over are listed too; they are not part of this incident (see "reconcile.py").
+8. If reconcile gives exit 1, stop and escalate. Don't delete the checkpoint, and don't reset anything.
+9. **Leave the job running.** That is the point of recovering it. Before you hand over, status must say `VERDICT: HEALTHY`. It says HEALTHY whether the feed is running or idle, as long as no file has waited 30 s. `BEHIND` right after the restart is fine if it turns HEALTHY within a minute or two. Stop the job only at the end of a rehearsal, and then gracefully (see "Stop"), never with a kill.
 
-**What to tell people about what was in flight.** If the batch died before the COMMIT, its files were simply late: none of their rows were visible until the restart, and then all of them were. If it died after the COMMIT, its rows were already visible and stayed correct; the restart re-read the files and changed nothing. Either way no event was lost or counted twice, and reconcile proves it. The outage was the time until the first batch after the restart: 32 to 50 s in the rehearsal, including the checks.
+**What to tell people about what was in flight.** If the batch died before the COMMIT, its files were simply late: none of their rows were visible until the restart, and then all of them were. If it died after the COMMIT, its rows were already visible and stayed correct; the restart re-read the files and changed nothing. Either way no event was lost or counted twice, and reconcile proves it. If nothing was in flight, say so: the job died between batches, and nothing was half-done.
 
-**Not yet rehearsed:** a kill of the whole Spark container. The recovery is the same as above, plus bringing the container back in step 1.
+**How long it was down.** From when the job died (with `killed`, the time of the last log line status shows; with `failed`, the time of the failure) to the first committed batch after the restart (status's "Last committed batch", or the first `batch N` line in the log). It was 32 to 50 s in the rehearsal, including the checks. With no feed running there is no first batch. Then give the time from the death to the restart (`stream <name> started` in the log), and say that no file was waiting.
+
+**Not yet rehearsed:** a kill of the whole Spark container. The recovery is the same as above, plus bringing the container back in step 1. Status should then say `killed (no stop line in the log)`. The next cold test rehearses it.
 
 ## Drill 2: a change the checkpoint can't absorb
 

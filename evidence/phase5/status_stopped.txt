@@ -1,12 +1,14 @@
-2026-12-20T19:03:18Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+2026-12-20T19:20:10Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
 Pipeline status
 
-  checked at (UTC):                       2026-12-20T19:03:18.972+00:00
+  checked at (UTC):                       2026-12-20T19:20:10.308+00:00
   landing folder:                         /opt/kloudkart/landing
   checkpoint folder:                      /opt/kloudkart/checkpoints
 
 Job
   stream job running:                     no
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  how the job last ended:                 no log file yet at /opt/kloudkart/checkpoints/logs/stream_job.log (the job writes it when it starts with the default log)
 
 Current stream
   current stream:                         raw_events_v2 (the most recent committed batch)
@@ -15,7 +17,7 @@ Current stream
 
 Last committed batch
   stream, batch:                          raw_events_v2, batch 72
-  committed at (UTC):                     2026-12-20T18:51:45.367+00:00 (694 s ago)
+  committed at (UTC):                     2026-12-20T18:51:45.367+00:00 (1705 s ago)
   files:                                  2
   rows:                                   157 read = 157 inserted + 0 duplicate + 0 quarantined
 
@@ -35,4 +37,4 @@ Freshness, last 10 minutes (file_latency: landed to queryable)
   files committed:                        0
 
 VERDICT: STOPPED: no stream job process is running
-2026-12-20T19:03:18Z INFO finished in 0.1 s, exit code 1
+2026-12-20T19:20:10Z INFO finished in 0.1 s, exit code 1

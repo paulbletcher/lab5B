@@ -13,7 +13,10 @@ What it prints:
 
   1. Job: the stream job processes running in this container and the
      --stream-name each was started with (the default name if none was
-     given), plus any Spark processes left over without a job.
+     given), the job's own Java launcher (SparkSubmit, part of the job), any
+     other Spark processes (left over if no job runs), and how the job last
+     ended, from the end of its log: running, stopped cleanly, failed, or
+     killed (no stop line in the log).
   2. Current stream: the stream with the most recent committed batch in
      pipeline_metrics, and whether its checkpoint folder exists. A WARNING
      if a running job uses a different stream name, or the current stream's
@@ -30,13 +33,16 @@ What it prints:
   7. Freshness over the last 10 minutes, from the file_latency view.
   8. Verdict: STOPPED, HEALTHY, BEHIND or STUCK, with the reason.
 
-Read-only: it reads /proc, the checkpoint and landing folders, and SELECTs
+Read-only: it reads /proc, the checkpoint and landing folders, the job's
+log, and SELECTs
 in one read-only transaction. It never changes anything, so it is safe to
 run at any time, also while the job runs.
 
 Options: --landing PATH (default $LANDING_DIR, else /opt/kloudkart/landing),
 --checkpoints PATH (default $CHECKPOINT_DIR, else
-/opt/kloudkart/checkpoints) and -v (more logging). The report goes to
+/opt/kloudkart/checkpoints), --log-file PATH (the job's log; default
+<checkpoints>/logs/stream_job.log, where the job logs by default) and -v
+(more logging). The report goes to
 standard output, log lines to standard error.
 
 Exit codes:
@@ -53,6 +59,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass, field
@@ -61,7 +68,7 @@ from pathlib import Path
 # Make jobs/ importable, so "common.*" resolves when the file is run directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from common.config import DEFAULT_STREAM_NAME  # noqa: E402
+from common.config import DEFAULT_STREAM_NAME, default_log_file  # noqa: E402
 
 log = logging.getLogger("status")
 
@@ -104,20 +111,27 @@ def stream_name_from_args(args: list[str]) -> str | None:
     return DEFAULT_STREAM_NAME
 
 
-def is_leftover_spark(args: list[str]) -> bool:
-    """A Spark process that belongs to a job: the SparkSubmit launcher of
-    stream_job.py, or a PySpark worker daemon."""
+def is_job_launcher(args: list[str]) -> bool:
+    """The job's own Java launcher: the SparkSubmit process spark-submit
+    starts, whose command line names stream_job.py. It is part of the job,
+    not a leftover."""
     joined = " ".join(args)
-    return (("SparkSubmit" in joined and "stream_job.py" in joined)
-            or "pyspark.daemon" in joined)
+    return "SparkSubmit" in joined and "stream_job.py" in joined
 
 
-def list_processes(proc_root: Path = Path("/proc"),
-                   self_pid: int | None = None) -> tuple[list[tuple[int, str]], list[int]]:
-    """([(pid, stream name)] of job processes, [pids of other Spark
-    processes]) from /proc/<pid>/cmdline. This process is never counted."""
+def is_leftover_spark(args: list[str]) -> bool:
+    """Another Spark process: a PySpark worker daemon. Left over if no job
+    runs."""
+    return "pyspark.daemon" in " ".join(args)
+
+
+def list_processes(proc_root: Path = Path("/proc"), self_pid: int | None = None
+                   ) -> tuple[list[tuple[int, str]], list[int], list[int]]:
+    """([(pid, stream name)] of job processes, [pids of the jobs' Java
+    launchers], [pids of other Spark processes]) from /proc/<pid>/cmdline.
+    This process is never counted."""
     self_pid = os.getpid() if self_pid is None else self_pid
-    jobs, spark = [], []
+    jobs, launchers, spark = [], [], []
     for entry in proc_root.iterdir():
         if not entry.name.isdigit() or int(entry.name) == self_pid:
             continue
@@ -129,9 +143,78 @@ def list_processes(proc_root: Path = Path("/proc"),
         name = stream_name_from_args(args)
         if name is not None:
             jobs.append((int(entry.name), name))
+        elif is_job_launcher(args):
+            launchers.append(int(entry.name))
         elif is_leftover_spark(args):
             spark.append(int(entry.name))
-    return sorted(jobs), sorted(spark)
+    return sorted(jobs), sorted(launchers), sorted(spark)
+
+
+# ------------------------------------------------------ how the job ended
+
+# The job's log lines: "2026-12-20T18:52:35Z INFO kloudkart.stream: ...".
+# An error message can run on over several lines with no time stamp; only
+# time-stamped lines count here.
+LOG_LINE_RE = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (\w+) (.*)$")
+RUN_START_RE = re.compile(r"^kloudkart\.stream: starting \S+:")
+STOP_RE = re.compile(r"^kloudkart\.stream: stream \S+ stopped \(exit code (\d+)\)$")
+LOG_TAIL_BYTES = 256 * 1024
+
+
+@dataclass
+class LastRun:
+    sentence: str                      # how the job last ended, in plain words
+    last_line: str | None = None       # the last time-stamped line of the log
+    last_time: str | None = None       # its time (UTC)
+
+
+def read_log_tail(path: Path, max_bytes: int = LOG_TAIL_BYTES) -> str | None:
+    """The end of the job's log, or None if the file does not exist."""
+    try:
+        with path.open("rb") as f:
+            size = f.seek(0, os.SEEK_END)
+            f.seek(max(0, size - max_bytes))
+            data = f.read()
+    except FileNotFoundError:
+        return None
+    text = data.decode("utf-8", "replace")
+    if size > max_bytes:               # drop the first, cut-off line
+        text = text.split("\n", 1)[-1]
+    return text
+
+
+def how_job_ended(log_text: str | None, job_running: bool, log_path: Path) -> LastRun:
+    """How the job last ended, from the end of its log: running, stopped
+    cleanly, failed, or killed (no stop line after its last start)."""
+    if log_text is None:
+        return LastRun(f"no log file yet at {log_path} (the job writes it when it "
+                       "starts with the default log)")
+    lines = [m.groups() for m in map(LOG_LINE_RE.match, log_text.splitlines()) if m]
+    if not lines:
+        return LastRun(f"the log {log_path} has no log lines yet")
+    last_time, last_level, last_msg = lines[-1]
+    last = LastRun("", f"{last_time} {last_level} {last_msg}", last_time)
+    if job_running:
+        last.sentence = "running"
+        return last
+    # The last run: from its "starting <name>:" line to the end of the log.
+    starts = [i for i, (_, _, msg) in enumerate(lines) if RUN_START_RE.match(msg)]
+    run = lines[starts[-1]:] if starts else lines
+    for t, _, msg in reversed(run):
+        stop = STOP_RE.match(msg)
+        if stop:
+            if stop.group(1) == "0":
+                last.sentence = f"stopped cleanly at {t}"
+            else:
+                last.sentence = (f"failed at {t} (exit code {stop.group(1)}): read the end "
+                                 "of the log")
+            return last
+    if any(level == "ERROR" for _, level, _ in run):
+        last.sentence = f"failed at {last_time}: read the end of the log"
+    else:
+        last.sentence = (f"killed (no stop line in the log): the last thing it logged "
+                         f"was at {last_time}")
+    return last
 
 
 # ------------------------------------------------------------ checkpoints
@@ -422,14 +505,17 @@ def row(label: str, value) -> str:
     return f"  {label + ':':<40}{value}"
 
 
-def status(landing: Path, checkpoint_root: Path) -> tuple[str, int]:
+def status(landing: Path, checkpoint_root: Path,
+           log_file: Path | None = None) -> tuple[str, int]:
     """Gather everything and build the report; (report, exit code)."""
     if not landing.is_dir():
         raise CannotRun(f"landing folder {landing} does not exist")
     if not checkpoint_root.is_dir():
         raise CannotRun(f"checkpoint folder {checkpoint_root} does not exist")
 
-    jobs, leftovers = list_processes()
+    jobs, launchers, leftovers = list_processes()
+    log_path = default_log_file(checkpoint_root) if log_file is None else log_file
+    last_run = how_job_ended(read_log_tail(log_path), bool(jobs), log_path)
     checkpoints = list_checkpoints(checkpoint_root)
     # Files are listed BEFORE the database snapshot, so a file committed in
     # between is seen as processed, never as waiting.
@@ -452,6 +538,14 @@ def status(landing: Path, checkpoint_root: Path) -> tuple[str, int]:
             lines.append(row("stream job running", f"pid {pid}, --stream-name {name}"))
     else:
         lines.append(row("stream job running", "no"))
+    if launchers:
+        lines.append(row("its Java launcher (part of the job)",
+                         f"pid {', '.join(map(str, launchers))}"))
+    lines.append(row("job log", str(log_path)))
+    if last_run.last_line is not None:
+        lines.append(row("last log line at (UTC)", last_run.last_time))
+        lines.append(row("last log line", last_run.last_line))
+    lines.append(row("how the job last ended", last_run.sentence))
     if leftovers:
         lines.append(row("other Spark processes", f"{len(leftovers)} (pids "
                          f"{', '.join(map(str, leftovers))})"
@@ -543,6 +637,8 @@ def main(argv: list[str] | None = None) -> int:
                     default=Path(os.environ.get("CHECKPOINT_DIR", "/opt/kloudkart/checkpoints")),
                     help="the checkpoint folder (default $CHECKPOINT_DIR, else "
                          "/opt/kloudkart/checkpoints)")
+    ap.add_argument("--log-file", type=Path, default=None,
+                    help="the job's log (default <checkpoints>/logs/stream_job.log)")
     ap.add_argument("-v", "--verbose", action="store_true", help="more logging")
     args = ap.parse_args(argv)
 
@@ -557,7 +653,7 @@ def main(argv: list[str] | None = None) -> int:
     start = time.monotonic()
     log.info("status started; landing %s, checkpoints %s", args.landing, args.checkpoints)
     try:
-        report, code = status(args.landing, args.checkpoints)
+        report, code = status(args.landing, args.checkpoints, args.log_file)
     except CannotRun as exc:
         log.error("%s", exc)
         log.info("finished in %.1f s, exit code %d", time.monotonic() - start, EXIT_CANNOT_RUN)
