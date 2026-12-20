@@ -1,17 +1,282 @@
 # Runbook
 
+For whoever is on call. You need Docker and basic SQL; you don't need to know the code.
+
+Run every command in Windows PowerShell from the repo root. Copy them as they are. Where a command contains `<...>`, replace that part, including the angle brackets.
+
+## What this is, in one minute
+
+- **The feed.** Shoppers' events arrive as CSV files in the landing folder, `/opt/kloudkart/landing` inside the Spark container.
+- **The settler.** A thread inside the job looks at `landing/` every half second. Once a file has not changed for 2 seconds, it links the file into `landing/ready/`. Spark reads only `ready/`, so it never sees a half-written file. The originals stay in `landing/`.
+- **The job.** Spark Structured Streaming, started by hand in the Spark container. Every 5 seconds it picks up the new files in `ready/` as one batch. It writes the whole batch to PostgreSQL in ONE transaction: `raw_events` (clean events), `quarantine` (rejected lines, with the reason), `scoreboard` (counts and value per minute, category and event type), and `pipeline_metrics` / `pipeline_file_metrics` (what each batch did). Only after that COMMIT does Spark mark the batch done in its checkpoint (`commits/N`).
+- **Where things live.** The Spark container has two Docker volumes: `spark_landing` (the feed, at `/opt/kloudkart/landing`) and `spark_checkpoints` (at `/opt/kloudkart/checkpoints`). The checkpoints volume holds one folder per stream, plus `logs/` for job logs. The tables are in the `db` container (PostgreSQL). The job's log goes to the terminal that started it, and to the file given with `--log-file`.
+- **Why a kill can't double count.** A kill before the COMMIT leaves nothing in the tables, and Spark redoes the batch on restart. A kill after the COMMIT makes Spark redo a batch that is already in the tables. Every event is stored once by its ID and the scoreboard is recounted, never added to, so every row of the redone batch comes back as a duplicate.
+
+## Quick reference
+
+| What | Command |
+|---|---|
+| Status (run this first) | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py` |
+| Start the job | `docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name <current stream> --log-file /opt/kloudkart/checkpoints/logs/run.log` |
+| Stop the job | `docker compose exec spark pkill -INT -f '^python3 .*stream_job.py'` |
+| Check the numbers | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py` |
+| Rebuild the scoreboard | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/rebuild_scoreboard.py` |
+| End of the job log | `docker compose exec spark tail -n 30 /opt/kloudkart/checkpoints/logs/run.log` |
+| Warnings and errors in the log | `docker compose exec spark grep -e WARNING -e ERROR /opt/kloudkart/checkpoints/logs/run.log` |
+| Containers | `docker compose ps` |
+
+## The current stream
+
+Each stream has a name, and the name is also the name of its checkpoint folder. The job's default name is `raw_events_v1`. That stream was retired in the Drill 2 rehearsal, and its checkpoint is kept as `raw_events_v1.retired-20261220T1845Z`. Since then the current stream is `raw_events_v2`.
+
+Always start the job with the name `status.py` prints under "start the job with". If you start the job without `--stream-name`, it starts a NEW stream `raw_events_v1` with an empty checkpoint. Spark would then re-read every file. The data stays right (every row comes back as a duplicate), but it is slow and confusing.
+
 ## Start
+
+1. Check that both containers are up:
+   ```powershell
+   docker compose ps
+   ```
+   You should see `db` and `spark` running. If either is missing, run `docker compose up -d` and check again.
+2. Run status:
+   ```powershell
+   docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+   ```
+   You should see `stream job running: no`, a line `start the job with: --stream-name <name>`, and `VERDICT: STOPPED`.
+   - If a job is already running, don't start another one. Never run two streams at once (see "Rules that keep the numbers right").
+   - If it prints any WARNING, read it and don't start until you understand it.
+3. In a terminal of its own, start the job with the name from step 2:
+   ```powershell
+   docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v2 --log-file /opt/kloudkart/checkpoints/logs/run.log
+   ```
+   It keeps running in that terminal; leave it open.
+4. Started looks like this in the log, within about 10 seconds:
+   ```
+   INFO kloudkart.stream: starting raw_events_v2: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v2, trigger 5s
+   INFO kloudkart.settler: settler started: ...
+   INFO kloudkart.stream: stream raw_events_v2 started
+   ```
+   Then one `batch N: ...` line for each batch that has files. If the job ends instead, see "When something else goes wrong".
+5. Run status again. With files arriving, the verdict should be `HEALTHY` once the job has caught up. Right after a restart it can be `BEHIND` for a while (see "Check health").
+
+**The feed.** In this lab the generator stands in for the real feed. It runs inside the Spark container, so a stopped or restarted container stops it too. The person running the exercise starts it by hand, with the command from the README ("Run the pipeline", step 3), for example:
+
+```powershell
+docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3
+```
+
+Don't add the generator's `--emit-truth` option.
 
 ## Stop
 
-## Health check
+1. From another terminal:
+   ```powershell
+   docker compose exec spark pkill -INT -f '^python3 .*stream_job.py'
+   ```
+   You should get no output and exit code 0. The job's terminal ends with `stream <name> stopped (exit code 0)`.
+2. Run status. You should see `stream job running: no`, no "other Spark processes" line, and `VERDICT: STOPPED`.
 
-## Healthy vs stuck
+Ctrl-C in the job's own terminal is just as safe for the data: an unfinished batch rolls back, and a finished one is never loaded twice. But Ctrl-C also reaches Spark's Java launcher, which exits with code 130 before the job can log its last line. Prefer `pkill`.
 
-## Freshness alert response
+## Check health; healthy vs stuck
 
-## Drill 1 recovery (job killed mid-batch)
+### status.py
 
-## Drill 2 recovery (checkpoint-incompatible change)
+`status.py` is read-only and safe at any time. Its verdict:
 
-## When it is safe to delete a checkpoint
+| Verdict | Means | What to do |
+|---|---|---|
+| `HEALTHY` (exit 0) | The job runs, and no file has waited 30 s or more without being committed. | Nothing. |
+| `BEHIND` (exit 1) | The job runs, and the oldest waiting file is 30 to 120 s old. | Often normal right after a restart, or during a big first batch. Run status again in a minute. If the oldest age keeps growing, treat it as STUCK. |
+| `STUCK` (exit 1) | The job runs, but a file has waited over 120 s. | Look at the end of the job log. A `batch N` line every few seconds means the job is working but not keeping up. No new batch lines at all means it is hung: stop it, check status, start it again, and watch the next batch. |
+| `STOPPED` (exit 1) | No job process. | If it should be running, follow "Start" (or "Drill 1" if it died). |
+
+Exit code 2 means status could not run: the database is unreachable, or a folder is missing. See "When something else goes wrong".
+
+The other sections of the status output:
+
+- **Waiting files.** "In landing/, not settled yet" should only hold files a few seconds old: the settler waits until a file has not changed for 2 seconds. "In ready/, not processed yet" is the files Spark has not committed yet. `.partial` files are the generator's half-written files; the job ignores them.
+- **In flight.** A batch Spark planned (`offsets/N`) but has not marked done (`commits/N`). While the job runs, that is just the batch in progress. With no job running, status says which side of the database COMMIT the batch stopped on (see "Drill 1").
+
+### reconcile.py
+
+`reconcile.py` checks the feed files against the tables: nothing lost, nothing counted twice, nothing invented, every line read, and the scoreboard equal to a fresh recount. It is read-only, and safe while the job and the generator run.
+
+```powershell
+docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
+```
+
+| Exit code | Means |
+|---|---|
+| 0 | PASS: every check passed and no file is pending. |
+| 1 | FAIL: at least one check failed. The report says which, with examples. |
+| 2 | Could not run: database unreachable, landing folder missing, or an unexpected error. |
+| 3 | PASS so far: every check passed, but some files are not processed yet. Normal while the feed runs. |
+
+### The log's "over the 30s bar" warnings
+
+The job logs a WARNING when the oldest file in a batch waited more than 30 s:
+
+```
+WARNING kloudkart.stream: batch 27: oldest file waited 37.7s, over the 30s bar
+```
+
+These are expected for the first one or two batches after any restart: those files waited during the outage, the batch itself was not slow. In the Drill 1 rehearsal they were between 37.7 and 69.2 s. A fresh checkpoint's first batch re-reads every file ever received, so it logs the age of the oldest file in the feed (366.3 s in the Drill 2 rehearsal). Warnings that keep coming while the job runs normally are not expected: check status.
+
+## Freshness alert
+
+The freshness alert is not built yet; it arrives with the Phase 6 work. Until then, check freshness by hand: the "Freshness, last 10 minutes" section of `status.py` shows how many files were committed, their p50 / p95 / max time from landing to queryable, and how many took over 30 s.
+
+## Drill 1: the job died
+
+Use this when the job stopped without a graceful stop: killed, crashed, or its container restarted.
+
+1. Run status:
+   ```powershell
+   docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+   ```
+   If it can't run because the Spark container is down (`docker compose ps` doesn't show `spark` running), bring it back first with `docker compose up -d`, then run status. Restarting the container also stops the generator.
+2. Read "In flight":
+   - `nothing in flight`: the job died between batches. Nothing is half-done.
+   - `metrics row ... committed after offsets/N was written: no`: killed or failed before the database COMMIT. Nothing from that batch is in the tables. On restart Spark redoes it.
+   - `metrics row ... : yes`: killed or failed after the database COMMIT. The batch is in the tables. On restart Spark redoes it, and every row comes back as a duplicate.
+   All three were rehearsed, and each recovered with the steps below.
+3. Check that nothing is left running: `stream job running: no` and no "other Spark processes" line. If Spark processes are left over, status prints the command that stops them.
+4. Start the job with the stream name status prints (see "Start", step 3).
+5. Wait for the first `batch N` line in the log. If a batch was in flight, the first batch is that batch, redone. In the rehearsal, a batch killed before the COMMIT was redone once (55 rows inserted). A batch that failed after the COMMIT was redone with 0 inserted and 50 duplicates.
+6. Run reconcile until it gives exit 3 or 0 while the feed runs. Once the feed has finished and the job has caught up, it must give exit 0.
+   - "Files read by more than one committed attempt" (re-run attempts) lists the files a redone batch read twice. This is expected after a failure after the COMMIT. The second attempt found only duplicates, and the per-file counts still match the tables.
+7. If reconcile gives exit 1, stop and escalate. Don't delete the checkpoint, and don't reset anything.
+
+**What to tell people about what was in flight.** If the batch died before the COMMIT, its files were simply late: none of their rows were visible until the restart, and then all of them were. If it died after the COMMIT, its rows were already visible and stayed correct; the restart re-read the files and changed nothing. Either way no event was lost or counted twice, and reconcile proves it. The outage was the time until the first batch after the restart: 32 to 50 s in the rehearsal, including the checks.
+
+**Not yet rehearsed:** a kill of the whole Spark container. The recovery is the same as above, plus bringing the container back in step 1.
+
+## Drill 2: a change the checkpoint can't absorb
+
+### First, which kind of change is it?
+
+Ask: does the change touch Spark's query, or only the SQL and Python that write the tables? Spark's query here reads whole files from `landing/ready/` and hands each batch to the writer. It keeps no state between batches: no aggregation, no watermark, no de-duplication in Spark. The checkpoint holds only which files were read in which batch.
+
+- **Only SQL, or the Python that cleans and writes rows** (for example a new scoreboard column, or a new event type spelling): the existing checkpoint stays valid. Use the light path.
+- **Spark's query itself** (a different source, such as another folder or a queue instead of files, or a stateful operation added to the query): the old checkpoint no longer matches the query. Use the full switch-over with a new stream name.
+
+A change to how rows are cleaned applies only to files read after the restart; rows already in the tables are not re-cleaned.
+
+### The light path (same checkpoint)
+
+Not rehearsed as such: its steps are the rehearsed switch-over's steps without the rename and the new name.
+
+1. Stop the job gracefully (see "Stop"). Run status: `STOPPED`, nothing in flight.
+2. Deploy: put the new code in the repo working tree (for example `git pull`). The Spark container sees `jobs/` directly, so nothing needs rebuilding.
+3. If there is SQL: `powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1`. Expect it to finish without errors. It is safe to re-run.
+4. If the change touches how the scoreboard is counted: rebuild it, with nothing writing:
+   ```powershell
+   docker compose exec spark python3 /opt/kloudkart/jobs/tools/rebuild_scoreboard.py
+   ```
+   Expect exit 0 and `RESULT: DONE`.
+5. Start the job with the SAME stream name (see "Start").
+6. Run reconcile: exit 3 or 0, then 0 once the feed has finished.
+
+### The full switch-over (new checkpoint)
+
+In the rehearsed order. In the examples the current stream is `raw_events_v2` and the new one is `raw_events_v3`.
+
+1. **Stop gracefully** (see "Stop"). Status: `STOPPED`, nothing in flight. Note the current stream name.
+2. **Deploy** the new code into the repo working tree.
+3. **Apply the SQL:** `powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1`. Expect no errors.
+4. **Reconcile** (`reconcile.py`). If the scoreboard's shape changed, check 5a failing is expected: the existing cells don't have the new values yet. Any other failed check: stop and escalate.
+5. **Rebuild the scoreboard** with nothing writing (`rebuild_scoreboard.py`). Expect exit 0.
+6. **Reconcile again.** Expect exit 3 or 0, with every check passing.
+7. **Retire the old checkpoint** by renaming it with the UTC time:
+   ```powershell
+   docker compose exec spark mv /opt/kloudkart/checkpoints/raw_events_v2 /opt/kloudkart/checkpoints/raw_events_v2.retired-<YYYYMMDDTHHMMZ>
+   ```
+   For example `raw_events_v2.retired-20270105T0930Z`. Status then lists it as `retired`.
+8. **Start the job with a NEW stream name**, for example `--stream-name raw_events_v3` (see "Start", step 3). Until the new stream's first batch commits, status warns that the running job's stream differs from the current stream. That is expected here, and only here.
+9. **Check the first batch.** The new stream re-reads every file, so files the old stream finished must come back as duplicates only. Run, with the old and new names:
+   ```powershell
+   $sql = @'
+   SELECT CASE WHEN f.source_file IN (SELECT fo.source_file FROM pipeline_file_metrics fo JOIN pipeline_metrics mo USING (metric_id) WHERE mo.stream_name = :'old') THEN 'finished by the old stream' ELSE 'not finished by the old stream' END AS files,
+          count(*) AS n, sum(f.rows_read) AS read, sum(f.rows_inserted) AS inserted, sum(f.rows_duplicate) AS duplicate, sum(f.rows_quarantined) AS quarantined
+   FROM pipeline_file_metrics f JOIN pipeline_metrics m USING (metric_id)
+   WHERE m.stream_name = :'new' AND m.batch_id = 0
+   GROUP BY 1 ORDER BY 1;
+   '@
+   $sql | docker compose exec -T db sh -c 'psql -X -U $POSTGRES_USER -d $POSTGRES_DB -v old=raw_events_v2 -v new=raw_events_v3'
+   ```
+   On the "finished by the old stream" row, `inserted` and `quarantined` must be 0. In the rehearsal that row was 83 files, 6634 read, 0 inserted, 6634 duplicate, 0 quarantined. If either is not 0, stop the job and escalate.
+10. **Reconcile** until exit 3 or 0, and 0 once the feed has finished. After that, the retired checkpoint may be deleted (see "Checkpoints").
+
+What to expect:
+
+- **Don't run the database tests (`test_db.ps1`) during a real switch-over.** They can't run while a job runs, and they were run in the rehearsal.
+- **The new stream's first batch re-reads every file.** So it takes longer the longer the feed has run: 5.5 s for 9,372 rows in the rehearsal. It also logs an "over the 30s bar" WARNING with the age of the oldest file in the feed. That warning is expected.
+- **The outage.** From the old stream stopping to the new stream's first commit, it was 111 s in the rehearsal, most of it checks. The steps that can't be skipped took about 22 s: one `init_db.ps1` run (4 s), the rebuild (0.2 s), and from the job's start to its first commit (18 s).
+
+## Checkpoints: when it is safe to delete one, and when it isn't
+
+- **The current stream's checkpoint: never delete it while its tables are kept.** Spark would re-read every file. That is safe for the data, because every row would come back as a duplicate, but it is slow and confusing. If a checkpoint seems broken, stop and escalate.
+- **A retired checkpoint** (`<name>.retired-<UTC time>`): keep it until the new stream has reconciled with exit 0. After that it may be deleted:
+  ```powershell
+  docker compose exec spark rm -rf /opt/kloudkart/checkpoints/<name>.retired-<UTC time>
+  ```
+- **Starting again from nothing:** delete the files, the checkpoints and the tables together, never one without the others. A checkpoint without its tables, or tables without their checkpoint, no longer describe the same data. Stop the job first, then:
+  ```powershell
+  docker compose exec spark sh -c 'rm -f /opt/kloudkart/landing/*.csv /opt/kloudkart/landing/.*.partial /opt/kloudkart/landing/ready/*.csv'
+  docker compose exec spark rm -rf /opt/kloudkart/checkpoints/<every stream folder status lists>
+  powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset
+  ```
+  The table reset asks you to type `RESET`. A person runs it, at the prompt; it can't be piped in. Leave `logs/` alone.
+
+## Rules that keep the numbers right
+
+- **Never run two streams at once.** Two jobs would read the same files and write the same tables at the same time, each with its own idea of what is done. Status warns if it sees two.
+- **Don't run the database tests while a job runs.** Run `test_db.ps1` and the database Python tests only with no job running.
+- **Don't use the generator's `--emit-truth` option.**
+- **Never run `init_db.ps1 -Reset` on a live system.** It deletes every loaded event, quarantine row, scoreboard count and metric.
+
+## Routine changes
+
+**Add a category.** One INSERT, with no restart needed:
+
+```sql
+INSERT INTO categories (category) VALUES ('New Category');
+```
+
+Also add it to the list in `sql/005_categories.sql`, so a database built from scratch has it too. Events already stored as `unknown` are not changed.
+
+**Add a product.** One INSERT into `product_catalog`. The category must already exist in `categories` and can't be `unknown`. `rows_seen` must be over 0, and `agreement_pct` between 0 and 100:
+
+```sql
+INSERT INTO product_catalog (product_id, category, rows_seen, agreement_pct) VALUES (<id>, '<category>', <rows seen>, <agreement %>);
+```
+
+The table is defined in `sql/050_product_catalog.sql`. Its data is in `sql/055_product_catalog_data.sql`, which is generated from the feed (the command is in that file's header); add the product there too, or regenerate the file.
+
+**Add an event type.** Today a line with an unknown event type is quarantined as `unknown_event_type`, never guessed. To accept a new one:
+
+1. **Mapping:** add its spellings to `EVENT_TYPE_MAP` in `jobs/common/cleaning.py`. `jobs/tools/profile_feed.py` has the same map; keep them equal.
+2. **The CHECK constraints** in `raw_events` (`sql/010_raw_events.sql`) and `scoreboard` (`sql/030_scoreboard.sql`). Those files only create missing tables, so an existing database also needs a new numbered SQL file that drops and re-adds `raw_events_event_type_check` and `scoreboard_event_type_check` with the new list.
+3. **The view** `scoreboard_by_minute` in `sql/035_scoreboard_value.sql`. A new column can only be added at the end of the view.
+4. **Quarantined `unknown_event_type` rows** from before the change stay in quarantine. Nothing reprocesses them yet; that is not built.
+
+Deploy it with the light path (see "Drill 2"). Run the database tests before deploying, with no job running.
+
+## When something else goes wrong
+
+- **The job exits with code 1.** A batch failed. Read the end of the log (`tail`, see "Quick reference"); the `ERROR` line says why. The batch's transaction was rolled back, unless the failure came after the COMMIT, as in the next item; status's "In flight" section tells you which. Don't delete the checkpoint. Fix the cause, then start the job again with the same stream name, and run reconcile.
+- **The database is unreachable.** Reconcile or status exits with code 2 and says it cannot connect, and a running job fails its next batch. Run `docker compose ps`. If `db` is not running, run `docker compose up -d`, wait until `docker compose ps` shows `db` as healthy, then follow "Start".
+- **"Permission denied" on the checkpoint's `commits/`.** The job fails with an error like `.../commits/..20.<id>.tmp.crc (Permission denied)` and exit code 1. This was seen in the rehearsal, where `commits/` had been made read-only (555). The batch was already committed in PostgreSQL. Restore the folder's permissions, check them, then start the job again:
+  ```powershell
+  docker compose exec spark chmod 755 /opt/kloudkart/checkpoints/<stream>/commits
+  docker compose exec spark ls -ld /opt/kloudkart/checkpoints/<stream>/commits
+  ```
+  You should see `drwxr-xr-x ... spark spark`. On restart Spark redoes the batch, and every row comes back as a duplicate.
+
+## Evidence
+
+- `evidence/phase3/stop_test.txt`: a graceful stop, exit code 0.
+- `evidence/phase5/drill1/`: Drill 1 rehearsal: killed before the COMMIT, failed after the COMMIT, a plain kill; final reconcile PASS.
+- `evidence/phase5/drill2/`: Drill 2 rehearsal: switch-over from `raw_events_v1` to `raw_events_v2` with the scoreboard value change; final reconcile PASS.
+- `evidence/phase5/status_stopped.txt`: `status.py` on the stopped system after Drill 2.

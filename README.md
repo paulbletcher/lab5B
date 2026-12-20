@@ -1,5 +1,7 @@
 # Kloud Kart: Module 5B (Spark Structured Streaming into PostgreSQL)
 
+On call, or operating the pipeline: start with [runbook.md](runbook.md) (start, stop, health, recovery).
+
 ## Setup
 
 1. Copy `.env.example` to `.env` (if `.env` does not exist) and fill in the password fields yourself. `.env` is gitignored. Never commit credentials.
@@ -38,7 +40,7 @@ In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_
    ```powershell
    docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py
    ```
-   Options: `--trigger-seconds N` (default 5), `--stream-name NAME` (default `raw_events_v1`; also names the checkpoint folder) and `--log-file PATH` (also append the job's log lines to a file, e.g. `/opt/kloudkart/checkpoints/logs/run.log`; copy it out with `docker compose cp`).
+   Options: `--trigger-seconds N` (default 5), `--stream-name NAME` (default `raw_events_v1`; also names the checkpoint folder; after a switch-over to a new checkpoint the current name is the one `jobs/tools/status.py` prints, see [runbook.md](runbook.md)) and `--log-file PATH` (also append the job's log lines to a file, e.g. `/opt/kloudkart/checkpoints/logs/run.log`; copy it out with `docker compose cp`).
 3. Start the feed (terminal 2), for example 3 minutes:
    ```powershell
    docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3
