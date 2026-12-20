@@ -1,0 +1,7 @@
+2026-12-20T00:10:54Z INFO kloudkart.stream: starting raw_events_v1: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v1, trigger 5s
+2026-12-20T00:10:58Z INFO kloudkart.settler: settler started: /opt/kloudkart/landing -> /opt/kloudkart/landing/ready (settle 2.0s, poll 0.5s)
+2026-12-20T00:10:59Z INFO kloudkart.stream: stream raw_events_v1 started
+2026-12-20T00:11:20Z INFO kloudkart.stream: stop requested: stopping the stream
+2026-12-20T00:11:20Z INFO kloudkart.settler: settler stopped
+2026-12-20T00:11:20Z INFO kloudkart.stream: stream raw_events_v1 stopped (exit code 0)
+exit code: 0

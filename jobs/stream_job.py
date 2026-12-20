@@ -140,6 +140,20 @@ def make_batch_handler(settings: Settings):
     return handle_batch
 
 
+def shutdown_step(what: str, step) -> bool:
+    """Run one step of shutting down. If Spark has already stopped itself,
+    the step fails; that is logged briefly (no Java stack trace) and the
+    shutdown carries on. Returns True if the step ran without error."""
+    try:
+        step()
+        return True
+    except Exception as exc:   # noqa: BLE001 - shutting down: never crash here
+        first_line = str(exc).strip().splitlines()[0] if str(exc).strip() else type(exc).__name__
+        log.info("could not %s: Spark had already shut itself down (the Ctrl-C "
+                 "reached its Java process too; expected): %s", what, first_line[:200])
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     settings = parse_settings(argv)
     setup_logging(settings.log_file)
@@ -203,20 +217,27 @@ def main(argv: list[str] | None = None) -> int:
     # Wait, checking once a second whether a stop was asked for or the query
     # ended on its own (a failed batch, or the settler stopped it). Calls into
     # Java happen only here in the main thread, never inside a signal handler.
+    # The flag is checked FIRST, so after a stop request nothing asks Java
+    # about the query any more (see below).
     exit_code = 0
     try:
-        while query.isActive:
-            if stop_requested.wait(1.0):
-                # A batch in progress is cut off: if it hadn't committed, its
-                # transaction rolls back; if it had, the next start re-runs it
-                # and inserts nothing (decision 2.18). Safe either way.
-                log.info("stop requested: stopping the stream")
-                query.stop()
-                break
-        error = query.exception()
-        if error is not None:
-            log.error("stream %s failed: %s", settings.stream_name, error)
-            exit_code = 1
+        while not stop_requested.wait(1.0) and query.isActive:
+            pass
+        if stop_requested.is_set():
+            # A batch in progress is cut off: if it hadn't committed, its
+            # transaction rolls back; if it had, the next start re-runs it and
+            # inserts nothing (decision 2.18). Safe either way.
+            log.info("stop requested: stopping the stream")
+            # Ctrl-C reaches every process in the terminal, including Spark's
+            # Java process, whose own shutdown hook may already have stopped
+            # Spark (decision 3.11). That is part of the requested stop, not
+            # a failure.
+            shutdown_step("stop the query", query.stop)
+        else:
+            error = query.exception()
+            if error is not None:
+                log.error("stream %s failed: %s", settings.stream_name, error)
+                exit_code = 1
     finally:
         settler.stop()
         settler.join(timeout=5)
@@ -224,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
     if settler.error is not None:
         log.error("stopped because the settler failed: %r", settler.error)
         exit_code = 1
-    spark.stop()
+    shutdown_step("stop Spark", spark.stop)
     log.info("stream %s stopped (exit code %d)", settings.stream_name, exit_code)
     return exit_code
 

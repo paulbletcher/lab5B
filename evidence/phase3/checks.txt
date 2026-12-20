@@ -1,0 +1,154 @@
+== 1. Batches: every row read is inserted, a duplicate or quarantined
+  stream_name  | batch_attempts | files | rows_read | inserted | duplicate | quarantined | adds_up 
+---------------+----------------+-------+-----------+----------+-----------+-------------+---------
+ raw_events_v1 |             40 |    90 |      7009 |     4596 |      2329 |          84 | t
+(1 row)
+
+== 2. The tables hold exactly what the metrics say was written
+ raw_events_rows | metrics_inserted | quarantine_rows | metrics_quarantined 
+-----------------+------------------+-----------------+---------------------
+            4596 |             4596 |              84 |                  84
+(1 row)
+
+== 3. No event ID in both tables (an ID is used up once, decision 2.4)
+ ids_in_both_tables 
+--------------------
+                  0
+(1 row)
+
+== 4. Each file processed once, and its per-file counts add up
+ file_rows | distinct_files | files_not_adding_up 
+-----------+----------------+---------------------
+        90 |             90 |                   0
+(1 row)
+
+== 5. Quarantine by reason
+        reason         | rows 
+-----------------------+------
+ invalid_price         |   33
+ non_positive_quantity |   30
+ invalid_event_time    |   11
+ short_row             |   10
+(4 rows)
+
+== 6. Loaded events by type, and where their category came from
+ event_type  | events 
+-------------+--------
+ add_to_cart |    573
+ purchase    |    124
+ view        |   3899
+(3 rows)
+
+ category_source |        category        | events 
+-----------------+------------------------+--------
+ product         | Appliances             |   1058
+ product         | Fashion                |   1018
+ product         | Groceries              |   1019
+ product         | Phones and Accessories |   1468
+ text            | Appliances             |     11
+ text            | Fashion                |      8
+ text            | Groceries              |      3
+ text            | Phones and Accessories |     11
+(8 rows)
+
+== 7. Landed-to-queryable per file, seconds (the 30-second bar)
+  stream_name  | files | p50_s | p95_s | max_s 
+---------------+-------+-------+-------+-------
+ raw_events_v1 |    90 |   5.1 |   7.3 |   7.7
+(1 row)
+
+== 8. Per file: rows read (compare with the file's own line count) and what happened to them
+               file                | rows_read | inserted | duplicate | quarantined 
+-----------------------------------+-----------+----------+-----------+-------------
+ events_000002_20261219T235731.csv |       106 |      104 |         0 |           2
+ events_000003_20261219T235734.csv |        95 |       94 |         0 |           1
+ events_000004_20261219T235737.csv |        62 |       61 |         0 |           1
+ events_000005_20261219T235740.csv |        81 |       80 |         0 |           1
+ events_000006_20261219T235743.csv |        70 |       68 |         2 |           0
+ events_000007_20261219T235746.csv |        87 |       85 |         0 |           2
+ events_000008_20261219T235749.csv |        53 |       52 |         0 |           1
+ events_000009_20261219T235752.csv |        83 |       78 |         3 |           2
+ events_000010_20261219T235755.csv |       112 |      110 |         1 |           1
+ events_000011_20261219T235758.csv |       102 |      102 |         0 |           0
+ events_000012_20261219T235801.csv |        40 |       39 |         0 |           1
+ events_000013_20261219T235804.csv |        46 |       44 |         0 |           2
+ events_000014_20261219T235807.csv |        47 |       43 |         3 |           1
+ events_000015_20261219T235810.csv |        96 |       93 |         0 |           3
+ events_000016_20261219T235813.csv |       112 |      109 |         1 |           2
+ events_000017_20261219T235816.csv |       104 |       98 |         0 |           6
+ events_000018_20261219T235819.csv |       118 |      118 |         0 |           0
+ events_000019_20261219T235822.csv |        66 |       66 |         0 |           0
+ events_000020_20261219T235825.csv |        40 |       38 |         0 |           2
+ events_000021_20261219T235828.csv |       102 |       98 |         0 |           4
+ events_000022_20261219T235831.csv |        42 |       41 |         0 |           1
+ events_000023_20261219T235834.csv |        40 |       40 |         0 |           0
+ events_000024_20261219T235837.csv |       115 |      110 |         4 |           1
+ events_000025_20261219T235840.csv |        60 |       55 |         3 |           2
+ events_000026_20261219T235843.csv |        92 |       91 |         0 |           1
+ events_000027_20261219T235846.csv |        80 |       77 |         3 |           0
+ events_000028_20261219T235849.csv |        88 |       86 |         0 |           2
+ events_000029_20261219T235852.csv |        77 |       74 |         0 |           3
+ events_000030_20261219T235855.csv |       103 |      101 |         2 |           0
+ events_000031_20261219T235858.csv |       108 |       98 |         7 |           3
+ events_000032_20261219T235901.csv |        86 |       83 |         0 |           3
+ events_000033_20261219T235904.csv |       120 |      119 |         0 |           1
+ events_000034_20261219T235907.csv |       104 |      102 |         0 |           2
+ events_000035_20261219T235910.csv |        41 |       40 |         0 |           1
+ events_000036_20261219T235913.csv |        71 |       70 |         0 |           1
+ events_000037_20261219T235916.csv |        62 |       60 |         0 |           2
+ events_000038_20261219T235919.csv |        79 |       77 |         0 |           2
+ events_000039_20261219T235922.csv |        70 |       70 |         0 |           0
+ events_000040_20261219T235925.csv |       115 |      113 |         0 |           2
+ events_000041_20261219T235928.csv |        44 |       42 |         0 |           2
+ events_000042_20261219T235931.csv |        61 |       60 |         0 |           1
+ events_000043_20261219T235934.csv |       112 |      109 |         2 |           1
+ events_000044_20261219T235937.csv |        82 |       82 |         0 |           0
+ events_000045_20261219T235940.csv |        43 |       43 |         0 |           0
+ events_000046_20261219T235943.csv |        46 |       45 |         1 |           0
+ events_000047_20261219T235946.csv |        86 |       83 |         0 |           3
+ events_000048_20261219T235949.csv |       105 |      104 |         0 |           1
+ events_000049_20261219T235952.csv |        64 |       63 |         0 |           1
+ events_000050_20261219T235955.csv |       117 |      114 |         1 |           2
+ events_000051_20261219T235958.csv |        57 |       55 |         0 |           2
+ events_000052_20261220T000001.csv |        86 |       84 |         0 |           2
+ events_000053_20261220T000004.csv |        86 |       85 |         0 |           1
+ events_000054_20261220T000007.csv |        61 |       61 |         0 |           0
+ events_000055_20261220T000010.csv |        50 |       49 |         0 |           1
+ events_000056_20261220T000013.csv |        47 |       43 |         4 |           0
+ events_000057_20261220T000016.csv |        98 |       95 |         0 |           3
+ events_000058_20261220T000019.csv |       105 |      105 |         0 |           0
+ events_000059_20261220T000022.csv |        87 |       85 |         0 |           2
+ events_000060_20261220T000025.csv |        56 |       56 |         0 |           0
+ events_000061_20261220T000028.csv |        50 |       46 |         1 |           3
+ events_000062_20261220T000125.csv |        86 |        0 |        86 |           0
+ events_000063_20261220T000125.csv |       120 |        0 |       120 |           0
+ events_000064_20261220T000125.csv |       104 |        0 |       104 |           0
+ events_000065_20261220T000126.csv |        41 |        0 |        41 |           0
+ events_000066_20261220T000126.csv |        71 |        0 |        71 |           0
+ events_000067_20261220T000127.csv |        62 |        0 |        62 |           0
+ events_000068_20261220T000127.csv |        79 |        0 |        79 |           0
+ events_000069_20261220T000127.csv |        70 |        0 |        70 |           0
+ events_000070_20261220T000128.csv |       115 |        0 |       115 |           0
+ events_000071_20261220T000128.csv |        44 |        0 |        44 |           0
+ events_000072_20261220T000129.csv |        61 |        0 |        61 |           0
+ events_000073_20261220T000129.csv |       112 |        0 |       112 |           0
+ events_000074_20261220T000129.csv |        82 |        0 |        82 |           0
+ events_000075_20261220T000130.csv |        43 |        0 |        43 |           0
+ events_000076_20261220T000130.csv |        46 |        0 |        46 |           0
+ events_000077_20261220T000131.csv |        86 |        0 |        86 |           0
+ events_000078_20261220T000131.csv |       105 |        0 |       105 |           0
+ events_000079_20261220T000131.csv |        64 |        0 |        64 |           0
+ events_000080_20261220T000132.csv |       117 |        0 |       117 |           0
+ events_000081_20261220T000132.csv |        57 |        0 |        57 |           0
+ events_000082_20261220T000133.csv |        86 |        0 |        86 |           0
+ events_000083_20261220T000133.csv |        86 |        0 |        86 |           0
+ events_000084_20261220T000133.csv |        61 |        0 |        61 |           0
+ events_000085_20261220T000134.csv |        50 |        0 |        50 |           0
+ events_000086_20261220T000134.csv |        47 |        0 |        47 |           0
+ events_000087_20261220T000135.csv |        98 |        0 |        98 |           0
+ events_000088_20261220T000135.csv |       105 |        0 |       105 |           0
+ events_000089_20261220T000136.csv |        87 |        0 |        87 |           0
+ events_000090_20261220T000136.csv |        56 |        0 |        56 |           0
+ events_000091_20261220T000136.csv |        50 |        0 |        50 |           0
+(90 rows)
+

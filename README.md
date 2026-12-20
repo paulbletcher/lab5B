@@ -34,7 +34,7 @@ docker compose exec -e PYTHONDONTWRITEBYTECODE=1 spark sh -c 'for t in /opt/klou
 In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_checkpoints`, so both are Docker volumes, not folders in the repo. The generator therefore runs inside the Spark container.
 
 1. Create the tables (once): `powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1`
-2. Start the job (terminal 1). It keeps running; stop it with Ctrl-C:
+2. Start the job (terminal 1). It keeps running until you stop it (see "Stop the job" below):
    ```powershell
    docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py
    ```
@@ -47,9 +47,19 @@ In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_
 
 How files flow: the generator writes into `landing/`. The job's settler thread hard-links each file into `landing/ready/` once it has not changed for 2 seconds (so Spark never reads a half-written file), and Spark reads only `landing/ready/`. The originals stay in `landing/`, so `--replay` works as documented. Each batch is logged with its counts.
 
+### Stop the job
+
+Graceful stop, from another terminal (exit code 0; the log ends with `stopped (exit code 0)`):
+
+```powershell
+docker compose exec spark pkill -INT -f '^python3 .*stream_job.py'
+```
+
+This sends the stop signal only to the job's Python process, which then stops the stream and Spark itself. Ctrl-C in the job's own terminal is just as safe for the data (an unfinished batch rolls back; a finished one is never loaded twice), but it also reaches Spark's Java launcher, which then exits with code 130 ("ended by Ctrl-C") before the job can log its last line.
+
 ### Start again from nothing
 
-Stop the job first (Ctrl-C), then:
+Stop the job first (see above), then:
 
 ```powershell
 docker compose exec spark sh -c 'rm -f /opt/kloudkart/landing/*.csv /opt/kloudkart/landing/.*.partial /opt/kloudkart/landing/ready/*.csv'
