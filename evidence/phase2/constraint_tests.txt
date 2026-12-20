@@ -1,4 +1,4 @@
-﻿-> test_constraints.sql
+-> test_constraints.sql
  test_no | result |                                          test                                           
 ---------+--------+-----------------------------------------------------------------------------------------
        1 | PASS   | first load of 3 new events inserts 3

@@ -1,0 +1,7 @@
+Tracked files whose first 3 bytes are the UTF-8 BOM (EF BB BF), scanned 2026-12-20T22:45:08Z with: git ls-files | head -c 3 per file
+
+6406 bytes  evidence/phase1/first_look.md
+9259 bytes  evidence/phase1/profile.md
+1401 bytes  evidence/phase2/constraint_tests.txt
+545 bytes  evidence/phase2/init_db_rerun.txt
+3233 bytes  sql/055_product_catalog_data.sql

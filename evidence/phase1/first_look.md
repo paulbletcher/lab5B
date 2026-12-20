@@ -1,4 +1,4 @@
-﻿# First look: /opt/kloudkart/landing
+# First look: /opt/kloudkart/landing
 _generated 2026-12-18 13:10:59 UTC. No rules applied: this only describes what is there._
 
 ## Files

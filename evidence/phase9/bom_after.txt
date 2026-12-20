@@ -1,0 +1,10 @@
+Re-scan after the clean-up, 2026-12-20T22:46:12Z: tracked files whose first 3 bytes are EF BB BF
+
+files with a BOM: 0
+
+Each fixed file is the committed blob minus its first 3 bytes (git show HEAD:<file> | tail -c +4 | cmp - <file>: no difference):
+  identical  6403 bytes  evidence/phase1/first_look.md
+  identical  9256 bytes  evidence/phase1/profile.md
+  identical  1398 bytes  evidence/phase2/constraint_tests.txt
+  identical  542 bytes  evidence/phase2/init_db_rerun.txt
+  identical  3230 bytes  sql/055_product_catalog_data.sql

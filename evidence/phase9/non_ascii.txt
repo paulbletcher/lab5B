@@ -1,0 +1,65 @@
+Non-ASCII characters in written deliverables (root *.md, decisions/*.md, docs/*.md; not evidence/, not code)
+
+== BEFORE (2026-12-20, after the memo and decision log were written)
+README.md: none
+data_findings.md: U+2013 EN DASH x6, U+2026 HORIZONTAL ELLIPSIS x2, U+2212 MINUS SIGN x8
+decisions\ADR-001-write-each-batch-in-one-transaction.md: none
+decisions\ADR-002-duplicate-safety-raw-and-scoreboard.md: none
+decisions\ADR-003-late-data-handling.md: none
+decisions\ADR-004-is-spark-justified.md: none
+decisions\ADR-005-folder-to-queue-swap.md: none
+docs\decision_log.md: U+00D7 MULTIPLICATION SIGN x1, U+00F7 DIVISION SIGN x3, U+2013 EN DASH x10, U+2192 RIGHTWARDS ARROW x5, U+2212 MINUS SIGN x2
+improvement.md: none
+latency_report.md: none
+load_test_report.md: none
+memo_to_nana.md: none
+postmortem.md: none
+runbook.md: none
+
+== Lines changed (before), file:line; non-ASCII characters shown as \uXXXX escapes
+data_findings.md:43:| Only the exact word `purchase` counted | **\u2212GHS 881,275 (\u221246.5%)** | \u2212413 |
+data_findings.md:44:| Zero or negative quantities kept | \u2212GHS 20,712 (\u22121.1%) | +6 |
+data_findings.md:49:This is the most dangerous finding. Errors of +170%, +49% and \u221246% partly cancel each other out. The result is wrong but looks believable,
+data_findings.md:71:- **Handling:** `event_id` is the primary key in `raw_events`, with `INSERT \u2026 ON CONFLICT DO NOTHING`. The scoreboard is built only from r
+data_findings.md:79:- **Effect if uncaught:** \u221246.5% revenue (413 purchases missed). Cart abandonment, Nana's flash-sale signal, would look far worse than it 
+data_findings.md:100:- **Detected:** `category` has 4 common values (7,000\u20139,500 rows each) and 5 rare variants (about 30 each), such as `phones & accessories
+data_findings.md:104:- **DECISION:** take the category from `product_id`, using a product-to-category table built from the feed's consistent rows (26 products, 
+data_findings.md:111:  | 0\u201330 seconds | 29,738 |
+data_findings.md:112:  | 30 seconds \u2013 2 minutes | 388 |
+data_findings.md:113:  | 2\u201330 minutes | 904 |
+data_findings.md:130:  - **File-event notifications caught it.** In a 5-minute run, 99 of 100 files appeared by being renamed from a `.partial` file, so they we
+data_findings.md:139:| Quantity zero or negative | 172 | `0`, `-1`, `-2` | \u22121.1% revenue; negative sales |
+data_findings.md:162:- **Detected:** `product_id` is blank in 125 rows. In 94 other rows it is a 5-digit ID (50016\u201359891) that appears only once and is not in
+docs/decision_log.md:26:- Price is stored in cedis as `numeric(12,2)` (exact money, never `float`), `>= 0` (a free item could be legitimate). `currency` records
+docs/decision_log.md:50:- **Rule of thumb:** business data that can grow without a code change (categories, products) \u2192 a table. Fixed vocabulary the code dep
+docs/decision_log.md:54:1. Product is in the catalogue \u2192 use the catalogue. The text is ignored completely (`"appliances "`, `"Groceries "`, anything).
+docs/decision_log.md:55:2. Product unknown or blank, and the text is **exactly** one of the real categories \u2192 use the text (`category_source = 'text'`).
+docs/decision_log.md:56:3. Otherwise \u2192 `unknown` (`category_source = 'none'`). The event is still loaded and counted.
+docs/decision_log.md:60:- **Why no tidying:** tidying fixes the spelling, not the meaning. In the feed, correctly spelled text was always right, but odd spellin
+docs/decision_log.md:63:- No separate PostgreSQL schema: everything is in `public` (`001_schemas.sql` deleted). With 6\u20137 tables there's nothing to organise, a
+docs/decision_log.md:71:- **Result (2026-12-19 run, 600 files):** 26 products, IDs 9001\u20139026, every one at 100.00% agreement (1,073\u20131,270 rows each). Phones
+docs/decision_log.md:72:  - The 94 left-out IDs (50016\u201359891, 1 row each) are the same 94 unknown products found in Phase 1.
+docs/decision_log.md:73:  - Reconciles with Phase 1: 31,246 first-seen rows = 30,877 clean + 487 quarantine \u2212 118 short rows (which `first_seen` drops). 31,24
+docs/decision_log.md:114:- They cover: re-uploads and reused IDs (1\u20133); the "ID used up once" rule and quarantine duplicates (4\u20137); 11 values that must be r
+docs/decision_log.md:180:- **Price, three steps in `profile_feed.py`'s order:** (1) the text must be a plain number (`^[0-9]+(\.[0-9]+)?$`), else `invalid_price
+docs/decision_log.md:181:- **Junk prices are quarantined, not reformatted (deliberate difference from `profile_feed.py`, which accepted them).** `GHS 240.00` (4
+
+== Replacements applied
+U+2013 EN DASH -> '-'; U+2212 MINUS SIGN -> '-'; U+2026 HORIZONTAL ELLIPSIS -> '...'; U+00D7 MULTIPLICATION SIGN -> 'x'; U+2192 RIGHTWARDS ARROW -> '->'; U+00F7 DIVISION SIGN -> '/' (a typographic maths sign, treated like the multiplication sign)
+Left unchanged (not typographic): none found
+
+== AFTER
+README.md: none
+data_findings.md: none
+decisions\ADR-001-write-each-batch-in-one-transaction.md: none
+decisions\ADR-002-duplicate-safety-raw-and-scoreboard.md: none
+decisions\ADR-003-late-data-handling.md: none
+decisions\ADR-004-is-spark-justified.md: none
+decisions\ADR-005-folder-to-queue-swap.md: none
+docs\decision_log.md: none
+improvement.md: none
+latency_report.md: none
+load_test_report.md: none
+memo_to_nana.md: none
+postmortem.md: none
+runbook.md: none

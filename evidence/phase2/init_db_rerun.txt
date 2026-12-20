@@ -1,4 +1,4 @@
-﻿-> 005_categories.sql
+-> 005_categories.sql
 -> 010_raw_events.sql
 -> 020_quarantine.sql
 -> 030_scoreboard.sql

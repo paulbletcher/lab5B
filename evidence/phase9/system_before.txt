@@ -1,0 +1,52 @@
+== 2026-12-20T22:40:11Z docker compose ps
+NAME                  IMAGE                     COMMAND                  SERVICE   CREATED       STATUS                    PORTS
+kloudkart_analytics   postgres:16               "docker-entrypoint.s…"   db        2 days ago    Up 8 hours (healthy)      0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+lab5b-mailpit-1       axllent/mailpit:v1.31.3   "/mailpit"               mailpit   3 hours ago   Up 32 minutes (healthy)   0.0.0.0:1025->1025/tcp, [::]:1025->1025/tcp, 0.0.0.0:8025->8025/tcp, [::]:8025->8025/tcp
+lab5b-spark-1         kloudkart-spark:4.1.3     "/opt/entrypoint.sh …"   spark     2 days ago    Up 3 hours                0.0.0.0:4040->4040/tcp, [::]:4040->4040/tcp
+
+== status.py
+2026-12-20T22:40:12Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T22:40:12.806+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     pid 47937, --stream-name raw_events_v1
+  its Java launcher (part of the job):    pid 47885
+  job processes:                          5 (driver, launcher, 3 PySpark workers)
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  last log line at (UTC):                 2026-12-20T22:40:11Z
+  last log line:                          2026-12-20T22:40:11Z INFO kloudkart.settler: settled: events_000515_20261220T224009.csv
+  how the job last ended:                 running
+
+Current stream
+  current stream:                         raw_events_v1 (the most recent committed batch)
+  its checkpoint folder:                  present
+  start the job with:                     --stream-name raw_events_v1
+
+Last committed batch
+  stream, batch:                          raw_events_v1, batch 307
+  committed at (UTC):                     2026-12-20T22:40:10.387+00:00 (2 s ago)
+  files:                                  2
+  rows:                                   218 read = 213 inserted + 0 duplicate + 5 quarantined
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1: current; offsets/307, commits/307
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           0
+  in ready/, not processed yet:           1, oldest 3 s
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        200
+  p50 / p95 / max:                        4.9 s / 7.2 s / 7.8 s
+  over 30 s:                              0
+
+VERDICT: HEALTHY: the job is running and no file has waited 30 s or more without being committed
+2026-12-20T22:40:12Z INFO finished in 0.2 s, exit code 0

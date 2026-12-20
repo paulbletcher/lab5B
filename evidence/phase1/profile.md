@@ -1,4 +1,4 @@
-﻿# Feed profile: /opt/kloudkart/landing
+# Feed profile: /opt/kloudkart/landing
 _generated 2026-12-18 13:32:17 UTC_
 
 ## Files

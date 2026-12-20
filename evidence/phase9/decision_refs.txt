@@ -1,0 +1,35 @@
+Phase 9 check: every 'decision N.N' cited in jobs/, sql/, decisions/, docs/ and the root *.md files
+exists as a '### N.N' heading or '| N.N |' table row in docs/decision_log.md.
+files scanned: 55; decision numbers in the log: 73; distinct numbers cited: 29
+
+1.1    FOUND  (2 citations) jobs/common/cleaning.py:71, jobs/tests/test_cleaning.py:176
+1.3    FOUND  (5 citations) docs/decision_log.md:25, docs/decision_log.md:195, jobs/common/cleaning.py:100, jobs/common/cleaning.py:269, jobs/tests/test_cleaning.py:348
+1.4    FOUND  (3 citations) docs/decision_log.md:24, jobs/common/cleaning.py:370, jobs/tests/test_cleaning.py:329
+1.5    FOUND  (2 citations) jobs/common/cleaning.py:288, jobs/tests/test_cleaning.py:337
+2.1    FOUND  (10 citations) docs/decision_log.md:44, docs/decision_log.md:58, docs/decision_log.md:161, docs/decision_log.md:171, docs/decision_log.md:186, docs/decision_log.md:224 ...
+2.2    FOUND  (7 citations) docs/decision_log.md:186, docs/decision_log.md:192, jobs/common/cleaning.py:242, jobs/common/cleaning.py:260, jobs/tests/test_cleaning.py:241, jobs/tests/test_cleaning.py:252 ...
+2.3    FOUND  (4 citations) jobs/common/batch.py:106, jobs/common/writer.py:12, jobs/common/writer.py:230, jobs/tests/test_batch.py:165
+2.4    FOUND  (11 citations) docs/decision_log.md:42, docs/decision_log.md:201, jobs/common/batch.py:92, jobs/common/cleaning.py:320, jobs/common/cleaning.py:336, jobs/common/writer.py:8 ...
+2.5    FOUND  (1 citations) jobs/common/writer.py:120
+2.6    FOUND  (2 citations) docs/decision_log.md:85, docs/decision_log.md:196
+2.7    FOUND  (9 citations) docs/decision_log.md:70, docs/decision_log.md:181, docs/decision_log.md:194, jobs/common/cleaning.py:31, jobs/common/cleaning.py:300, jobs/common/writer.py:7 ...
+2.10   FOUND  (1 citations) docs/decision_log.md:263
+2.11   FOUND  (2 citations) jobs/common/cleaning.py:73, jobs/tests/test_cleaning.py:188
+2.13   FOUND  (2 citations) docs/decision_log.md:147, docs/decision_log.md:215
+2.16   FOUND  (3 citations) docs/decision_log.md:221, jobs/common/writer.py:26, jobs/common/writer.py:138
+2.18   FOUND  (3 citations) docs/decision_log.md:245, jobs/common/writer.py:2, jobs/stream_job.py:239
+3.1    FOUND  (4 citations) jobs/common/settler.py:3, jobs/common/settler.py:17, jobs/stream_job.py:10, jobs/tests/test_settler.py:125
+3.2    FOUND  (4 citations) jobs/common/batch.py:134, jobs/common/cleaning.py:4, jobs/common/schema.py:3, jobs/stream_job.py:14
+3.3    FOUND  (9 citations) jobs/common/cleaning.py:13, jobs/common/cleaning.py:156, jobs/common/cleaning.py:211, jobs/tests/test_cleaning.py:114, jobs/tests/test_cleaning.py:196, jobs/tests/test_cleaning.py:217 ...
+3.4    FOUND  (4 citations) jobs/common/cleaning.py:91, jobs/common/cleaning.py:235, jobs/tests/test_cleaning.py:257, jobs/tests/test_cleaning.py:266
+3.5    FOUND  (8 citations) jobs/common/batch.py:176, jobs/common/cleaning.py:25, jobs/common/cleaning.py:100, jobs/tests/test_cleaning.py:348, jobs/tests/test_cleaning.py:371, sql/010_raw_events.sql:34 ...
+3.6    FOUND  (11 citations) jobs/common/batch.py:7, jobs/common/batch.py:33, jobs/common/batch.py:68, jobs/common/batch.py:83, jobs/common/batch.py:134, jobs/stream_job.py:12 ...
+3.7    FOUND  (4 citations) docs/decision_log.md:219, jobs/common/writer.py:21, jobs/common/writer.py:188, jobs/stream_job.py:18
+3.8    FOUND  (2 citations) docs/decision_log.md:3, docs/decision_log.md:255
+3.9    FOUND  (4 citations) jobs/common/config.py:17, jobs/common/config.py:40, jobs/stream_job.py:8, jobs/tests/test_config.py:28
+3.11   FOUND  (3 citations) jobs/stream_job.py:27, jobs/stream_job.py:181, jobs/stream_job.py:243
+4.1    FOUND  (7 citations) docs/decision_log.md:271, docs/decision_log.md:322, jobs/common/writer.py:16, jobs/common/writer.py:134, jobs/tests/test_writer_db.py:255, sql/checks/phase4_checks.sql:3 ...
+4.2    FOUND  (17 citations) jobs/common/config.py:25, jobs/common/writer.py:13, jobs/common/writer.py:135, jobs/common/writer.py:203, jobs/common/writer.py:232, jobs/common/writer.py:266 ...
+8.3    FOUND  (1 citations) docs/decision_log.md:463
+
+RESULT: 0 missing

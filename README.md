@@ -2,6 +2,18 @@
 
 On call, or operating the pipeline: start with [runbook.md](runbook.md) (start, stop, health, recovery).
 
+## Reading order
+
+1. [memo_to_nana.md](memo_to_nana.md): the one-page memo the client reads.
+2. [data_findings.md](data_findings.md): every problem in the feed, reconciled row by row.
+3. [decisions/](decisions/): the ADRs (writing to PostgreSQL, duplicate safety, late data, "Is Spark justified at this volume?").
+4. [latency_report.md](latency_report.md) and [load_test_report.md](load_test_report.md): the measurements.
+5. [improvement.md](improvement.md): the "carts filling, purchases not" alert.
+6. [runbook.md](runbook.md) and [postmortem.md](postmortem.md): operations and the drills.
+7. [docs/decision_log.md](docs/decision_log.md): every design decision by number; code comments and ADRs cite these numbers (for example `decision 3.8`).
+
+The clean rebuild from nothing (`docker compose down -v`, then the run order below) is done after the drills; until then the system stays running for them.
+
 ## Setup
 
 1. Copy `.env.example` to `.env` (if `.env` does not exist) and fill in the password fields yourself. `.env` is gitignored. Never commit credentials.
@@ -177,8 +189,9 @@ The job's log line for every batch ends with its time split, `split ms: driver N
 | `scripts/` | Host-side scripts (not run in Spark) |
 | `landing/` | Generator output (gitignored). Unused while `.env` sets `LANDING_DIR=spark_landing` (a Docker volume); the job reads `landing/ready/` inside the volume |
 | `checkpoints/` | Spark checkpoints (gitignored). Unused while `.env` sets `CHECKPOINT_DIR=spark_checkpoints` (a Docker volume) |
-| `evidence/` | Proof from real runs: load_test, latency, alerts, drills, screenshots |
+| `evidence/` | Proof from real runs, one folder per phase (`phase1/` to `phase9/`; the load test is `phase7/`). `alerts/`, `drills/`, `latency/` and `screenshots/` are empty so far |
 | `decisions/` | Architecture decision records |
+| `docs/` | `decision_log.md`: every design decision by number |
 | `event_generator.py` | Feed generator |
 | `jobs/tools/freshness_alert.py` | The freshness alert (runs in its own container; see [runbook.md](runbook.md)) |
-| `data_findings.md`, `latency_report.md`, `runbook.md`, `postmortem.md`, `memo_to_nana.md` | Lab deliverables |
+| `memo_to_nana.md`, `data_findings.md`, `latency_report.md`, `load_test_report.md`, `improvement.md`, `runbook.md`, `postmortem.md` | Lab deliverables |
