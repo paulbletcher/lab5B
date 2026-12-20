@@ -1,0 +1,26 @@
+-> test_constraints.sql
+ test_no | result |                                                       test                                                       
+---------+--------+------------------------------------------------------------------------------------------------------------------
+       1 | PASS   | first load of 3 new events inserts 3
+       2 | PASS   | re-upload of 3 under a new file name plus 1 new inserts only 1
+       3 | PASS   | reused event_id on different content is not inserted again
+       4 | PASS   | event_id in quarantine blocks a later row with the same ID
+       5 | PASS   | same bad row re-uploaded is not quarantined twice (same event_id)
+       6 | PASS   | bad row with no event_id, re-uploaded, is quarantined once (md5 of raw_line)
+       7 | PASS   | bad row whose event_id is already in raw_events is not quarantined
+       8 | PASS   | bad values are rejected (13 cases)
+       9 | PASS   | unknown/none category, NULL session, customer, product, and any ab_variant are accepted
+      10 | PASS   | metrics must add up; too_late <= inserted; file metrics need an existing batch
+      11 | PASS   | recount upsert overwrites count 2 with 5 and value 2.00 with 5.00 (not 7, 7.00); plain duplicate INSERT rejected
+      12 | PASS   | new category Beauty works everywhere; in-use category cannot be deleted
+      13 | PASS   | every cleaning reason is accepted (9 reasons)
+(13 rows)
+
+ passed | failed 
+--------+--------
+     13 |      0
+(1 row)
+
+
+All 1 test file(s) passed.
+exit code: 0

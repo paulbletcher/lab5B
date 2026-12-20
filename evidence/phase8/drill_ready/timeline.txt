@@ -1,0 +1,22 @@
+# Phase 8 drill-ready timeline (UTC, host clock unless the source says otherwise)
+2026-12-20T22:02:31Z Step 0: preconditions; five tables 0, nothing running (00_preconditions.txt)
+2026-12-20T22:11:53Z Step 6 (before the start): every test suite passed; five tables still 0 (../tests/)
+2026-12-20T22:13:19Z Step 1: feed files, ready/, raw_events_v1/ and alerts/ deleted; logs rotated (.before-phase8-20261220T221319Z) (01_clear.txt)
+2026-12-20T22:13:56Z five tables re-checked just before the start: 0 rows
+2026-12-20T22:13:57Z Mailpit up (running since the tests); 6 messages, all [TEST 1999 ...] from the DB tests (mailpit_before_start.json)
+2026-12-20T22:13:57Z START job: docker compose exec -d spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v1
+2026-12-20T22:14:00Z job log: starting raw_events_v1 (fresh checkpoint, default log)
+2026-12-20T22:14:05Z job log: stream raw_events_v1 started
+2026-12-20T22:14:22Z START freshness alert: docker compose run -d --rm --name kloudkart_alert spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py
+2026-12-20T22:14:23Z START cart alert: docker compose run -d --rm --name kloudkart_cart_alert spark python3 /opt/kloudkart/jobs/tools/cart_alert.py
+2026-12-20T22:14:24Z cart alert log: status change None -> WARMING_UP
+2026-12-20T22:14:27Z START generator (docker inspect StartedAt 22:14:27.526Z): docker compose run -d --name kloudkart_gen spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 240 (normal rate)
+2026-12-20T22:14:38Z job log: first commit, batch 0 (2 files, 198 inserted, 3 quarantined)
+2026-12-20T22:15:01Z status.py: VERDICT HEALTHY, exit 0 (02_status_first_healthy.txt)
+2026-12-20T22:24:55Z status.py: VERDICT HEALTHY, exit 0 (03_status_10min.txt)
+2026-12-20T22:24:55Z reconcile.py: RESULT PASS SO FAR (2 files pending, oldest landed 5 s ago), exit 3 (04_reconcile_10min.txt)
+2026-12-20T22:24:56Z Mailpit: 6 messages, 0 not [TEST 1999 ...]: no freshness or cart alert email (05_mailpit_10min.json)
+2026-12-20T22:24:56Z cart_alert.py --once x3: WARMING_UP (B 18 min with data), exit 3; check took 0.163 / 0.160 / 0.197 s (06_cart_alert_once_10min.txt)
+2026-12-20T22:25:20Z per-minute scoreboard: 22:15-22:23 (9 complete minutes) ratio min 0.1785 / median 0.2536 / max 0.4305; revenue GHS 98,104.90 per minute = GHS 5,886,293.93 per hour (07_per_minute.txt)
+2026-12-20T22:25:54Z containers: kloudkart_gen, kloudkart_alert, kloudkart_cart_alert Up 11 min; job running (java 47885, driver 47937); 137 batches, no WARNING or ERROR in the job log (08_running.txt)
+2026-12-21T02:14:27Z (expected) generator ends: started 22:14:27Z + 240 min

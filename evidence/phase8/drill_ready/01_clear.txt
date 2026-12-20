@@ -1,0 +1,45 @@
+# Phase 8 Step 1: clear files and checkpoints (inside the spark container)
+
+## Before (counted 2026-12-20T22:03Z)
+landing/*.csv:         42072
+landing/.*.partial:    0
+landing/ready entries: 42072
+checkpoints/: alerts/ (freshness_state.json), logs/, raw_events_v1/ (offsets/587, commits/587)
+No raw_events_v2 and no *.retired-* folder.
+logs/: drill1.log drill2.log evidence_run.log freshness_alert.log phase4_run.log run.log stop_test.log stream_job.log (3,907,724 bytes)
+
+## Commands (2026-12-20T22:13:19Z to 22:13:25Z; done = "deleted")
+docker compose exec -T spark find /opt/kloudkart/landing -maxdepth 1 -type f -name "*.csv" -delete
+docker compose exec -T spark find /opt/kloudkart/landing -maxdepth 1 -type f -name ".*.partial" -delete
+docker compose exec -T spark find /opt/kloudkart/landing/ready -mindepth 1 -delete
+docker compose exec -T spark rm -rf /opt/kloudkart/checkpoints/raw_events_v1 /opt/kloudkart/checkpoints/alerts
+docker compose exec -T spark mv /opt/kloudkart/checkpoints/logs/stream_job.log /opt/kloudkart/checkpoints/logs/stream_job.log.before-phase8-20261220T221319Z
+docker compose exec -T spark mv /opt/kloudkart/checkpoints/logs/freshness_alert.log /opt/kloudkart/checkpoints/logs/freshness_alert.log.before-phase8-20261220T221319Z
+(No cart_alert.log existed: --once does not log to a file.)
+(The first two attempts at the deletion were refused by Claude Code's safety checks; the user then allowed it. Nothing was deleted before 22:13:19Z.)
+
+## After (counted 2026-12-20T22:13:44Z)
+landing/*.csv:         0
+landing/.*.partial:    0
+landing/ready entries: 0
+
+/opt/kloudkart/checkpoints:
+total 12
+drwxr-xr-x 3 spark spark 4096 Dec 20 22:13 .
+drwxr-xr-x 1 spark spark 4096 Dec 18 10:57 ..
+drwxr-xr-x 2 spark spark 4096 Dec 20 22:13 logs
+
+/opt/kloudkart/checkpoints/logs:
+total 4020
+drwxr-xr-x 2 spark spark    4096 Dec 20 22:13 .
+drwxr-xr-x 3 spark spark    4096 Dec 20 22:13 ..
+-rw-r--r-- 1 spark spark   58372 Dec 20 17:55 drill1.log
+-rw-r--r-- 1 spark spark   56260 Dec 20 18:52 drill2.log
+-rw-r--r-- 1 spark spark   16852 Dec 20 00:02 evidence_run.log
+-rw-r--r-- 1 spark spark    6721 Dec 20 21:40 freshness_alert.log.before-phase8-20261220T221319Z
+-rw-r--r-- 1 spark spark   19542 Dec 20 02:11 phase4_run.log
+-rw-r--r-- 1 spark spark     645 Dec 20 19:11 run.log
+-rw-r--r-- 1 spark spark     645 Dec 20 00:11 stop_test.log
+-rw-r--r-- 1 spark spark 3907724 Dec 20 21:38 stream_job.log.before-phase8-20261220T221319Z
+
+Result: landing 0, ready 0, checkpoints holds only logs/; old logs rotated, not deleted.

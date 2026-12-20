@@ -265,11 +265,17 @@ def state_from_json(text: str) -> State:
 def write_state(path: Path, s: State) -> None:
     """Atomically: a temporary file in the same folder, flushed and fsynced,
     then os.replace. A crash leaves the old file or the new one, never half."""
+    write_text_atomic(path, state_to_json(s))
+
+
+def write_text_atomic(path: Path, text: str) -> None:
+    """Write ASCII `text` to `path` atomically (see write_state). Also used by
+    cart_alert.py for its own state file."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="ascii", newline="\n") as f:
-            f.write(state_to_json(s))
+            f.write(text)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
@@ -479,7 +485,10 @@ def run_check(state: State, settings: Settings, now: float, observation: Observa
     return new
 
 
-def setup_logging(log_file: Path | None) -> None:
+def setup_logging(log_file: Path | None, logger: logging.Logger | None = None) -> None:
+    """UTC log lines to standard output (docker logs) and to log_file, for
+    this alert's logger (default) or another one (cart_alert.py)."""
+    target = log if logger is None else logger
     fmt = logging.Formatter("%(asctime)sZ %(levelname)s %(name)s: %(message)s",
                             datefmt="%Y-%m-%dT%H:%M:%S")
     fmt.converter = time.gmtime                # UTC
@@ -489,9 +498,9 @@ def setup_logging(log_file: Path | None) -> None:
         handlers.append(logging.FileHandler(log_file, encoding="ascii", errors="backslashreplace"))
     for h in handlers:
         h.setFormatter(fmt)
-        log.addHandler(h)
-    log.setLevel(logging.INFO)
-    log.propagate = False
+        target.addHandler(h)
+    target.setLevel(logging.INFO)
+    target.propagate = False
 
 
 def run_once(settings: Settings) -> int:

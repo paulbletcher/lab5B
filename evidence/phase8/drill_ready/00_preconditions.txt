@@ -1,0 +1,79 @@
+# Phase 8 Step 0: preconditions (read-only), taken 2026-12-20T22:02:48Z
+
+## docker compose ps -a
+NAME                  IMAGE                     COMMAND                  SERVICE   CREATED       STATUS                      PORTS
+kloudkart_analytics   postgres:16               "docker-entrypoint.s..."   db        2 days ago    Up 7 hours (healthy)        0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+lab5b-mailpit-1       axllent/mailpit:v1.31.3   "/mailpit"               mailpit   2 hours ago   Exited (0) 22 minutes ago   
+lab5b-spark-1         kloudkart-spark:4.1.3     "/opt/entrypoint.sh ..."   spark     2 days ago    Up 3 hours                  0.0.0.0:4040->4040/tcp, [::]:4040->4040/tcp
+
+## docker ps -a
+NAMES                 IMAGE                                         STATUS
+lab5b-mailpit-1       axllent/mailpit:v1.31.3                       Exited (0) 22 minutes ago
+lab5b-spark-1         kloudkart-spark:4.1.3                         Up 3 hours
+kloudkart_analytics   postgres:16                                   Up 7 hours (healthy)
+lab5a-spark-1         quay.io/jupyter/pyspark-notebook:2026-07-13   Exited (0) 2 days ago
+lab5a-iceberg-jar-1   quay.io/jupyter/pyspark-notebook:2026-07-13   Exited (0) 3 days ago
+spark-basics          spark-basics:4.1.3                            Exited (255) 5 days ago
+kloudkart             postgres:18                                   Exited (255) 3 weeks ago
+
+Lab 5B containers: kloudkart_analytics (db) Up, lab5b-spark-1 Up, lab5b-mailpit-1 Exited (0). No kloudkart_gen, kloudkart_alert or kloudkart_cart_alert container (running or stopped). The others (lab5a-*, spark-basics, kloudkart) are not Lab 5B and were left alone.
+
+## processes in the spark container matching stream_job / event_generator / alert
+(grep exit 1 : 1 = none)
+
+## status.py
+2026-12-20T22:02:50Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T22:02:51.088+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     no
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  last log line at (UTC):                 2026-12-20T21:38:35Z
+  last log line:                          2026-12-20T21:38:35Z INFO kloudkart.stream: stream raw_events_v1 stopped (exit code 0)
+  how the job last ended:                 stopped cleanly at 2026-12-20T21:38:35Z
+
+Current stream
+  current stream:                         none: no batch has been committed yet
+
+Last committed batch
+  last committed batch:                   none
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1: not current; offsets/587, commits/587
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           0
+  in ready/, not processed yet:           42072, oldest 7598 s
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        0
+
+VERDICT: STOPPED: no stream job process is running
+2026-12-20T22:02:51Z INFO finished in 0.5 s, exit code 1
+exit code: 1
+
+## row counts
+ raw_events | quarantine | scoreboard | pipeline_metrics | pipeline_file_metrics | categories | product_catalog 
+------------+------------+------------+------------------+-----------------------+------------+-----------------
+          0 |          0 |          0 |                0 |                     0 |          5 |              26
+(1 row)
+
+        category        |           added_at            
+------------------------+-------------------------------
+ Appliances             | 2026-12-20 21:56:38.738377+00
+ Fashion                | 2026-12-20 21:56:38.738377+00
+ Groceries              | 2026-12-20 21:56:38.738377+00
+ Phones and Accessories | 2026-12-20 21:56:38.738377+00
+ unknown                | 2026-12-20 21:56:38.738377+00
+(5 rows)
+
+
+Result: the five tables are 0. categories is 5 = the 4 real categories + 'unknown', as sql/005_categories.sql defines (the prompt expected 4); product_catalog 26. No job, generator or alert running. No STOP.

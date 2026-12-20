@@ -1,0 +1,21 @@
+ID:       7ZFRzJevA5Q2N5x0O9TfY7
+Date:     2026-12-20T22:08:28.343Z
+From:     pipeline-alerts@kloudkart.example
+To:       oncall-data@kloudkart.example
+Subject:  [TEST 1999 31cb8c8b] [RESOLVED] Kloud Kart: purchases back in line with carts
+
+Purchases are back in line with carts: ratio(W) has been at least 0.75 x ratio(B) for 2 checks in a row.
+
+Alert fired (UTC):  1999-01-01T13:09:30+00:00
+Resolved at (UTC):  1999-01-01T13:32:30+00:00
+Lasted:             1380 s (23.0 min)
+Window W (UTC):          1999-01-01T13:16Z to 1999-01-01T13:31Z (15 minute(s) with data)
+Cart value in W:         GHS 150,000.00 (60 add-to-cart events)
+Revenue in W:            GHS 33,000.00
+Revenue / cart value, W: 22.0 %
+Revenue / cart value, B: 23.7 % (baseline: 1999-01-01T00:00Z to 1999-01-01T13:16Z, 76 minute(s))
+B's average cart value per 15 min: GHS 150,000.00
+
+Who acts: the on-call data engineer, to close the incident with the
+checkout/payments owner: note when checkout broke and when it was fixed.
+

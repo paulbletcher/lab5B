@@ -1,0 +1,23 @@
+# test_writer_db.py -v, 2026-12-20T22:11:32Z
+test_category_decision (__main__.WriterDbTests) ... ok
+test_fake_in_a_later_file_of_the_same_batch_loses (__main__.WriterDbTests) ... ok
+test_late_event_stored_but_not_counted (__main__.WriterDbTests) ... ok
+test_metrics_rows (__main__.WriterDbTests) ... ok
+test_outage_does_not_make_events_late (__main__.WriterDbTests) ... ok
+test_quarantined_id_blocks_a_later_clean_row (__main__.WriterDbTests) ... ok
+test_recount_repairs_a_wrong_cell (__main__.WriterDbTests) ... ok
+test_rerun_changes_nothing (__main__.WriterDbTests) ... ok
+test_rerun_of_the_same_batch_adds_nothing (__main__.WriterDbTests) ... ok
+test_reupload_changes_nothing (__main__.WriterDbTests) ... ok
+test_scoreboard_counts_new_events (__main__.WriterDbTests) ... ok
+test_scoreboard_equals_recount (__main__.WriterDbTests) ... ok
+test_scoreboard_value_is_quantity_times_price (__main__.WriterDbTests) ... ok
+test_the_worked_example (__main__.WriterDbTests) ... ok
+test_too_late_event_adds_to_neither_count_nor_value (__main__.WriterDbTests) ... ok
+test_values_arrive_exactly (__main__.WriterDbTests) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.670s
+
+OK
+exit code: 0

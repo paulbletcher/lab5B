@@ -26,6 +26,9 @@ Run every command in Windows PowerShell from the repo root. Copy them as they ar
 | Containers | `docker compose ps` |
 | Freshness alert running? | `docker ps --filter name=kloudkart_alert` |
 | Freshness alert, one check by hand | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py --once` |
+| Cart alert running? | `docker ps --filter name=kloudkart_cart_alert` |
+| Cart alert, one check by hand | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/cart_alert.py --once` |
+| Generator (the feed) running? | `docker ps --filter name=kloudkart_gen` |
 
 ## The current stream
 
@@ -61,12 +64,18 @@ Always start the job with the name `status.py` prints under "start the job with"
    Then one `batch N: ...` line for each batch that has files. If the job ends instead, see "When something else goes wrong".
 5. Run status again. The verdict should be `HEALTHY` once the job has caught up, with or without files arriving. Right after a restart it can be `BEHIND` for a while (see "Check health"). Under "Job" you also see `its Java launcher (part of the job): pid <n>`: that is the Java process `spark-submit` starts for the job, not a second job. And `job processes: <n> (driver, launcher, ...)`: every process that belongs to the job, including the PySpark workers Spark starts once a batch runs (for example `5 (driver, launcher, 3 PySpark workers)`). They are the job, not leftovers; never kill them.
 6. Check that the freshness alert is running: `docker ps --filter name=kloudkart_alert` shows it `Up`. If not, start it (see "Freshness alert", "Start it, check it, stop it").
+7. Check that the cart alert is running: `docker ps --filter name=kloudkart_cart_alert` shows it `Up`. If not, start it (see "Cart alert", "Start it, check it, stop it").
 
-**The feed.** In this lab the generator stands in for the real feed. It runs inside the Spark container, so a stopped or restarted container stops it too. The person running the exercise starts it by hand, with the command from the README ("Run the pipeline", step 3), for example:
+**The feed.** In this lab the generator stands in for the real feed. The person running the exercise starts it by hand. Since Phase 8 it runs in a container of its own, `kloudkart_gen` (from the Spark image, so it writes into the same landing volume):
 
 ```powershell
-docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3
+docker compose run -d --name kloudkart_gen spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 240
 ```
+
+- **A kill or restart of the `spark` container does NOT stop the feed.** The generator keeps writing into `landing/`, and the files pile up there (status: "in landing/, not settled yet", getting older) until the job is back; the job's first batch after the restart then takes them all.
+- **Restarting the same cohort re-sends the same event IDs.** A second run of `--cohort cohort_1` repeats the first run's events, so its files come in as all duplicates (see "Batches of only duplicates"). That is safe, but it adds nothing new to the numbers.
+- Check it: `docker ps --filter name=kloudkart_gen` (`Up`) and `docker logs --tail 5 kloudkart_gen`. Stop it: `docker stop kloudkart_gen`, then `docker rm kloudkart_gen` (it was started without `--rm`, so its output stays readable after it ends).
+- Older runs (and the README's short examples) started it inside the Spark container with `docker compose exec spark python3 /opt/kloudkart/event_generator.py ...`; started that way, it does stop with the container.
 
 Don't add the generator's `--emit-truth` option.
 
@@ -116,6 +125,13 @@ A batch line like `batch 85: 2 file(s), 82 rows read = 0 inserted + 82 duplicate
 `reconcile.py` checks the feed files against the tables: nothing lost, nothing counted twice, nothing invented, every line read, and the scoreboard equal to a fresh recount. It is read-only, and safe for the data while the job and the generator run.
 
 **Memory, once the tables are big.** Reconcile loads the whole feed and the tables into memory, inside the same 4 GiB Spark container as the job. After the Phase 7 load test (42,072 files, 3.4 million rows), running it while the job ran pushed the container to its limit and the kernel killed reconcile (`Killed`, exit code 137). The job survived that time, but the kernel could have picked the job instead. With the job stopped, it passed at 4,095 MiB of 4,096 (`evidence/phase7/reconcile_memory.txt`). At that size, stop the job gracefully before running reconcile.
+
+**Known limit: how big a feed reconcile can check (an estimate from one run).**
+
+- *Measured.* Phase 7's reconcile over 3,416,596 data lines (42,072 files) passed with the job stopped, peaking at 4,095 of the container's 4,096 MiB (`evidence/phase7/reconcile_memory.txt`, `evidence/phase7/reconcile.txt`).
+- *The estimate.* 4,096 MiB / 3,416,596 lines = 0.0012 MiB, about 1.2 KiB per line. At today's normal rate (26.38 events per second, Phase 6, `latency_report.md`) a full day is 26.38 x 86,400 = 2,279,232 lines, about 2.28 million, x 1.2 KiB = about 2,730 MiB, about 2.7 GiB. With the job running (under 0.8 GiB: median 778 MiB in Phase 6), 4,096 - 778 = 3,318 MiB, about 3.2 GiB, is left. That holds 3,318 / 0.0012 = about 2.77 million lines, about 1.2 days of today's feed. So reconcile fits about one day of today's feed next to a running job; more than about 1.2 days of feed, or a flash-sale day (roughly double the traffic), will not fit.
+- *How sure.* This is an estimate from ONE run. That run peaked at the limit, so the real need could be higher than 1.2 KiB per line; `docker stats` memory can include some page cache, so it could also be lower. The feed since the last reset is what counts, not one calendar day: the tables and `landing/` keep growing until they are reset.
+- *What to do.* If the feed since the last reset is large (more than about a day of today's rate, or any flash sale), stop the job gracefully (see "Stop") before running reconcile, then start it again. If reconcile ends with `Killed` and exit code 137, that is this memory limit, not a data problem: nothing was checked, and nothing is wrong with the tables. Stop the job and run it again; if it is killed with the job stopped too, the feed is past what one 4 GiB container can reconcile; escalate.
 
 ```powershell
 docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
@@ -242,6 +258,76 @@ After a reset while it was firing, the next breached check sends a new FIRE, and
 
 Rehearsed in Phase 6 (`evidence/phase6/`, see `latency_report.md`). The job was stopped gracefully at 20:08:16Z while the generator kept running. The alert sent FIRE at 20:08:47Z, 31.6 s after the stop (oldest file waiting 33 s, 12 files waiting). The job was restarted at 20:09:58Z, and its first batch committed at 20:10:13Z. The alert sent RESOLVED at 20:10:32Z, 18.9 s after that first commit; the breach lasted 105 s. Exactly 2 emails were sent, and none in the 12 minutes of normal running before the stop. The most the delay can be is 30 s (threshold) + 15 s (check interval) = 45 s after the first file is left waiting.
 
+## Cart alert: carts filling, purchases not
+
+### What it watches, and why
+
+If checkout or payment breaks during a promotion, shoppers keep adding to carts but revenue stops. The freshness alert stays quiet (the pipeline is fine), and the scoreboard still looks busy. `jobs/tools/cart_alert.py` reads the scoreboard (`scoreboard_by_minute`: `revenue_ghs`, `cart_value_ghs`, `cart_adds`; minutes in UTC, on-time events only) every 60 s:
+
+- **Window W:** the 15 complete minutes that end 1 minute before the current minute (the skipped minute lets arrivals settle).
+- **Baseline B:** the same UTC day's minutes before W. Fewer than 30 minutes of B with data: `WARMING_UP`, no email.
+- **Value ratio** = revenue / cart value.
+- **FIRE** when all three hold: cart value in W at least 0.8 x B's average per 15 minutes (shoppers are still adding), ratio(W) under 0.5 x ratio(B), and at least 30 add-to-cart events in W.
+- **RESOLVED** after 2 checks in a row with ratio(W) at least 0.75 x ratio(B). Between 0.5 and 0.75 it stays as it is, so it does not flap.
+- **No scoreboard rows in W** (job down, feed stopped): `NO_DATA`, no email. That is the freshness alert's job.
+
+### When it emails
+
+Same addresses and inbox as the freshness alert (Mailpit, http://localhost:8025, in this lab).
+
+| Email | When |
+|---|---|
+| `[FIRING] Kloud Kart: carts filling, purchases not (revenue <x> % of cart value vs <y> % usual)` | The FIRE rule above holds. |
+| `[STILL FIRING] ...` | At most one reminder every 30 minutes while it lasts. |
+| `[RESOLVED] Kloud Kart: purchases back in line with carts` | After 2 recovered checks in a row. It says how long it lasted. |
+
+The FIRING email gives W's cart value, revenue and ratio against B's ratio, and the estimated revenue missing in W = ratio(B) x cart value(W) - revenue(W), in GHS.
+
+### Who acts, and the first step
+
+The on-call data engineer, who calls whoever runs checkout and payments. First step: confirm that checkout and payment work (a test order, or ask the checkout/payments owner). Then run status to rule out the pipeline:
+
+```powershell
+docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+```
+
+If status is not HEALTHY, follow "Drill 1" first; the cart alert's numbers are only as fresh as the scoreboard. If status is HEALTHY, the scoreboard is right and the problem is in the shop: the checkout/payments owner fixes it. Note in the incident record when it fired, when checkout was fixed and the missing-revenue estimate from the emails.
+
+### Start it, check it, stop it
+
+Start it with the freshness alert (Mailpit first):
+
+```powershell
+docker compose --profile alerts up -d mailpit
+docker compose run -d --rm --name kloudkart_cart_alert spark python3 /opt/kloudkart/jobs/tools/cart_alert.py
+```
+
+If Docker says the name `kloudkart_cart_alert` is already in use, one is already running: don't start a second.
+
+Check that it is running:
+
+1. `docker ps --filter name=kloudkart_cart_alert` shows one line, `Up ...`.
+2. Its log has a heartbeat line every 5 minutes (`alive, not firing, OK: W ...`):
+   ```powershell
+   docker compose exec spark tail -n 5 /opt/kloudkart/checkpoints/logs/cart_alert.log
+   ```
+3. One check by hand (sends nothing, doesn't touch the state). Exit code 0 OK, 1 the FIRE rule holds, 2 could not check, 3 not judged (`WARMING_UP`, `NO_DATA` or `NO_BASELINE`):
+   ```powershell
+   docker compose exec spark python3 /opt/kloudkart/jobs/tools/cart_alert.py --once
+   ```
+
+Its log, `/opt/kloudkart/checkpoints/logs/cart_alert.log` (also `docker logs kloudkart_cart_alert`), in UTC, has one start line with every setting, `state loaded`, a line for every status change (`status change: OK -> BREACH`, and so on), `email FIRE sent`, `email RESOLVED sent`, `email ... NOT sent` (an ERROR) and `stopped (exit code 0)`.
+
+Stop it: `docker stop kloudkart_cart_alert`. Its state, `/opt/kloudkart/checkpoints/alerts/cart_alert_state.json`, is replaced whole on every check and survives a restart: a restart while firing does not send a second FIRE. Reset it only with the alert stopped: `docker compose exec spark rm -f /opt/kloudkart/checkpoints/alerts/cart_alert_state.json`.
+
+### Its limits
+
+- The thresholds were chosen, not tuned on a real broken checkout. It has not yet run through a full normal day, so its false-alarm rate is not known.
+- Purchases that arrive after the window was read lower ratio(W) a little; the skipped minute only reduces that.
+- After a long partial breakage (revenue down but not to 0), the broken minutes become part of the baseline and lower ratio(B), so it can resolve while revenue is still below normal. A full stop (revenue 0) can't resolve that way.
+- In the first 30 minutes of each UTC day (and of the scoreboard after a reset) it says `WARMING_UP` and can't fire. It counts minutes that have any data: after a fresh start, the minutes before the feed began get a few back-dated events, so it can leave `WARMING_UP` after about 22 minutes of real feed (seen in Phase 8) rather than 30.
+- Tested by unit tests (`jobs/tests/test_cart_alert.py`) and against the real database and Mailpit on rolled-back 1999 data (`jobs/tests/test_cart_alert_db.py`: one FIRE, one RESOLVED; `evidence/phase8/improvement/`). Not rehearsed on the live feed.
+
 ## Drill 1: the job died
 
 Use this when the job stopped without a graceful stop: killed, crashed, or its container restarted.
@@ -255,7 +341,7 @@ Use this when the job stopped without a graceful stop: killed, crashed, or its c
    docker compose up -d
    docker compose ps
    ```
-   Until then, status can't run: Docker says `service "spark" is not running`, and a saved copy of status (see "Keeping a copy of the output") is empty, because that message goes to the terminal, not into the file. If the whole Spark container was down, the generator that runs inside it died too (see step 6).
+   Until then, status can't run: Docker says `service "spark" is not running`, and a saved copy of status (see "Keeping a copy of the output") is empty, because that message goes to the terminal, not into the file. A generator started in its own container (`kloudkart_gen`) keeps running while the Spark container is down; one started inside the Spark container died with it (see step 6).
    Then run status:
    ```powershell
    docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
@@ -274,7 +360,8 @@ Use this when the job stopped without a graceful stop: killed, crashed, or its c
 5. Start the job with the stream name status prints (see "Start", step 3).
 6. Wait for the first `batch N` line in the log. If a batch was in flight, the first batch is that batch, redone. In the rehearsal, a batch killed before the COMMIT was redone once (55 rows inserted). A batch that failed after the COMMIT was redone with 0 inserted and 50 duplicates.
    - **No feed running.** If status shows no waiting files and none arrive, there is no new batch to wait for: the job has nothing to do, and that is fine. The proof is then reconcile with exit 0 and `pending 0` (step 7). Starting the feed is not on-call's job: in production the feed comes from the shop. In this lab, the person running the exercise starts the generator.
-   - **The feed died too.** If the whole Spark container was down, the generator running inside it died with it. Tell whoever runs the feed (in this lab, the person running the exercise) that it was cut off; don't restart it yourself. Reconcile's final proof (step 7) is then taken once nothing is pending, on the files that did arrive.
+   - **The feed kept running.** With the generator in its own container (`docker ps --filter name=kloudkart_gen` shows it `Up`), files kept landing during the outage and wait in `landing/`. The first batch after the restart takes them all; it can be large and log an "over the 30s bar" WARNING. Don't stop or restart the generator.
+   - **The feed died too.** Only if the generator ran inside the Spark container (the older way) and the whole container was down. Tell whoever runs the feed (in this lab, the person running the exercise) that it was cut off; don't restart it yourself. Reconcile's final proof (step 7) is then taken once nothing is pending, on the files that did arrive.
 7. Run reconcile until it gives exit 3 or 0 while the feed runs. Once the feed has finished and the job has caught up, it must give exit 0, with `pending 0` in the summary.
    - "Files read by more than one committed attempt" lists the files read twice. A file read twice by the SAME stream is a batch redone after a failure after the COMMIT, which is expected after that failure. The second attempt found only duplicates, and the per-file counts still match the tables. Files re-read by a newer stream after a switch-over are listed too; they are not part of this incident (see "reconcile.py").
 8. If reconcile gives exit 1, stop and escalate. Don't delete the checkpoint, and don't reset anything.
@@ -365,7 +452,37 @@ What to expect:
   docker compose exec spark rm -rf /opt/kloudkart/checkpoints/<every stream folder status lists>
   powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset
   ```
-  The table reset asks you to type `RESET`. A person runs it, at the prompt; it can't be piped in. Leave `logs/` alone. Also reset the freshness alert's state, with the alert stopped (see "Freshness alert", "Its state"); then start it again.
+  The table reset asks you to type `RESET`. A person runs it, at the prompt; it can't be piped in. Leave `logs/` alone. Also reset the freshness alert's state, with the alert stopped (see "Freshness alert", "Its state"); then start it again. Once `landing/` holds tens of thousands of files, the `rm` with `*` above fails ("Argument list too long"): use `find ... -delete` as in "Making the system drill-ready".
+
+## Making the system drill-ready
+
+How Phase 8 left the system for the instructor's drills: everything empty, then started on a live feed, in this order (`evidence/phase8/drill_ready/`).
+
+1. **Stop everything first:** the job (see "Stop"), `docker stop kloudkart_alert kloudkart_cart_alert`, and the generator (`docker stop kloudkart_gen`, then `docker rm kloudkart_gen`).
+2. **Reset the tables (a person does this).** `powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset`, typing `RESET` at the prompt. Afterwards `raw_events`, `quarantine`, `scoreboard`, `pipeline_metrics` and `pipeline_file_metrics` hold 0 rows; `categories` holds 5 (4 categories and `unknown`) and `product_catalog` 26.
+3. **Clear the feed files and the checkpoints**, inside the Spark container (the volumes are not visible from Windows). Count first; with tens of thousands of files use `find -delete`, not `rm *`:
+   ```powershell
+   docker compose exec spark find /opt/kloudkart/landing -maxdepth 1 -type f -name "*.csv" -delete
+   docker compose exec spark find /opt/kloudkart/landing -maxdepth 1 -type f -name ".*.partial" -delete
+   docker compose exec spark find /opt/kloudkart/landing/ready -mindepth 1 -delete
+   docker compose exec spark rm -rf /opt/kloudkart/checkpoints/<every stream folder status lists, retired ones too> /opt/kloudkart/checkpoints/alerts
+   ```
+   Keep `logs/`, but rotate the old logs so the drill gets a clean one (rename, never delete):
+   ```powershell
+   docker compose exec spark mv /opt/kloudkart/checkpoints/logs/stream_job.log /opt/kloudkart/checkpoints/logs/stream_job.log.before-phase8-<YYYYMMDDTHHMMSSZ>
+   ```
+   and the same for `freshness_alert.log` and `cart_alert.log` if they are there. Count again: `landing/` 0 files, `ready/` 0, the checkpoint folder holds only `logs/`.
+4. **Tests** may run now (no job is running): see "Rules that keep the numbers right". Afterwards the five tables must still be 0.
+5. **Start, in this order:**
+   1. Mailpit: `docker compose --profile alerts up -d mailpit`.
+   2. The job, default stream `raw_events_v1` (a fresh checkpoint), default log, in the background: the "Start" command with `-d` after `exec`:
+      ```powershell
+      docker compose exec -d spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v1
+      ```
+      With `-d` there is no job terminal; everything goes to the fixed log, `/opt/kloudkart/checkpoints/logs/stream_job.log`. Stop it as usual (see "Stop").
+   3. The freshness alert (`kloudkart_alert`) and the cart alert (`kloudkart_cart_alert`), with their start commands.
+   4. The generator in its own container, `kloudkart_gen`, at the normal rate for 240 minutes (see "The feed" under "Start").
+   5. Within 2 minutes, status says `HEALTHY`. After about 10 minutes: status `HEALTHY`, reconcile exit 3 or 0, no email in Mailpit, cart alert `--once` says `WARMING_UP` (less than 30 minutes of baseline).
 
 ## Rules that keep the numbers right
 
@@ -421,3 +538,4 @@ Deploy it with the light path (see "Drill 2"). Run the database tests before dep
 - `evidence/phase5/runbook_cold_test/attempt_2/`: cold test of this runbook: a whole-container kill, recovered by a session that read only the runbook; final reconcile PASS.
 - `evidence/phase6/`: the 20-minute latency run and the freshness alert rehearsal: a forced graceful stop with the feed running fired the alert, the restart resolved it; final reconcile PASS. See `evidence/phase6/README.md` and `latency_report.md`.
 - `evidence/phase5/spark_processes_while_running.txt`: the job's processes while it ran a batch: Java launcher, Python driver, PySpark daemon and workers.
+- `evidence/phase8/drill_ready/`: the system made drill-ready (cleared, started on a live feed) and its first minutes; `evidence/phase8/improvement/`: the cart alert's database test and its two emails; `evidence/phase8/tests/`: every test suite before the start.

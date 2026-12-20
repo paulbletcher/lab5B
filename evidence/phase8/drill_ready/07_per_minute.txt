@@ -1,0 +1,80 @@
+# 07_per_minute.sql, 2026-12-20T22:25:20Z
+-- Phase 8 Step 8: per-minute scoreboard (all categories), read-only.
+-- Complete minutes of the live feed: from 22:15 (the first whole minute after
+-- the generator started at 22:14:27Z) to 22:23 (the last minute ending more
+-- than 1 minute before the query, as the cart alert's settle rule).
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+BEGIN
+SET TIME ZONE 'UTC';
+SET
+-- Q1. Every scoreboard minute so far, including the sparse minutes before
+-- the feed started (filled only by events the generator back-dated).
+SELECT window_start, sum(views) AS views, sum(cart_adds) AS cart_adds, sum(purchases) AS purchases,
+       round(sum(cart_value_ghs), 2) AS cart_value_ghs, round(sum(revenue_ghs), 2) AS revenue_ghs,
+       round(sum(revenue_ghs) / NULLIF(sum(cart_value_ghs), 0), 4) AS ratio
+FROM scoreboard_by_minute GROUP BY window_start ORDER BY window_start;
+      window_start      | views | cart_adds | purchases | cart_value_ghs | revenue_ghs | ratio  
+------------------------+-------+-----------+-----------+----------------+-------------+--------
+ 2026-12-20 21:50:00+00 |     1 |         1 |         0 |         332.13 |        0.00 | 0.0000
+ 2026-12-20 21:51:00+00 |     3 |         1 |         0 |         332.13 |        0.00 | 0.0000
+ 2026-12-20 21:52:00+00 |     6 |         0 |         0 |           0.00 |        0.00 |       
+ 2026-12-20 21:53:00+00 |     5 |         1 |         0 |         126.27 |        0.00 | 0.0000
+ 2026-12-20 21:54:00+00 |     8 |         3 |         0 |        4258.81 |        0.00 | 0.0000
+ 2026-12-20 21:55:00+00 |     9 |         2 |         0 |        7374.44 |        0.00 | 0.0000
+ 2026-12-20 21:56:00+00 |    12 |         1 |         0 |       10773.62 |        0.00 | 0.0000
+ 2026-12-20 21:57:00+00 |    10 |         1 |         0 |        2245.47 |        0.00 | 0.0000
+ 2026-12-20 21:58:00+00 |    13 |         2 |         2 |        2754.17 |    11033.92 | 4.0063
+ 2026-12-20 21:59:00+00 |    16 |         0 |         0 |           0.00 |        0.00 |       
+ 2026-12-20 22:00:00+00 |    22 |         4 |         0 |        7390.14 |        0.00 | 0.0000
+ 2026-12-20 22:01:00+00 |    19 |         2 |         0 |        2593.26 |        0.00 | 0.0000
+ 2026-12-20 22:02:00+00 |    16 |         5 |         0 |       11233.26 |        0.00 | 0.0000
+ 2026-12-20 22:03:00+00 |    19 |         2 |         1 |        1996.76 |      193.45 | 0.0969
+ 2026-12-20 22:04:00+00 |    22 |         1 |         0 |        1756.71 |        0.00 | 0.0000
+ 2026-12-20 22:05:00+00 |    18 |         3 |         1 |        2890.20 |      115.93 | 0.0401
+ 2026-12-20 22:06:00+00 |    21 |         6 |         1 |        6252.06 |     1756.71 | 0.2810
+ 2026-12-20 22:07:00+00 |    14 |         5 |         0 |        8851.06 |        0.00 | 0.0000
+ 2026-12-20 22:08:00+00 |    24 |         4 |         1 |        8839.22 |      171.18 | 0.0194
+ 2026-12-20 22:09:00+00 |    15 |         5 |         1 |        6335.24 |     2442.50 | 0.3855
+ 2026-12-20 22:10:00+00 |    21 |         3 |         0 |        4673.65 |        0.00 | 0.0000
+ 2026-12-20 22:11:00+00 |    21 |         3 |         0 |       15912.44 |        0.00 | 0.0000
+ 2026-12-20 22:12:00+00 |    14 |         6 |         3 |       27102.35 |     5890.12 | 0.2173
+ 2026-12-20 22:13:00+00 |    16 |         0 |         0 |           0.00 |        0.00 |       
+ 2026-12-20 22:14:00+00 |  1011 |       136 |        31 |      299064.97 |    63642.77 | 0.2128
+ 2026-12-20 22:15:00+00 |  1332 |       201 |        45 |      426186.45 |   108101.47 | 0.2536
+ 2026-12-20 22:16:00+00 |  1190 |       173 |        39 |      412322.72 |    93554.05 | 0.2269
+ 2026-12-20 22:17:00+00 |  1247 |       202 |        39 |      421087.23 |   121147.45 | 0.2877
+ 2026-12-20 22:18:00+00 |  1184 |       186 |        52 |      305789.87 |   131644.28 | 0.4305
+ 2026-12-20 22:19:00+00 |  1303 |       205 |        51 |      425854.86 |   110686.83 | 0.2599
+ 2026-12-20 22:20:00+00 |  1261 |       195 |        38 |      336746.44 |    67158.19 | 0.1994
+ 2026-12-20 22:21:00+00 |  1214 |       192 |        40 |      439991.34 |    78521.67 | 0.1785
+ 2026-12-20 22:22:00+00 |  1060 |       171 |        46 |      364702.09 |    98327.35 | 0.2696
+ 2026-12-20 22:23:00+00 |  1270 |       190 |        38 |      359820.39 |    73802.80 | 0.2051
+ 2026-12-20 22:24:00+00 |  1353 |       202 |        27 |      398750.41 |    58924.74 | 0.1478
+ 2026-12-20 22:25:00+00 |   115 |        16 |         5 |       36328.26 |     7714.39 | 0.2124
+(36 rows)
+
+-- Q2. The complete live minutes 22:15-22:23: ratio min / median / max, and
+-- revenue per minute and per hour.
+WITH m AS (
+  SELECT window_start, sum(revenue_ghs) AS rev, sum(cart_value_ghs) AS cart
+  FROM scoreboard_by_minute
+  WHERE window_start >= '2026-12-20 22:15+00' AND window_start < '2026-12-20 22:24+00'
+  GROUP BY window_start)
+SELECT count(*) AS minutes,
+       round(min(rev / NULLIF(cart, 0)), 4) AS ratio_min,
+       round((percentile_cont(0.5) WITHIN GROUP (ORDER BY rev / NULLIF(cart, 0)))::numeric, 4) AS ratio_median,
+       round(max(rev / NULLIF(cart, 0)), 4) AS ratio_max,
+       round(sum(rev) / NULLIF(sum(cart), 0), 4) AS ratio_pooled,
+       round(sum(rev), 2) AS revenue_total_ghs,
+       round(sum(rev) / count(*), 2) AS revenue_per_minute_ghs,
+       round(sum(rev) / count(*) * 60, 2) AS revenue_per_hour_ghs,
+       round(min(rev), 2) AS revenue_min_minute, round(max(rev), 2) AS revenue_max_minute
+FROM m;
+ minutes | ratio_min | ratio_median | ratio_max | ratio_pooled | revenue_total_ghs | revenue_per_minute_ghs | revenue_per_hour_ghs | revenue_min_minute | revenue_max_minute 
+---------+-----------+--------------+-----------+--------------+-------------------+------------------------+----------------------+--------------------+--------------------
+       9 |    0.1785 |       0.2536 |    0.4305 |       0.2528 |         882944.09 |               98104.90 |           5886293.93 |           67158.19 |          131644.28
+(1 row)
+
+ROLLBACK;
+ROLLBACK
+exit code: 0

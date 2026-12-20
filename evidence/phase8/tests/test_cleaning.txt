@@ -1,0 +1,55 @@
+# test_cleaning.py -v, 2026-12-20T22:11:22Z
+test_every_kind_of_result_has_the_same_keys (__main__.CleanResultTests) ... ok
+test_header_and_quarantine_results_carry_no_cleaned_values (__main__.CleanResultTests) ... ok
+test_messy_but_valid_row_is_fully_cleaned (__main__.CleanResultTests) ... ok
+test_blank_and_malformed_ids_are_missing_event_id (__main__.EventIdTests) ... ok
+test_spaces_around_id_are_ignored (__main__.EventIdTests) ... ok
+test_valid_id (__main__.EventIdTests) ... ok
+test_dd_mm_format_has_no_seconds (__main__.EventTimeTests) ... ok
+test_dd_mm_format_is_always_day_first (__main__.EventTimeTests) ... ok
+test_four_formats_give_the_same_utc_moment (__main__.EventTimeTests) ... ok
+test_invalid_times_are_quarantined_with_their_id (__main__.EventTimeTests) ... ok
+test_result_is_timezone_aware_utc (__main__.EventTimeTests) ... ok
+test_spaces_around_time_are_ignored (__main__.EventTimeTests) ... ok
+test_bad_time_is_reported_before_bad_type (__main__.EventTypeTests) ... ok
+test_every_spelling_in_the_feed_is_mapped (__main__.EventTypeTests) ... ok
+test_unknown_type_is_quarantined_with_its_id (__main__.EventTypeTests) ... ok
+test_data_line_is_not_a_header (__main__.HeaderTests) ... ok
+test_header_is_recognised (__main__.HeaderTests) ... ok
+test_header_with_ab_variant_is_recognised (__main__.HeaderTests) ... ok
+test_ab_variant (__main__.KeptFieldTests) ... ok
+test_blank_session_customer_device_city_become_none (__main__.KeptFieldTests) ... ok
+test_category_text_is_kept_exactly (__main__.KeptFieldTests) ... ok
+test_city_suffix_is_removed_and_nothing_else (__main__.KeptFieldTests) ... ok
+test_product_ids (__main__.KeptFieldTests) ... ok
+test_unusable_product_id_keeps_the_event (__main__.KeptFieldTests) ... ok
+test_amount_must_be_exact_to_the_pesewa (__main__.PriceTests) ... ok
+test_amount_must_fit_numeric_12_2 (__main__.PriceTests) ... ok
+test_bad_price_is_reported_before_unknown_currency (__main__.PriceTests) ... ok
+test_free_item_is_allowed (__main__.PriceTests) ... ok
+test_junk_missing_and_negative_prices_are_invalid (__main__.PriceTests) ... ok
+test_pesewas_are_divided_by_100 (__main__.PriceTests) ... ok
+test_plain_ghs_prices (__main__.PriceTests) ... ok
+test_result_is_decimal_not_float (__main__.PriceTests) ... ok
+test_unknown_currency (__main__.PriceTests) ... ok
+test_bad_quantity_is_reported_before_bad_price (__main__.QuantityTests) ... ok
+test_not_a_whole_number_is_invalid (__main__.QuantityTests) ... ok
+test_too_large_for_the_integer_column_is_invalid (__main__.QuantityTests) ... ok
+test_valid_quantities (__main__.QuantityTests) ... ok
+test_zero_and_negative_are_non_positive (__main__.QuantityTests) ... ok
+test_12_and_13_fields_are_fine (__main__.ShapeTests) ... ok
+test_14_fields_is_too_many (__main__.ShapeTests) ... ok
+test_empty_line_is_short_row (__main__.ShapeTests) ... ok
+test_every_short_length_is_short_row (__main__.ShapeTests) ... ok
+test_short_row_is_quarantined_and_keeps_its_id (__main__.ShapeTests) ... ok
+test_short_row_with_bad_id_has_no_id (__main__.ShapeTests) ... ok
+test_empty_line_has_no_fields (__main__.SplitTests) ... ok
+test_quoted_city_stays_one_field (__main__.SplitTests) ... ok
+test_trailing_blank_ab_variant_is_a_13th_field (__main__.SplitTests) ... ok
+test_windows_line_ending_is_ignored (__main__.SplitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 0.017s
+
+OK
+exit code: 0

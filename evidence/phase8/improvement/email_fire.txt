@@ -1,0 +1,33 @@
+ID:       5iOhYYEIr4xePm3MgiyZyg
+Date:     2026-12-20T22:08:26.479Z
+From:     pipeline-alerts@kloudkart.example
+To:       oncall-data@kloudkart.example
+Subject:  [TEST 1999 31cb8c8b] [FIRING] Kloud Kart: carts filling, purchases not (revenue 14.0 % of cart value vs 30.0 % usual)
+
+Carts are filling but purchases are not: shoppers keep adding to carts, and the
+money coming in from purchases has fallen well below its usual share of the
+cart value. A broken checkout or payment page looks like this. The pipeline may
+be fine: this alert reads the scoreboard, which is being updated.
+
+Since (UTC):             1999-01-01T13:09:30+00:00 (the check that fired)
+Checked at (UTC):        1999-01-01T13:09:30+00:00
+Window W (UTC):          1999-01-01T12:53Z to 1999-01-01T13:08Z (15 minute(s) with data)
+Cart value in W:         GHS 150,000.00 (60 add-to-cart events)
+Revenue in W:            GHS 21,000.00
+Revenue / cart value, W: 14.0 %
+Revenue / cart value, B: 30.0 % (baseline: 1999-01-01T00:00Z to 1999-01-01T12:53Z, 53 minute(s))
+B's average cart value per 15 min: GHS 150,000.00
+
+Estimated revenue missing in W: GHS 24,000.00
+    = ratio(B) x cart value(W) - revenue(W) = 30.0 % x GHS 150,000.00 - GHS 21,000.00
+
+Who acts: the on-call data engineer, who calls whoever runs checkout and
+payments.
+First step: confirm that checkout and payment work (place a test order, or ask
+the checkout/payments owner). Then run
+    docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+to rule out the pipeline, and follow runbook.md, "Cart alert".
+
+Rule: cart value in W at least 0.8 x B's average, ratio(W) under 0.5 x ratio(B), at least 30 add-to-cart events in W.
+While this lasts you get a reminder at most every 30 minutes, and a RESOLVED email after 2 checks in a row with ratio(W) at least 0.75 x ratio(B).
+

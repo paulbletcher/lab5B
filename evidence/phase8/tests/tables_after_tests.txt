@@ -1,0 +1,6 @@
+# Row counts after every test suite, 2026-12-20T22:11:53Z
+ raw_events | quarantine | scoreboard | pipeline_metrics | pipeline_file_metrics | categories | product_catalog 
+------------+------------+------------+------------------+-----------------------+------------+-----------------
+          0 |          0 |          0 |                0 |                     0 |          5 |              26
+(1 row)
+

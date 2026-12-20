@@ -1,0 +1,59 @@
+# test_cart_alert.py -v, 2026-12-20T22:11:31Z
+test_broken_fires_once (__main__.DecideTest) ... ok
+test_failed_check_sends_nothing (__main__.DecideTest) ... ok
+test_flapping_around_0_6_no_second_fire (__main__.DecideTest) ... ok
+test_flash_sale_sends_nothing (__main__.DecideTest) ... ok
+test_new_episode_after_resolve_fires_again (__main__.DecideTest) ... ok
+test_no_data_sends_nothing_and_keeps_state (__main__.DecideTest) ... ok
+test_no_reminder_on_a_recovered_check (__main__.DecideTest) ... ok
+test_normal_sends_nothing (__main__.DecideTest) ... ok
+test_one_recovered_check_then_broken_again_resets (__main__.DecideTest) ... ok
+test_ratio_at_0_6_from_quiet_never_fires (__main__.DecideTest) ... ok
+test_refused_fire_is_retried_and_resolved_only_if_sent (__main__.DecideTest) ... ok
+test_reminder_after_30_minutes_not_before (__main__.DecideTest) ... ok
+test_resolve_only_after_two_recovered_checks (__main__.DecideTest) ... ok
+test_restart_does_not_refire (__main__.DecideTest) ... ok
+test_warming_up_sends_nothing_even_if_broken (__main__.DecideTest) ... ok
+test_window_cart_zero_while_firing_does_not_resolve (__main__.DecideTest) ... ok
+test_fire_email_content (__main__.EmailTest) ... ok
+test_state_json_round_trip (__main__.EmailTest) ... ok
+test_subject_tag_and_resolved (__main__.EmailTest) ... ok
+test_baseline_cart_value_zero_is_no_baseline (__main__.EvaluateTest) ... ok
+test_baseline_without_purchases_never_fires (__main__.EvaluateTest) ... ok
+test_carts_must_still_be_filling (__main__.EvaluateTest) ... ok
+test_checkout_broken_breaches (__main__.EvaluateTest) ... ok
+test_flash_sale_both_doubled_is_ok (__main__.EvaluateTest) ... ok
+test_no_data_in_window (__main__.EvaluateTest) ... ok
+test_noise_floor_on_cart_adds (__main__.EvaluateTest) ... ok
+test_normal_minutes_are_ok (__main__.EvaluateTest) ... ok
+test_ratio_just_under_and_at_half (__main__.EvaluateTest) ... ok
+test_warming_up_under_30_baseline_minutes (__main__.EvaluateTest) ... ok
+test_window_cart_value_zero_no_division_error (__main__.EvaluateTest) ... ok
+test_accepted_email_is_marked_sent (__main__.RunCheckTest) ... ok
+test_send_failure_is_not_marked_sent (__main__.RunCheckTest) ... ok
+test_bad_ratios_rejected (__main__.WindowsAndSettingsTest) ... usage: test_cart_alert.py [-h] [--interval INTERVAL]
+                          [--window-minutes WINDOW_MINUTES]
+                          [--settle-minutes SETTLE_MINUTES]
+                          [--min-baseline-minutes MIN_BASELINE_MINUTES]
+                          [--cart-floor CART_FLOOR] [--fire-ratio FIRE_RATIO]
+                          [--resolve-ratio RESOLVE_RATIO]
+                          [--min-cart-adds MIN_CART_ADDS]
+                          [--resolve-checks RESOLVE_CHECKS]
+                          [--reminder-minutes REMINDER_MINUTES]
+                          [--smtp-host SMTP_HOST] [--smtp-port SMTP_PORT]
+                          [--to TO] [--from FROM_ADDR]
+                          [--subject-tag SUBJECT_TAG]
+                          [--state-file STATE_FILE] [--log-file LOG_FILE]
+                          [--once] [--now NOW]
+test_cart_alert.py: error: need 0 < --fire-ratio < --resolve-ratio
+ok
+test_defaults (__main__.WindowsAndSettingsTest) ... ok
+test_now_option (__main__.WindowsAndSettingsTest) ... ok
+test_windows (__main__.WindowsAndSettingsTest) ... ok
+test_windows_just_after_midnight_baseline_is_previous_day_start (__main__.WindowsAndSettingsTest) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.035s
+
+OK
+exit code: 0

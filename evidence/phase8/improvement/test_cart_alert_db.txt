@@ -1,0 +1,24 @@
+# test_cart_alert_db.py -v, run 2026-12-20T22:08:25Z
+test_broken_checkout_fires_once_and_resolves_once (__main__.CartAlertDbTest) ... ok
+test_tables_unchanged_afterwards (__main__.CartAlertDbTest)
+Runs after the scenario test (alphabetical order): the rolled-back ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 3.781s
+
+OK
+
+run id 31cb8c8b; status changes (check time UTC, status, ratio W, ratio B):
+  1999-01-01T12:40:30+00:00  WARMING_UP  None  None
+  1999-01-01T12:46:30+00:00  OK          0.3  0.3
+  1999-01-01T13:05:30+00:00  RECOVERING  0.22  0.3
+  1999-01-01T13:09:30+00:00  BREACH      0.14  0.3
+  1999-01-01T13:28:30+00:00  RECOVERING  0.14  0.25
+  1999-01-01T13:31:30+00:00  OK          0.2  0.24
+emails sent (check time UTC, kind, subject):
+  1999-01-01T13:09:30+00:00  FIRE     [TEST 1999 31cb8c8b] [FIRING] Kloud Kart: carts filling, purchases not (revenue 14.0 % of cart value vs 30.0 % usual)
+  1999-01-01T13:32:30+00:00  RESOLVED [TEST 1999 31cb8c8b] [RESOLVED] Kloud Kart: purchases back in line with carts
+Mailpit search for 'TEST 1999 31cb8c8b': 2 message(s); IDs ['7ZFRzJevA5Q2N5x0O9TfY7', '5iOhYYEIr4xePm3MgiyZyg']
+
+counts (scoreboard, raw_events, pipeline_metrics, quarantine, pipeline_file_metrics): before (0, 0, 0, 0, 0), after (0, 0, 0, 0, 0); scoreboard rows in 1999: 0
+exit code: 0

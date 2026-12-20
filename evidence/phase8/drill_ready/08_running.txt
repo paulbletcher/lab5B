@@ -1,0 +1,20 @@
+# 2026-12-20T22:25:54Z
+## docker compose ps
+NAME                  IMAGE                     COMMAND                  SERVICE   CREATED       STATUS                    PORTS
+kloudkart_analytics   postgres:16               "docker-entrypoint.s..."   db        2 days ago    Up 8 hours (healthy)      0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+lab5b-mailpit-1       axllent/mailpit:v1.31.3   "/mailpit"               mailpit   3 hours ago   Up 17 minutes (healthy)   0.0.0.0:1025->1025/tcp, [::]:1025->1025/tcp, 0.0.0.0:8025->8025/tcp, [::]:8025->8025/tcp
+lab5b-spark-1         kloudkart-spark:4.1.3     "/opt/entrypoint.sh ..."   spark     2 days ago    Up 3 hours                0.0.0.0:4040->4040/tcp, [::]:4040->4040/tcp
+
+## docker ps --filter name=kloudkart_
+NAMES                  STATUS                 COMMAND
+kloudkart_gen          Up 11 minutes          "/opt/entrypoint.sh ..."
+kloudkart_cart_alert   Up 11 minutes          "/opt/entrypoint.sh ..."
+kloudkart_alert        Up 11 minutes          "/opt/entrypoint.sh ..."
+kloudkart_analytics    Up 8 hours (healthy)   "docker-entrypoint.s..."
+
+## generator container started at (docker inspect)
+2026-12-20T22:14:27.526354027Z [python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 240]
+
+## processes in the spark container (job)
+  47885       11:58 /opt/java/openjdk/bin/java -cp /opt/spark/conf:/opt/spark/jars/slf4j-api-2.0.17.jar:/opt/spark/jars/* -Xmx2g -XX:+IgnoreUnrecognizedVMOption
+  47937       11:56 python3 /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v1

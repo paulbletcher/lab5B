@@ -1,0 +1,10 @@
+# cart_alert.py --once after ~10 min, 2026-12-20T22:24:56Z
+WARMING_UP: W 2026-12-20T22:08Z to 2026-12-20T22:23Z: 15 min, cart GHS 3,489,991.86 (1679 adds), revenue GHS 878,845.36; B 18 min (fewer than 30 baseline minutes with data)
+check took 0.163 s (connect + query)
+exit code: 3
+WARMING_UP: W 2026-12-20T22:08Z to 2026-12-20T22:23Z: 15 min, cart GHS 3,489,991.86 (1679 adds), revenue GHS 878,845.36; B 18 min (fewer than 30 baseline minutes with data)
+check took 0.160 s (connect + query)
+exit code: 3
+WARMING_UP: W 2026-12-20T22:08Z to 2026-12-20T22:23Z: 15 min, cart GHS 3,489,991.86 (1679 adds), revenue GHS 878,845.36; B 18 min (fewer than 30 baseline minutes with data)
+check took 0.197 s (connect + query)
+exit code: 3

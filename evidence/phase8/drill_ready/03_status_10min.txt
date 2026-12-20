@@ -1,0 +1,47 @@
+# status.py after ~10 min, 2026-12-20T22:24:53Z
+2026-12-20T22:24:54Z INFO status started; landing /opt/kloudkart/landing, checkpoints /opt/kloudkart/checkpoints
+Pipeline status
+
+  checked at (UTC):                       2026-12-20T22:24:54.266+00:00
+  landing folder:                         /opt/kloudkart/landing
+  checkpoint folder:                      /opt/kloudkart/checkpoints
+
+Job
+  stream job running:                     pid 47937, --stream-name raw_events_v1
+  its Java launcher (part of the job):    pid 47885
+  job processes:                          5 (driver, launcher, 3 PySpark workers)
+  job log:                                /opt/kloudkart/checkpoints/logs/stream_job.log
+  last log line at (UTC):                 2026-12-20T22:24:52Z
+  last log line:                          2026-12-20T22:24:52Z INFO kloudkart.settler: settled: events_000209_20261220T222449.csv
+  how the job last ended:                 running
+
+Current stream
+  current stream:                         raw_events_v1 (the most recent committed batch)
+  its checkpoint folder:                  present
+  start the job with:                     --stream-name raw_events_v1
+
+Last committed batch
+  stream, batch:                          raw_events_v1, batch 123
+  committed at (UTC):                     2026-12-20T22:24:50.315+00:00 (4 s ago)
+  files:                                  2
+  rows:                                   150 read = 149 inserted + 0 duplicate + 1 quarantined
+
+Checkpoints (latest offsets/N = batch planned, commits/N = batch done)
+  raw_events_v1: current; offsets/123, commits/123
+
+In flight (planned but not done)
+  nothing in flight
+
+Waiting files (not committed yet)
+  in landing/, not settled yet:           1, oldest 1 s
+  in ready/, not processed yet:           1, oldest 4 s
+  .partial files (ignored by the job):    0
+
+Freshness, last 10 minutes (file_latency: landed to queryable)
+  files committed:                        200
+  p50 / p95 / max:                        5.3 s / 7.5 s / 7.9 s
+  over 30 s:                              0
+
+VERDICT: HEALTHY: the job is running and no file has waited 30 s or more without being committed
+2026-12-20T22:24:54Z INFO finished in 0.2 s, exit code 0
+exit code: 0
