@@ -1,0 +1,58 @@
+== x200: summary (scripts/phase7_step_summary.py)
+window: 2026-12-20T21:20:17Z to the end of 2026-12-20T21:24:19Z = 243 s; steady window from start + 30 s to 2026-12-20T21:24:19Z
+
+-- generator (from x200_generator.txt)
+asked rate:              5280 events/s
+rows, files written:     1267299 rows, 15677 files, over 240.0 s
+achieved (reported):     5280 events/s
+achieved (rows / s):     1267299 / 240.0 = 5280.41 events/s
+rows per file:           1267299 / 15677 = 80.8
+achieved / asked:        5280 / 5280 = 100.0 %
+
+-- pipeline (from x200_sql.txt, KV lines)
+files, rows landed in window (first commit): 15677 files, 1267299 rows (generator: 15677 files, 1267299 rows)
+throughput:              457458 rows read by batches committed in the window / 243 s = 1882.54 rows/s
+steady per file:         13828 files; p50 177.99 s, p95 298.75 s, max 309.20 s; 13828 at 30 s or more
+last minute per file:    3841 files; p95 276.28 s
+batches:                 7 (batch 571 to 577)
+files per batch:         median 1521, max 5803
+rows per batch:          median 124951, max 467875
+batch duration:          p50 24.57 s, p95 99.66 s, max 105.19 s (committed_at - batch_started_at)
+
+-- time split (job log, batches 571 to 577, lines at or after 2026-12-20T20:41:20Z)
+batch lines found:       7
+driver (read + collect + assemble + first_copies)    median 13295.0 ms, max 60536.0 ms
+write (stage + COPY + inserts)                       median 9295.0 ms, max 36722.0 ms
+recount (count + scoreboard)                         median 1880.0 ms, max 7063.0 ms
+metrics + commit                                     median 137.0 ms, max 1182.0 ms
+batch took (s, from the log)                         median 24.6 s, max 105.4 s
+largest batch in the log: batch 577: 5803 files, 467875 rows, took 105.4 s; split ms: driver 60536, write 36722, recount 7063, metrics+commit 1040
+
+-- resources (docker_stats.csv, samples from 2026-12-20T21:20:17Z to the end of 2026-12-20T21:24:19Z; CPU 100 = one CPU)
+spark  (lab5b-spark-1): 47 samples; CPU median 195.25 %, p95 205.34 %, max 208.02 %; memory median 1987.6 MiB, max 2526.2 MiB
+gen    (kloudkart_gen): 46 samples; CPU median 17.12 %, p95 25.98 %, max 30.45 %; memory median 33.5 MiB, max 54.2 MiB
+db     (kloudkart_analytics): 47 samples; CPU median 0.07 %, p95 96.63 %, max 97.53 %; memory median 945.6 MiB, max 1037.3 MiB
+alert  (kloudkart_alert): 47 samples; CPU median 0.00 %, p95 17.61 %, max 28.70 %; memory median 32.6 MiB, max 35.6 MiB
+
+-- alert emails (Mailpit, created 2026-12-20T21:20:17Z to 2026-12-20T21:27:59Z)
+messages: 1
+  2026-12-20T21:21:14.966Z  [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 31 s
+
+-- verdict
+backlog cleared:         2026-12-20T21:27:59Z, 220 s after the generator ended
+VERDICT x200: BROKEN: steady p95 298.75 s >= 30 s; last-minute p95 276.28 s >= 30 s
+
+-- breaking point: x200 is BROKEN, so the ladder stops here; one midpoint step follows (rate = round(sqrt(2640 * 5280)) = round(3733.52) = 3734, cohort load_mid)
+
+-- the step's batches, from the job log (batch, files, rows read, oldest file waited, batch took, split ms)
+  2026-12-20T21:19:10Z batch 570: 167 files, 14013 rows; oldest waited 12.9 s; took 3.3 s; driver 1647, write 635, recount 1016, metrics+commit 21
+  2026-12-20T21:20:32Z batch 571: 249 files, 20223 rows; oldest waited 13.9 s; took 6.0 s; driver 3388, write 1176, recount 1398, metrics+commit 26
+  2026-12-20T21:20:46Z batch 572: 503 files, 40880 rows; oldest waited 24.3 s; took 9.6 s; driver 5690, write 2253, recount 1486, metrics+commit 110
+  2026-12-20T21:21:09Z batch 573: 903 files, 72807 rows; oldest waited 39.7 s; took 15.8 s; driver 8854, write 5092, recount 1790, metrics+commit 68
+  2026-12-20T21:21:47Z batch 574: 1521 files, 124951 rows; oldest waited 63.6 s; took 24.6 s; driver 13295, write 9295, recount 1880, metrics+commit 137
+  2026-12-20T21:22:52Z batch 575: 2473 files, 198597 rows; oldest waited 104.9 s; took 39.1 s; driver 24766, write 10851, recount 3251, metrics+commit 204
+  2026-12-20T21:25:00Z batch 576: 4225 files, 341966 rows; oldest waited 195.1 s; took 87.0 s; driver 53920, write 26110, recount 5791, metrics+commit 1182
+  2026-12-20T21:27:59Z batch 577: 5803 files, 467875 rows; oldest waited 309.2 s; took 105.4 s; driver 60536, write 36722, recount 7063, metrics+commit 1040
+  (batch 570 is the last batch of x100, for comparison)
+-- alert: FIRE 21:21:14.966Z, RESOLVED 21:28:15.029Z (Mailpit; alert log: breach lasted 420 s)
+-- top snapshots inside the spark container during the step: x200_top.txt (PID 24286 java = Spark's JVM; 24338 python3 = the job's driver, stream_job.py; 44786/44788 python3 = PySpark workers running the UDF)

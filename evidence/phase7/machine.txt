@@ -1,0 +1,41 @@
+Machine for the Phase 7 load test, captured 2026-12-20T20:33:07Z
+
+== Host CPU (Get-CimInstance Win32_Processor)
+Name: 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+NumberOfCores: 4
+NumberOfLogicalProcessors: 8
+
+== Host RAM (Get-CimInstance Win32_ComputerSystem)
+TotalPhysicalMemory: 16893386752 bytes = 15.73 GiB
+
+== docker info (selected fields)
+ServerVersion: 29.9.3
+OperatingSystem: Docker Desktop
+KernelVersion: 6.18.58.1-microsoft-standard-WSL2
+NCPU: 8
+MemTotal: 8186920960 bytes
+
+== spark service limits as Docker applied them (docker inspect lab5b-spark-1)
+NanoCpus: 2000000000 (1e9 = 1 CPU)
+Memory: 4294967296 bytes
+
+== db container limits (docker inspect kloudkart_analytics; 0 = no limit)
+NanoCpus: 0
+Memory: 0 bytes
+
+== docker-compose.yml, spark service
+56:    cpus: ${SPARK_CPUS:-2}
+57:    mem_limit: ${SPARK_MEM_LIMIT:-4g}
+70:      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-2g}
+
+== .env (non-secret lines only)
+LANDING_DIR=spark_landing
+CHECKPOINT_DIR=spark_checkpoints
+SPARK_CPUS=2
+SPARK_MEM_LIMIT=4g
+SPARK_DRIVER_MEMORY=2g
+
+SPARK_DRIVER_MEMORY in the container: 2g
+
+== note
+Containers started with 'docker compose run ... spark' (the generator kloudkart_gen, the alert kloudkart_alert) get the spark service's own limits (cpus 2, mem_limit 4g) in a cgroup of their own: they do not share the job container's 2 CPUs, but all containers share the host's 8 logical processors.

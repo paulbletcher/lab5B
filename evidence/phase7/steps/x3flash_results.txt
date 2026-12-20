@@ -1,0 +1,42 @@
+== x3flash: summary (scripts/phase7_step_summary.py)
+window: 2026-12-20T20:55:14Z to the end of 2026-12-20T20:59:16Z = 243 s; steady window from start + 30 s to 2026-12-20T20:59:16Z
+
+-- generator (from x3flash_generator.txt)
+asked rate:              158 events/s  [--flash-sale]
+rows, files written:     37997 rows, 229 files, over 240.5 s
+achieved (reported):     158 events/s
+achieved (rows / s):     37997 / 240.5 = 157.99 events/s
+rows per file:           37997 / 229 = 165.9
+achieved / asked:        158 / 158 = 100.0 %
+
+-- pipeline (from x3flash_sql.txt, KV lines)
+files, rows landed in window (first commit): 229 files, 37997 rows (generator: 229 files, 37997 rows)
+throughput:              37655 rows read by batches committed in the window / 243 s = 154.96 rows/s
+steady per file:         200 files; p50 5.39 s, p95 7.64 s, max 7.89 s; 0 at 30 s or more
+last minute per file:    57 files; p95 7.72 s
+batches:                 49 (batch 327 to 375)
+files per batch:         median 5, max 6
+rows per batch:          median 799, max 998
+batch duration:          p50 0.41 s, p95 0.57 s, max 0.68 s (committed_at - batch_started_at)
+
+-- time split (job log, batches 327 to 375, lines at or after 2026-12-20T20:41:20Z)
+batch lines found:       49
+driver (read + collect + assemble + first_copies)    median 195.0 ms, max 359.0 ms
+write (stage + COPY + inserts)                       median 31.0 ms, max 67.0 ms
+recount (count + scoreboard)                         median 164.0 ms, max 338.0 ms
+metrics + commit                                     median 6.0 ms, max 26.0 ms
+batch took (s, from the log)                         median 0.4 s, max 0.7 s
+largest batch in the log: batch 348: 5 files, 998 rows, took 0.4 s; split ms: driver 209, write 35, recount 184, metrics+commit 5
+
+-- resources (docker_stats.csv, samples from 2026-12-20T20:55:14Z to the end of 2026-12-20T20:59:16Z; CPU 100 = one CPU)
+spark  (lab5b-spark-1): 49 samples; CPU median 2.61 %, p95 3.93 %, max 37.29 %; memory median 1266.7 MiB, max 1284.1 MiB
+gen    (kloudkart_gen): 48 samples; CPU median 0.48 %, p95 0.85 %, max 1.31 %; memory median 9.5 MiB, max 11.3 MiB
+db     (kloudkart_analytics): 49 samples; CPU median 0.14 %, p95 4.22 %, max 17.16 %; memory median 103.5 MiB, max 112.4 MiB
+alert  (kloudkart_alert): 49 samples; CPU median 0.00 %, p95 0.00 %, max 1.25 %; memory median 23.3 MiB, max 23.6 MiB
+
+-- alert emails (Mailpit, created 2026-12-20T20:55:14Z to 2026-12-20T20:59:22Z)
+messages: 0
+
+-- verdict
+backlog cleared:         2026-12-20T20:59:22Z, 6 s after the generator ended
+VERDICT x3flash: OK: steady p95 7.64 s and last-minute p95 7.72 s under 30 s, backlog cleared, job ran, achieved 100.0 % of asked

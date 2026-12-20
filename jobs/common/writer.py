@@ -24,11 +24,23 @@ the job stops loudly (decision 2.1); Spark re-runs the batch after a fix.
 
 Counts come from what each INSERT reported back, in separate statements:
 never by checking a write inside the statement that does it (decision 2.16).
+
+Timing (Phase 7 load test): the result also carries "timings_ms", how long
+the database side of the batch took, in milliseconds, in three parts:
+  write          - steps 1-3: staging table, COPY, the raw_events and
+                   quarantine inserts
+  recount        - step 4: counting (plain Python) and the scoreboard recount
+  metrics_commit - steps 5-6 and the COMMIT (write_batch adds the COMMIT;
+                   write_batch_rows alone, as the rolled-back tests call it,
+                   has no COMMIT to time)
+Nothing is logged from inside the transaction: the job logs the result after
+the COMMIT. Timing changes nothing the batch does.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import time
 from collections import Counter
 from dataclasses import dataclass
 
@@ -284,18 +296,60 @@ def total(counts: dict[str, Counts]) -> Counts:
     return result
 
 
+# ------------------------------------------------------------------ timing
+
+TIMING_STEPS = ("write", "recount", "metrics_commit")
+
+
+class StepTimer:
+    """Milliseconds spent in named steps, one after the other.
+
+    lap(step) adds the time since the previous lap (or since the timer was
+    made) to that step, so a step can be lapped more than once and its times
+    add up. clock is time.perf_counter by default (monotonic, so a change of
+    the wall clock can't make a step negative); tests pass a fake one.
+    """
+
+    def __init__(self, clock=time.perf_counter):
+        self.clock = clock
+        self.ms: dict[str, float] = {}
+        self._last = clock()
+
+    def lap(self, step: str) -> None:
+        now = self.clock()
+        self.ms[step] = self.ms.get(step, 0.0) + (now - self._last) * 1000.0
+        self._last = now
+
+
+def format_time_split(driver_ms: float, timings_ms: dict[str, float]) -> str:
+    """The time split for the job's per-batch log line, whole milliseconds:
+    'split ms: driver 812, write 95, recount 14, metrics+commit 6'.
+    driver = Spark read + collect() + assemble_batch + first_copies; the rest
+    come from write_batch's timings_ms (a missing step shows as 0)."""
+    return ("split ms: driver {:.0f}, write {:.0f}, recount {:.0f}, "
+            "metrics+commit {:.0f}").format(
+                driver_ms, timings_ms.get("write", 0.0),
+                timings_ms.get("recount", 0.0),
+                timings_ms.get("metrics_commit", 0.0))
+
+
 # ------------------------------------------------------------------- write
 
 def write_batch_rows(cur, stream_name: str, batch_id: int,
                      batch_started_at: dt.datetime, files: dict[str, dt.datetime],
-                     kept: list[dict], in_batch_duplicates: Counter) -> dict:
+                     kept: list[dict], in_batch_duplicates: Counter,
+                     timer: StepTimer | None = None) -> dict:
     """Steps 1-6 on an open cursor whose connection is ALREADY inside a
     transaction. The caller commits (write_batch) or, in tests, rolls back.
 
     files maps each file in the batch to its landing time (file modification
     time). Returns the batch's counts, how many scoreboard minutes were
-    recounted and its committed_at stamp.
+    recounted, its committed_at stamp and timings_ms (see the module
+    docstring; timer is write_batch's, so it can add the COMMIT).
     """
+    if timer is None:
+        timer = StepTimer()
+
     # 1. stage
     cur.execute(CREATE_STAGE)
     with cur.copy(COPY_STAGE) as copy:
@@ -315,6 +369,7 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
     cur.execute(INSERT_QUARANTINE, {"batch_id": batch_id})
     quarantined = {row_key({"event_id": event_id, "raw_line": raw_line})
                    for event_id, raw_line in cur.fetchall()}
+    timer.lap("write")
 
     # 4. count, then recount the touched scoreboard minutes (ADR-002/003)
     per_file = count_outcomes(list(files), kept, in_batch_duplicates, inserted,
@@ -329,6 +384,7 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
     minutes = touched_minutes(times, LATE_THRESHOLD)
     if minutes:   # nothing new inserted on time: no cell can have changed
         cur.execute(RECOUNT_MINUTES, {"minutes": minutes, "late": LATE_THRESHOLD})
+    timer.lap("recount")
 
     # 5. metrics
     landed = list(files.values())
@@ -353,21 +409,28 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
     # 6. stamp committed_at last
     cur.execute(STAMP_COMMITTED_AT, {"metric_id": metric_id})
     (committed_at,) = cur.fetchone()
+    timer.lap("metrics_commit")
     return {"metric_id": metric_id, "batch": batch, "per_file": per_file,
-            "scoreboard_minutes": len(minutes), "committed_at": committed_at}
+            "scoreboard_minutes": len(minutes), "committed_at": committed_at,
+            "timings_ms": timer.ms}
 
 
 def write_batch(conn, stream_name: str, batch_id: int,
                 batch_started_at: dt.datetime, files: dict[str, dt.datetime],
-                kept: list[dict], in_batch_duplicates: Counter) -> dict:
+                kept: list[dict], in_batch_duplicates: Counter,
+                clock=time.perf_counter) -> dict:
     """Write one batch in ONE transaction and commit it (ADR-001).
 
     conn must be a psycopg connection in autocommit mode; conn.transaction()
     then opens the transaction and commits it on success, or rolls it back if
     anything raises (and the error is re-raised, so the job stops: decision
-    2.1).
+    2.1). The COMMIT's time is added to timings_ms["metrics_commit"] after
+    the transaction has closed. clock is for tests.
     """
+    timer = StepTimer(clock)
     with conn.transaction():
         with conn.cursor() as cur:
-            return write_batch_rows(cur, stream_name, batch_id, batch_started_at,
-                                    files, kept, in_batch_duplicates)
+            result = write_batch_rows(cur, stream_name, batch_id, batch_started_at,
+                                      files, kept, in_batch_duplicates, timer)
+    timer.lap("metrics_commit")   # the COMMIT, done as the with-block closed
+    return result

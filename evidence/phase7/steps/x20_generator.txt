@@ -1,0 +1,41 @@
+cohort   : load_x20
+landing  : /opt/kloudkart/landing
+duration : 4 min, paced to ~528 events/s
+Ctrl-C to stop.
+
+  50 batches, 3796 rows, 528 events/s so far
+  100 batches, 7838 rows, 528 events/s so far
+  150 batches, 11749 rows, 528 events/s so far
+  200 batches, 15492 rows, 528 events/s so far
+  250 batches, 19634 rows, 528 events/s so far
+  300 batches, 23486 rows, 528 events/s so far
+  350 batches, 27257 rows, 528 events/s so far
+  400 batches, 31420 rows, 528 events/s so far
+  450 batches, 35735 rows, 528 events/s so far
+  500 batches, 39745 rows, 528 events/s so far
+  550 batches, 43659 rows, 528 events/s so far
+  600 batches, 47447 rows, 528 events/s so far
+  650 batches, 51430 rows, 528 events/s so far
+  700 batches, 55387 rows, 528 events/s so far
+  750 batches, 59280 rows, 528 events/s so far
+  800 batches, 63104 rows, 528 events/s so far
+  850 batches, 67197 rows, 528 events/s so far
+  900 batches, 71633 rows, 528 events/s so far
+  950 batches, 76106 rows, 528 events/s so far
+  1000 batches, 80566 rows, 528 events/s so far
+  1050 batches, 84638 rows, 528 events/s so far
+  1100 batches, 88632 rows, 528 events/s so far
+  1150 batches, 92640 rows, 528 events/s so far
+  1200 batches, 96556 rows, 528 events/s so far
+  1250 batches, 100483 rows, 528 events/s so far
+  1300 batches, 104447 rows, 528 events/s so far
+  1350 batches, 108600 rows, 528 events/s so far
+  1400 batches, 112445 rows, 528 events/s so far
+  1450 batches, 116743 rows, 528 events/s so far
+  1500 batches, 120911 rows, 528 events/s so far
+  1550 batches, 124910 rows, 528 events/s so far
+
+achieved 528 events/s against a target of 528, over 240.2s. Well short of the target means the generator itself is the bottleneck.
+
+1576 file(s), 126800 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

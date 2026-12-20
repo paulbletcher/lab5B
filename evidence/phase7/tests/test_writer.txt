@@ -1,0 +1,34 @@
+# test_writer.py, 2026-12-20T20:35:47Z
+test_a_clean_row_is_never_counted_as_quarantined (__main__.CountOutcomesTests) ... ok
+test_broken_row_whose_id_is_already_loaded_is_a_duplicate (__main__.CountOutcomesTests) ... ok
+test_broken_row_without_an_id_is_matched_by_its_line (__main__.CountOutcomesTests) ... ok
+test_drill1_rerun_touches_no_minutes (__main__.CountOutcomesTests) ... ok
+test_duplicate_or_quarantined_row_is_never_too_late (__main__.CountOutcomesTests) ... ok
+test_file_with_no_rows_still_gets_counts (__main__.CountOutcomesTests) ... ok
+test_in_batch_duplicates_are_read_and_duplicate (__main__.CountOutcomesTests) ... ok
+test_rerun_of_a_committed_batch_inserts_nothing (__main__.CountOutcomesTests) ... ok
+test_the_worked_example (__main__.CountOutcomesTests) ... ok
+test_too_late_cannot_exceed_inserted (__main__.CountOutcomesTests) ... ok
+test_too_late_per_file_and_batch_totals (__main__.CountOutcomesTests) ... ok
+test_too_late_row_is_inserted_and_too_late (__main__.CountOutcomesTests) ... ok
+test_totals_add_up_over_files (__main__.CountOutcomesTests) ... ok
+test_a_missing_step_shows_as_zero (__main__.FormatTimeSplitTests) ... ok
+test_the_steps_are_the_ones_the_writer_times (__main__.FormatTimeSplitTests) ... ok
+test_whole_milliseconds_in_a_fixed_order (__main__.FormatTimeSplitTests) ... ok
+test_29_59_is_on_time (__main__.IsTooLateTests) ... ok
+test_30_01_is_too_late (__main__.IsTooLateTests) ... ok
+test_event_after_landing_is_on_time (__main__.IsTooLateTests) ... ok
+test_exactly_30_00_is_on_time (__main__.IsTooLateTests) ... ok
+test_laps_are_milliseconds_since_the_previous_lap (__main__.StepTimerTests) ... ok
+test_the_same_step_twice_adds_up (__main__.StepTimerTests) ... ok
+test_microseconds_and_other_time_zones_are_truncated_in_utc (__main__.TouchedMinutesTests) ... ok
+test_no_rows_touch_nothing (__main__.TouchedMinutesTests) ... ok
+test_on_time_rows_give_their_minutes_once_sorted (__main__.TouchedMinutesTests) ... ok
+test_too_late_row_touches_nothing (__main__.TouchedMinutesTests) ... ok
+test_timings_cover_the_three_database_steps_and_the_commit (__main__.WriteBatchTimingTests) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.002s
+
+OK
+exit code: 0

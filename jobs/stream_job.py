@@ -53,7 +53,7 @@ from common.batch import assemble_batch, first_copies, parse_file  # noqa: E402
 from common.config import Settings, parse_settings  # noqa: E402
 from common.schema import FILE_LINES_TYPE  # noqa: E402
 from common.settler import Settler  # noqa: E402
-from common.writer import write_batch  # noqa: E402
+from common.writer import format_time_split, write_batch  # noqa: E402
 
 JOBS_DIR = Path(__file__).resolve().parent
 FRESHNESS_BAR_S = 30   # the brief's landed-to-queryable target
@@ -111,6 +111,10 @@ def make_batch_handler(settings: Settings):
 
     def handle_batch(batch_df, batch_id: int) -> None:
         started = dt.datetime.now(dt.timezone.utc)
+        # Time split (Phase 7): the driver side is Spark reading the files
+        # and running the UDF (inside collect()), then assemble_batch and
+        # first_copies; write_batch times the database side itself.
+        driver_started = time.perf_counter()
         collected = [row.asDict() for row in batch_df.collect()]
         batch = assemble_batch(collected)
         if not batch.files:
@@ -118,6 +122,7 @@ def make_batch_handler(settings: Settings):
             return
 
         kept, in_batch_duplicates = first_copies(batch.rows)
+        driver_ms = (time.perf_counter() - driver_started) * 1000.0
         # A new connection per batch (about a millisecond on this network):
         # simpler and sturdier than keeping one open all day, which a
         # database restart would silently break.
@@ -132,11 +137,12 @@ def make_batch_handler(settings: Settings):
                  "+ %d quarantined; %d too late for the scoreboard; "
                  "%d scoreboard minute(s) recounted; %d header line(s); "
                  "%d unusable product ID(s); "
-                 "oldest file waited %.1fs; batch took %.1fs",
+                 "oldest file waited %.1fs; batch took %.1fs; %s",
                  batch_id, len(batch.files), c.read, c.inserted, c.duplicate,
                  c.quarantined, c.too_late, result["scoreboard_minutes"],
                  sum(batch.headers.values()),
-                 sum(batch.unusable_product_ids.values()), oldest_wait, took)
+                 sum(batch.unusable_product_ids.values()), oldest_wait, took,
+                 format_time_split(driver_ms, result["timings_ms"]))
         if oldest_wait > FRESHNESS_BAR_S:
             log.warning("batch %d: oldest file waited %.1fs, over the %ds bar",
                         batch_id, oldest_wait, FRESHNESS_BAR_S)

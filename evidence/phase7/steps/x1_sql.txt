@@ -1,0 +1,332 @@
+-- Phase 7: one step of the load test. Throughput, per-file landed-to-queryable
+-- latency, batch sizes and durations, per minute of the step, and (for the
+-- catch-up test) the first batch after a restart and how long until files
+-- were fresh again.
+--
+-- Read-only: one REPEATABLE READ READ ONLY snapshot, rolled back at the end;
+-- it creates nothing (the step's files and batches are CTEs in each query).
+-- Run it once the step's backlog has cleared. From the repo root (Git Bash),
+-- the window as psql variables (UTC, host clock, from
+-- evidence/phase7/steps/timeline.txt):
+--
+--   MSYS_NO_PATHCONV=1 docker compose exec -T db sh -c "psql -X -a -v ON_ERROR_STOP=1 \
+--     -v t_start=<step start> -v t_end=<generator end> -v steady_end=<end of steady> \
+--     [-v restart_at=<restart requested>] -U \$POSTGRES_USER -d \$POSTGRES_DB 2>&1" \
+--     < sql/checks/phase7_load.sql > evidence/phase7/steps/<label>_sql.txt
+--
+-- Variables (the host clock's whole seconds, as date -u +%FT%TZ writes them;
+-- t_end and steady_end are taken as the END of that second, + 1 s, so a file
+-- that landed at 12:00:03.6 is inside a window that ends at 12:00:03):
+--   t_start     the step's start (just before the generator container starts)
+--   t_end       the generator's end (just after its container exits)
+--   steady_end  the end of the steady window: t_end, except for x3, where it
+--               is the graceful stop at 4:00
+--   restart_at  optional: when the job restart was requested (x3 only)
+--
+-- Definitions:
+--   - A file's latency is landed (file modification time) to the FIRST commit
+--     of a batch that read it (file_latency); a file read again by a re-run
+--     batch keeps its first commit.
+--   - Steady window: files landed from t_start + 30 s to steady_end (with
+--     restart_at: and committed by steady_end).
+--   - Last minute: files landed from steady_end - 60 s to steady_end (same
+--     rule).
+--   - Throughput: rows read by batches COMMITTED from t_start to t_end,
+--     divided by the window's seconds.
+--   - The step's batches: every batch that read at least one file landed from
+--     t_start to t_end (so the batches after t_end that drain the backlog
+--     count too).
+-- Lines starting "KV " are for scripts/phase7_step_summary.py.
+-- With a restart (x3), files committed after the stop are outage-affected,
+-- not steady (as in Phase 6), so the steady window also needs the file to be
+-- committed by steady_end; without one, any commit time counts.
+\if :{?restart_at}
+\set steady_commit_limit :steady_end
+\else
+\set steady_commit_limit infinity
+\endif
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+BEGIN
+SET TIME ZONE 'UTC';
+SET
+-- Q0. The window.
+SELECT :'t_start'::timestamptz                              AS t_start,
+       :'t_start'::timestamptz + interval '30 seconds'      AS steady_from,
+       (:'steady_end'::timestamptz + interval '1 second')                           AS steady_end,
+       (:'t_end'::timestamptz + interval '1 second')                                AS t_end,
+       extract(epoch FROM (:'t_end'::timestamptz + interval '1 second') - :'t_start'::timestamptz) AS window_s;
+        t_start         |      steady_from       |       steady_end       |         t_end          |  window_s  
+------------------------+------------------------+------------------------+------------------------+------------
+ 2026-12-20 20:42:05+00 | 2026-12-20 20:42:35+00 | 2026-12-20 20:45:11+00 | 2026-12-20 20:45:11+00 | 186.000000
+(1 row)
+
+-- Q1. Files landed in the window (compare with the generator's output).
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at)
+SELECT count(*) AS files_landed, sum(rows_read) AS rows_read_first_commit,
+       count(*) FILTER (WHERE commits > 1) AS files_committed_twice,
+       min(file_landed_at) AS first_landed, max(file_landed_at) AS last_landed,
+       max(committed_at) AS last_committed
+FROM step_files;
+ files_landed | rows_read_first_commit | files_committed_twice |        first_landed        |        last_landed         |        last_committed         
+--------------+------------------------+-----------------------+----------------------------+----------------------------+-------------------------------
+           57 |                   4754 |                     0 | 2026-12-20 20:42:07.218+00 | 2026-12-20 20:45:07.068+00 | 2026-12-20 20:45:10.464058+00
+(1 row)
+
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at)
+SELECT count(*) AS files_landed, coalesce(sum(rows_read), 0) AS rows_landed FROM step_files \gset q1_
+\echo KV files_landed :q1_files_landed
+KV files_landed 57
+\echo KV rows_landed :q1_rows_landed
+KV rows_landed 4754
+-- Q2. Throughput: batches committed in the window.
+SELECT count(*) AS batches_committed, coalesce(sum(files), 0) AS files,
+       coalesce(sum(rows_read), 0) AS rows_read,
+       round(coalesce(sum(rows_read), 0)
+             / extract(epoch FROM (:'t_end'::timestamptz + interval '1 second') - :'t_start'::timestamptz)::numeric, 2)
+           AS rows_per_s
+FROM pipeline_metrics
+WHERE committed_at >= :'t_start'::timestamptz AND committed_at <= (:'t_end'::timestamptz + interval '1 second')
+\gset q2_
+\echo batches_committed :q2_batches_committed files :q2_files rows_read :q2_rows_read rows_per_s :q2_rows_per_s
+batches_committed 37 files 57 rows_read 4754 rows_per_s 25.56
+\echo KV throughput_rows :q2_rows_read
+KV throughput_rows 4754
+\echo KV throughput_rows_per_s :q2_rows_per_s
+KV throughput_rows_per_s 25.56
+-- Q3. Steady window, per file.
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at)
+SELECT count(*) AS files,
+       round(percentile_cont(0.5)  WITHIN GROUP (ORDER BY latency_s)::numeric, 2) AS p50_s,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_s)::numeric, 2) AS p95_s,
+       round(max(latency_s), 2) AS max_s,
+       count(*) FILTER (WHERE latency_s >= 30) AS files_30s_or_more
+FROM step_files
+WHERE file_landed_at >= :'t_start'::timestamptz + interval '30 seconds'
+  AND file_landed_at <= (:'steady_end'::timestamptz + interval '1 second')
+  AND committed_at <= (:'steady_commit_limit'::timestamptz + interval '1 second')
+\gset q3_
+\echo files :q3_files p50_s :q3_p50_s p95_s :q3_p95_s max_s :q3_max_s files_30s_or_more :q3_files_30s_or_more
+files 47 p50_s 4.97 p95_s 7.21 max_s 7.90 files_30s_or_more 0
+\echo KV steady_files :q3_files
+KV steady_files 47
+\echo KV steady_p50_s :q3_p50_s
+KV steady_p50_s 4.97
+\echo KV steady_p95_s :q3_p95_s
+KV steady_p95_s 7.21
+\echo KV steady_max_s :q3_max_s
+KV steady_max_s 7.90
+\echo KV steady_files_30s_or_more :q3_files_30s_or_more
+KV steady_files_30s_or_more 0
+-- Q4. Last minute of the steady window, per file.
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at)
+SELECT count(*) AS files,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_s)::numeric, 2) AS p95_s,
+       round(max(latency_s), 2) AS max_s
+FROM step_files
+WHERE file_landed_at >= (:'steady_end'::timestamptz + interval '1 second') - interval '60 seconds'
+  AND file_landed_at <= (:'steady_end'::timestamptz + interval '1 second')
+  AND committed_at <= (:'steady_commit_limit'::timestamptz + interval '1 second')
+\gset q4_
+\echo files :q4_files p95_s :q4_p95_s max_s :q4_max_s
+files 17 p95_s 6.95 max_s 7.05
+\echo KV last_minute_files :q4_files
+KV last_minute_files 17
+\echo KV last_minute_p95_s :q4_p95_s
+KV last_minute_p95_s 6.95
+-- Q5. The step's batches: size and duration (committed_at - batch_started_at),
+-- and the wait before the batch (batch_started_at - oldest file landed).
+WITH step_batches AS (
+    SELECT m.*, extract(epoch FROM m.committed_at - m.batch_started_at)::numeric AS duration_s,
+           extract(epoch FROM m.batch_started_at - m.oldest_file_landed_at)::numeric AS waited_s
+    FROM pipeline_metrics m
+    WHERE m.metric_id IN (SELECT f.metric_id FROM pipeline_file_metrics f
+                          WHERE f.file_landed_at >= :'t_start'::timestamptz
+                            AND f.file_landed_at <= (:'t_end'::timestamptz + interval '1 second')))
+SELECT count(*) AS batches, min(batch_id) AS first_batch, max(batch_id) AS last_batch,
+       percentile_disc(0.5) WITHIN GROUP (ORDER BY files) AS files_median, max(files) AS files_max,
+       percentile_disc(0.5) WITHIN GROUP (ORDER BY rows_read) AS rows_median, max(rows_read) AS rows_max,
+       round(percentile_cont(0.5)  WITHIN GROUP (ORDER BY duration_s)::numeric, 2) AS duration_p50_s,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_s)::numeric, 2) AS duration_p95_s,
+       round(max(duration_s), 2) AS duration_max_s,
+       round(percentile_cont(0.5)  WITHIN GROUP (ORDER BY waited_s)::numeric, 2) AS waited_p50_s,
+       round(max(waited_s), 2) AS waited_max_s,
+       max(committed_at) AS last_commit
+FROM step_batches
+\gset q5_
+\echo batches :q5_batches first_batch :q5_first_batch last_batch :q5_last_batch
+batches 37 first_batch 219 last_batch 255
+\echo files_median :q5_files_median files_max :q5_files_max rows_median :q5_rows_median rows_max :q5_rows_max
+files_median 2 files_max 3 rows_median 118 rows_max 219
+\echo duration_p50_s :q5_duration_p50_s duration_p95_s :q5_duration_p95_s duration_max_s :q5_duration_max_s
+duration_p50_s 0.27 duration_p95_s 0.53 duration_max_s 1.84
+\echo waited_p50_s :q5_waited_p50_s waited_max_s :q5_waited_max_s last_commit :q5_last_commit
+waited_p50_s 5.71 waited_max_s 7.46 last_commit 2026-12-20 20:45:10.464058+00
+\echo KV batches :q5_batches
+KV batches 37
+\echo KV first_batch :q5_first_batch
+KV first_batch 219
+\echo KV last_batch :q5_last_batch
+KV last_batch 255
+\echo KV files_per_batch_median :q5_files_median
+KV files_per_batch_median 2
+\echo KV files_per_batch_max :q5_files_max
+KV files_per_batch_max 3
+\echo KV rows_per_batch_median :q5_rows_median
+KV rows_per_batch_median 118
+\echo KV rows_per_batch_max :q5_rows_max
+KV rows_per_batch_max 219
+\echo KV batch_p50_s :q5_duration_p50_s
+KV batch_p50_s 0.27
+\echo KV batch_p95_s :q5_duration_p95_s
+KV batch_p95_s 0.53
+\echo KV batch_max_s :q5_duration_max_s
+KV batch_max_s 1.84
+-- Q5b. The largest batch of the step (most rows).
+WITH step_batches AS (
+    SELECT m.*, extract(epoch FROM m.committed_at - m.batch_started_at)::numeric AS duration_s,
+           extract(epoch FROM m.batch_started_at - m.oldest_file_landed_at)::numeric AS waited_s
+    FROM pipeline_metrics m
+    WHERE m.metric_id IN (SELECT f.metric_id FROM pipeline_file_metrics f
+                          WHERE f.file_landed_at >= :'t_start'::timestamptz
+                            AND f.file_landed_at <= (:'t_end'::timestamptz + interval '1 second')))
+SELECT batch_id, files, rows_read, batch_started_at, committed_at,
+       round(duration_s, 2) AS duration_s, round(waited_s, 2) AS waited_s
+FROM step_batches ORDER BY rows_read DESC, batch_id LIMIT 1;
+ batch_id | files | rows_read |       batch_started_at        |         committed_at          | duration_s | waited_s 
+----------+-------+-----------+-------------------------------+-------------------------------+------------+----------
+      247 |     2 |       219 | 2026-12-20 20:44:30.100959+00 | 2026-12-20 20:44:30.393345+00 |       0.29 |     6.42
+(1 row)
+
+-- Q6. Per minute of landing: files, rows, p95 and worst latency, and the
+-- batches that committed in that minute. A backlog that grows shows up here
+-- as a p95 that rises minute by minute.
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at)
+SELECT date_trunc('minute', f.file_landed_at) AS landed_minute,
+       count(*) AS files, sum(f.rows_read) AS rows,
+       round(percentile_cont(0.5)  WITHIN GROUP (ORDER BY f.latency_s)::numeric, 2) AS p50_s,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY f.latency_s)::numeric, 2) AS p95_s,
+       round(max(f.latency_s), 2) AS max_s
+FROM step_files f
+GROUP BY 1 ORDER BY 1;
+     landed_minute      | files | rows | p50_s | p95_s | max_s 
+------------------------+-------+------+-------+-------+-------
+ 2026-12-20 20:42:00+00 |    18 | 1426 |  5.39 |  7.38 |  7.90
+ 2026-12-20 20:43:00+00 |    19 | 1594 |  4.82 |  7.07 |  7.24
+ 2026-12-20 20:44:00+00 |    18 | 1571 |  5.11 |  7.05 |  7.09
+ 2026-12-20 20:45:00+00 |     2 |  163 |  5.03 |  6.50 |  6.67
+(4 rows)
+
+\if :{?restart_at}
+-- Q7. Catch-up: the first batch committed after the restart.
+SELECT batch_id, files, rows_read, batch_started_at, committed_at,
+       round(extract(epoch FROM committed_at - batch_started_at)::numeric, 2) AS duration_s,
+       round(extract(epoch FROM committed_at - oldest_file_landed_at)::numeric, 2) AS oldest_file_waited_s,
+       round(extract(epoch FROM committed_at - :'restart_at'::timestamptz)::numeric, 2) AS restart_to_commit_s
+FROM pipeline_metrics
+WHERE committed_at > :'restart_at'::timestamptz
+ORDER BY committed_at LIMIT 1
+\gset q7_
+\echo catchup_batch :q7_batch_id files :q7_files rows :q7_rows_read duration_s :q7_duration_s oldest_file_waited_s :q7_oldest_file_waited_s restart_to_commit_s :q7_restart_to_commit_s
+\echo KV catchup_batch :q7_batch_id
+\echo KV catchup_files :q7_files
+\echo KV catchup_rows :q7_rows_read
+\echo KV catchup_duration_s :q7_duration_s
+\echo KV catchup_started_at :q7_batch_started_at
+\echo KV catchup_committed_at :q7_committed_at
+\echo KV catchup_restart_to_commit_s :q7_restart_to_commit_s
+-- Q8. Recovery: minute-long windows of landing time, starting at the
+-- restart and moving 5 s at a time; the first window whose files have p95
+-- under 10 s. Its end is the first moment a full minute of fresh files
+-- exists.
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at),
+w AS (
+    SELECT ws AS window_start, ws + interval '60 seconds' AS window_end
+    FROM generate_series(:'restart_at'::timestamptz,
+                         (:'t_end'::timestamptz + interval '1 second') - interval '60 seconds',
+                         interval '5 seconds') AS ws
+), s AS (
+    SELECT w.window_start, w.window_end, count(f.*) AS files,
+           percentile_cont(0.95) WITHIN GROUP (ORDER BY f.latency_s) AS p95_s
+    FROM w JOIN step_files f
+      ON f.file_landed_at >= w.window_start AND f.file_landed_at < w.window_end
+    GROUP BY w.window_start, w.window_end
+)
+SELECT window_start, window_end, files, round(p95_s::numeric, 2) AS p95_s,
+       round(extract(epoch FROM window_start - :'restart_at'::timestamptz)::numeric, 1) AS start_after_restart_s,
+       round(extract(epoch FROM window_end - :'restart_at'::timestamptz)::numeric, 1) AS end_after_restart_s
+FROM s WHERE p95_s < 10
+ORDER BY window_start LIMIT 1
+\gset q8_
+\echo recovered_window :q8_window_start to :q8_window_end files :q8_files p95_s :q8_p95_s start_after_restart_s :q8_start_after_restart_s end_after_restart_s :q8_end_after_restart_s
+\echo KV recovered_window_start_after_restart_s :q8_start_after_restart_s
+\echo KV recovered_window_end_after_restart_s :q8_end_after_restart_s
+\echo KV recovered_window_p95_s :q8_p95_s
+-- Q9. The last minute of the step (after the catch-up).
+WITH step_files AS (
+    SELECT source_file, file_landed_at, min(committed_at) AS committed_at,
+           extract(epoch FROM min(committed_at) - file_landed_at)::numeric AS latency_s,
+           (array_agg(rows_read ORDER BY committed_at))[1] AS rows_read,
+           count(*) AS commits
+    FROM file_latency
+    WHERE file_landed_at >= :'t_start'::timestamptz
+      AND file_landed_at <= (:'t_end'::timestamptz + interval '1 second')
+    GROUP BY source_file, file_landed_at)
+SELECT count(*) AS files,
+       round(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_s)::numeric, 2) AS p95_s,
+       round(max(latency_s), 2) AS max_s
+FROM step_files
+WHERE file_landed_at >= (:'t_end'::timestamptz + interval '1 second') - interval '60 seconds'
+\gset q9_
+\echo final_minute files :q9_files p95_s :q9_p95_s max_s :q9_max_s
+\echo KV final_minute_p95_s :q9_p95_s
+\endif
+ROLLBACK;
+ROLLBACK

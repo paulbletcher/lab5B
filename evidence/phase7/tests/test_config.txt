@@ -1,0 +1,15 @@
+# test_config.py, 2026-12-20T20:35:46Z
+test_bad_values_are_refused (__main__.ConfigTests) ... ok
+test_defaults (__main__.ConfigTests) ... ok
+test_late_threshold_is_30_minutes (__main__.ConfigTests) ... ok
+test_log_file_defaults_to_the_fixed_log (__main__.ConfigTests) ... ok
+test_log_file_follows_checkpoint_dir (__main__.ConfigTests) ... ok
+test_log_file_override (__main__.ConfigTests) ... ok
+test_new_stream_name_gets_its_own_checkpoint (__main__.ConfigTests) ... ok
+test_no_secrets_in_settings (__main__.ConfigTests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.007s
+
+OK
+exit code: 0

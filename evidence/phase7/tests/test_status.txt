@@ -1,0 +1,57 @@
+# test_status.py, 2026-12-20T20:35:48Z
+test_alert_state_folder_ignored (__main__.CheckpointFolders)
+The freshness alert's state folder is not a stream checkpoint. ... ok
+test_batch_files_found_in_a_later_compact_file (__main__.CheckpointFolders) ... ok
+test_first_batch_in_flight_has_no_commits (__main__.CheckpointFolders) ... ok
+test_in_flight_from_compact_file (__main__.CheckpointFolders) ... ok
+test_in_flight_from_plain_source_log (__main__.CheckpointFolders) ... ok
+test_latest_batch_ignores_hidden_and_temp_files (__main__.CheckpointFolders) ... ok
+test_latest_offsets_and_commits (__main__.CheckpointFolders) ... ok
+test_logs_and_hidden_folders_ignored (__main__.CheckpointFolders) ... ok
+test_parse_source_log (__main__.CheckpointFolders) ... ok
+test_retired_folder_never_in_flight (__main__.CheckpointFolders) ... ok
+test_current_is_latest_commit (__main__.CurrentStreamAndWarnings) ... ok
+test_no_current_stream_no_name_warnings (__main__.CurrentStreamAndWarnings) ... ok
+test_no_warning_when_all_agrees (__main__.CurrentStreamAndWarnings) ... ok
+test_warning_when_current_checkpoint_missing (__main__.CurrentStreamAndWarnings) ... ok
+test_warning_when_running_stream_differs (__main__.CurrentStreamAndWarnings) ... ok
+test_warning_when_two_jobs_run (__main__.CurrentStreamAndWarnings) ... ok
+test_empty_log (__main__.HowTheJobEnded) ... ok
+test_failed_log_ends_with_an_error (__main__.HowTheJobEnded) ... ok
+test_failed_with_exit_code_1 (__main__.HowTheJobEnded) ... ok
+test_killed_no_stop_line (__main__.HowTheJobEnded) ... ok
+test_missing_log (__main__.HowTheJobEnded) ... ok
+test_only_the_last_run_counts (__main__.HowTheJobEnded) ... ok
+test_read_log_tail_drops_the_cut_off_line (__main__.HowTheJobEnded) ... ok
+test_running (__main__.HowTheJobEnded) ... ok
+test_stopped_cleanly (__main__.HowTheJobEnded) ... ok
+test_no_row_means_not_committed (__main__.InFlightCommitted) ... ok
+test_older_row_with_same_batch_id_does_not_count (__main__.InFlightCommitted) ... ok
+test_row_after_offsets_written_means_committed (__main__.InFlightCommitted) ... ok
+test_no_job_and_a_lone_daemon_gets_kill_advice (__main__.JobSection) ... ok
+test_no_job_no_processes (__main__.JobSection) ... ok
+test_running_job_and_a_stray_pyspark_process_still_no_kill_advice (__main__.JobSection) ... ok
+test_running_job_with_workers_has_no_leftovers_and_no_kill_advice (__main__.JobSection) ... ok
+test_launcher_and_pyspark_rules (__main__.Processes) ... ok
+test_launcher_is_part_of_the_job (__main__.Processes) ... ok
+test_leftover_tree_of_a_dead_job (__main__.Processes) ... ok
+test_list_processes_skips_itself (__main__.Processes) ... ok
+test_lone_pyspark_daemon_is_leftover (__main__.Processes) ... ok
+test_no_parent_links_means_no_descendants (__main__.Processes) ... ok
+test_not_the_job (__main__.Processes) ... ok
+test_pyspark_process_of_no_job_while_a_job_runs (__main__.Processes) ... ok
+test_read_ppid (__main__.Processes) ... ok
+test_real_tree_is_entirely_the_job (__main__.Processes) ... ok
+test_real_tree_read_from_proc (__main__.Processes) ... ok
+test_stream_name_from_command_line (__main__.Processes) ... ok
+test_boundaries (__main__.Verdict) ... ok
+test_exit_codes (__main__.Verdict) ... ok
+test_stopped (__main__.Verdict) ... ok
+test_nothing_waiting (__main__.WaitingFiles) ... ok
+test_unsettled_unprocessed_and_partial (__main__.WaitingFiles) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 0.061s
+
+OK
+exit code: 0

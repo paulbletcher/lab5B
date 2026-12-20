@@ -1,0 +1,42 @@
+== x1: summary (scripts/phase7_step_summary.py)
+window: 2026-12-20T20:42:05Z to the end of 2026-12-20T20:45:10Z = 186 s; steady window from start + 30 s to 2026-12-20T20:45:10Z
+
+-- generator (from x1_generator.txt)
+asked rate:              26 events/s
+rows, files written:     4754 rows, 57 files, over 182.8 s
+achieved (reported):     26 events/s
+achieved (rows / s):     4754 / 182.8 = 26.01 events/s
+rows per file:           4754 / 57 = 83.4
+achieved / asked:        26 / 26 = 100.0 %
+
+-- pipeline (from x1_sql.txt, KV lines)
+files, rows landed in window (first commit): 57 files, 4754 rows (generator: 57 files, 4754 rows)
+throughput:              4754 rows read by batches committed in the window / 186 s = 25.56 rows/s
+steady per file:         47 files; p50 4.97 s, p95 7.21 s, max 7.90 s; 0 at 30 s or more
+last minute per file:    17 files; p95 6.95 s
+batches:                 37 (batch 219 to 255)
+files per batch:         median 2, max 3
+rows per batch:          median 118, max 219
+batch duration:          p50 0.27 s, p95 0.53 s, max 1.84 s (committed_at - batch_started_at)
+
+-- time split (job log, batches 219 to 255, lines at or after 2026-12-20T20:41:20Z)
+batch lines found:       37
+driver (read + collect + assemble + first_copies)    median 215.0 ms, max 1755.0 ms
+write (stage + COPY + inserts)                       median 10.0 ms, max 23.0 ms
+recount (count + scoreboard)                         median 23.0 ms, max 55.0 ms
+metrics + commit                                     median 6.0 ms, max 8.0 ms
+batch took (s, from the log)                         median 0.3 s, max 1.8 s
+largest batch in the log: batch 247: 2 files, 219 rows, took 0.3 s; split ms: driver 241, write 13, recount 30, metrics+commit 6
+
+-- resources (docker_stats.csv, samples from 2026-12-20T20:42:05Z to the end of 2026-12-20T20:45:10Z; CPU 100 = one CPU)
+spark  (lab5b-spark-1): 37 samples; CPU median 47.78 %, p95 91.85 %, max 119.89 %; memory median 841.4 MiB, max 876.6 MiB
+gen    (kloudkart_gen): 36 samples; CPU median 0.00 %, p95 0.35 %, max 0.48 %; memory median 8.1 MiB, max 8.5 MiB
+db     (kloudkart_analytics): 37 samples; CPU median 0.03 %, p95 6.43 %, max 10.47 %; memory median 77.9 MiB, max 81.5 MiB
+alert  (kloudkart_alert): 37 samples; CPU median 0.00 %, p95 1.33 %, max 1.61 %; memory median 22.4 MiB, max 22.6 MiB
+
+-- alert emails (Mailpit, created 2026-12-20T20:42:05Z to 2026-12-20T20:45:10Z)
+messages: 0
+
+-- verdict
+backlog cleared:         2026-12-20T20:45:10Z, 0 s after the generator ended
+VERDICT x1: OK: steady p95 7.21 s and last-minute p95 6.95 s under 30 s, backlog cleared, job ran, achieved 100.0 % of asked

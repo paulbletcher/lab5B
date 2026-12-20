@@ -1,0 +1,36 @@
+# test_batch.py, 2026-12-20T20:35:45Z
+test_as_utc (__main__.AssembleBatchTests) ... ok
+test_empty_file_is_still_in_the_batch (__main__.AssembleBatchTests) ... ok
+test_headers_counted_and_dropped_rows_kept (__main__.AssembleBatchTests) ... ok
+test_times_are_marked_as_utc (__main__.AssembleBatchTests) ... ok
+test_unusable_product_ids_are_counted_and_kept (__main__.AssembleBatchTests) ... ok
+test_file_name_from_spark_path (__main__.FileOrderTests) ... ok
+test_files_sort_by_sequence_number_not_text (__main__.FileOrderTests) ... ok
+test_names_that_are_not_generator_files (__main__.FileOrderTests) ... ok
+test_other_files_come_last_in_name_order (__main__.FileOrderTests) ... ok
+test_sequence_number (__main__.FileOrderTests) ... ok
+test_a_broken_first_copy_still_uses_up_the_id (__main__.FirstCopiesTests) ... ok
+test_different_rows_without_an_id_are_all_kept (__main__.FirstCopiesTests) ... ok
+test_empty_batch (__main__.FirstCopiesTests) ... ok
+test_every_row_is_kept_or_counted_once (__main__.FirstCopiesTests) ... ok
+test_identical_rows_without_an_id_keep_the_first (__main__.FirstCopiesTests) ... ok
+test_result_does_not_depend_on_the_order_spark_hands_rows_over (__main__.FirstCopiesTests) ... ok
+test_row_key (__main__.FirstCopiesTests) ... ok
+test_the_worked_example (__main__.FirstCopiesTests) ... ok
+test_within_a_file_the_earlier_line_wins (__main__.FirstCopiesTests) ... ok
+test_empty_or_missing_text_gives_no_lines (__main__.ParseFileTests) ... ok
+test_lines_are_numbered_and_cleaned (__main__.ParseFileTests) ... ok
+test_empty_file_has_no_lines (__main__.SplitFileLinesTests) ... ok
+test_empty_line_in_the_middle_is_kept (__main__.SplitFileLinesTests) ... ok
+test_last_line_without_newline_is_kept (__main__.SplitFileLinesTests) ... ok
+test_line_numbers_follow_the_file (__main__.SplitFileLinesTests) ... ok
+test_lines_in_order_without_line_endings (__main__.SplitFileLinesTests) ... ok
+test_only_newline_characters_split_lines (__main__.SplitFileLinesTests) ... ok
+test_quoted_comma_is_untouched (__main__.SplitFileLinesTests) ... ok
+test_windows_line_endings (__main__.SplitFileLinesTests) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.008s
+
+OK
+exit code: 0

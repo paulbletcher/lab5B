@@ -1,0 +1,13 @@
+# Phase 7, ADR-004: ESTIMATE of what a single Python process (poll, settle, clean_line, one-transaction write) would need.
+# Inputs: cleaning 46,592 data lines/s on one CPU (bench_clean.txt, median) = 1/46,592 s = 0.0215 ms per line;
+# database time per row = (write + recount + metrics+commit medians) / median rows per batch, from the job's time split at that step (steps/summary_table.txt).
+# The database part is time the process waits while PostgreSQL works (PostgreSQL's own CPU), not the process's CPU; both are counted as the process being busy.
+# Estimates: the per-row database time is the Spark job's, measured at the step's batch sizes; reading the files and the settler's scan are not included.
+today (x1's split, Phase 6 rate): 26.38 events/s. cleaning 26.38 x 0.0215 ms = 0.57 ms/s = 0.00057 CPU-s/s; database (10 + 23 + 6) / 118 = 0.3305 ms/row, x 26.38 = 8.72 ms/s; busy 9.29 ms/s = 0.0093 s per s = 0.93 % of one core
+x3: 79 events/s. cleaning 79 x 0.0215 ms = 1.70 ms/s = 0.00170 CPU-s/s; database (20 + 56 + 7) / 394 = 0.2107 ms/row, x 79 = 16.64 ms/s; busy 18.34 ms/s = 0.0183 s per s = 1.83 % of one core
+x3flash: 158 events/s. cleaning 158 x 0.0215 ms = 3.39 ms/s = 0.00339 CPU-s/s; database (31 + 164 + 6) / 799 = 0.2516 ms/row, x 158 = 39.75 ms/s; busy 43.14 ms/s = 0.0431 s per s = 4.31 % of one core
+x100: 2640 events/s. cleaning 2640 x 0.0215 ms = 56.66 ms/s = 0.05666 CPU-s/s; database (688 + 852 + 20) / 13125 = 0.1189 ms/row, x 2640 = 313.78 ms/s; busy 370.44 ms/s = 0.3704 s per s = 37.04 % of one core
+midpoint: 3734 events/s. cleaning 3734 x 0.0215 ms = 80.14 ms/s = 0.08014 CPU-s/s; database (4853 + 4312.5 + 100.5) / 57350 = 0.1616 ms/row, x 3734 = 603.30 ms/s; busy 683.44 ms/s = 0.6834 s per s = 68.34 % of one core
+one core spent on cleaning alone is full at 46,592 events/s = 46,592 / 26.38 = 1766 x today
+with x100's database time per row: one process full at 1 / (0.0215 + 0.1189) ms = 7127 events/s (estimate; the recount's cost per row rises with events per minute, so the real figure is lower)
+Spark's driver part per row at x100: 1,311.5 ms / 13,125 rows = 0.0999 ms = 4.7 x the single-process cleaning cost per line

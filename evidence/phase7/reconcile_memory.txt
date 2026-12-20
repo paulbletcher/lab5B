@@ -1,0 +1,6 @@
+# Phase 7: memory of the spark container (limit 4 GiB = 4096 MiB) while reconcile.py ran, from docker_stats.csv (lab5b-spark-1, 5 s samples).
+# docker stats memory is the cgroup's usage minus inactive file cache; it can still include some page cache.
+reconcile attempt 1 (job running): 14 samples 2026-12-20T21:36:48Z to 2026-12-20T21:38:00Z; spark container memory max 4096.0 MiB at 2026-12-20T21:37:39Z (limit 4096 MiB)
+  -> reconcile.py killed ("Killed", exit code 137); /sys/fs/cgroup/memory.events in the container afterwards: oom 2, oom_kill 1; docker inspect: OOMKilled=true, Status=running. The job (java pid 24286, driver pid 24338) kept running.
+reconcile attempt 2 (job stopped): 13 samples 2026-12-20T21:38:47Z to 2026-12-20T21:39:53Z; spark container memory max 4095.0 MiB at 2026-12-20T21:39:40Z (limit 4096 MiB)
+  -> RESULT: PASS, exit code 0 (reconcile.txt): 42072 files, 3,416,596 data lines.

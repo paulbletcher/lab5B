@@ -1,0 +1,4 @@
+2026-12-20T21:36:48Z INFO reconcile started; landing folder /opt/kloudkart/landing
+2026-12-20T21:36:48Z INFO snapshot at 2026-12-20T21:36:48.505388+00:00; 42072 feed files listed
+Killed
+exit code: 137

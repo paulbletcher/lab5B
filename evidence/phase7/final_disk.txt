@@ -1,0 +1,7 @@
+# free disk at the end, 2026-12-20T21:40:47Z
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G   46G  910G   5% /opt/kloudkart/landing
+landing/*.csv: 42072
+landing/ready/*.csv: 42072
+457M	/opt/kloudkart/landing
+25M	/opt/kloudkart/checkpoints

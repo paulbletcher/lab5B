@@ -65,7 +65,7 @@ How files flow: the generator writes into `landing/`. The job's settler thread h
 docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
 ```
 
-It is read-only (it only SELECTs, in one snapshot) and safe to run while the job and the generator are running. Files the snapshot shows as processed are checked; files the job has not processed yet are listed as pending with their age. Options: `--landing PATH` and `-v`. The report goes to standard output, log lines to standard error.
+It is read-only (it only SELECTs, in one snapshot) and safe to run while the job and the generator are running. Once the tables hold millions of rows, stop the job first: it shares the Spark container's 4 GiB, and after the Phase 7 load test reconcile ran out of memory next to a running job ([runbook.md](runbook.md), "reconcile.py"). Files the snapshot shows as processed are checked; files the job has not processed yet are listed as pending with their age. Options: `--landing PATH` and `-v`. The report goes to standard output, log lines to standard error.
 
 Exit codes:
 
@@ -128,6 +128,44 @@ powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset
 The stream folders are `raw_events_v1` and any other name `status.py` lists under "Checkpoints", retired ones included. Leave `logs/` alone. Start the alert again afterwards.
 
 Always clear all three together: files, checkpoint and tables. A checkpoint without its tables, or tables without their checkpoint, no longer describe the same data.
+
+## Load test
+
+How the Phase 7 load test was run; the results are in [load_test_report.md](load_test_report.md) and [decisions/ADR-004-is-spark-justified.md](decisions/ADR-004-is-spark-justified.md), the evidence in `evidence/phase7/`. Run everything from Git Bash at the repo root, in this order. It changes no job setting. It fills the landing volume and the tables with load data (about 42,000 files and 3.3 million rows in Phase 7), so run it only where that is acceptable.
+
+1. With the job stopped, the generator's ceiling, in a throwaway container writing to that container's own `/tmp` (not the landing volume):
+   ```bash
+   MSYS_NO_PATHCONV=1 docker compose run --rm -T spark sh -c 'python3 /opt/kloudkart/event_generator.py --cohort load_ceiling --out /tmp/gen_ceiling --rate 1000000 --minutes 0.5 2>&1' > evidence/phase7/generator_ceiling.txt
+   ```
+2. The single-process cleaning benchmark (read-only, no database; `--last-seq 401` keeps it on Phase 6's `cohort_1` files):
+   ```bash
+   MSYS_NO_PATHCONV=1 docker compose exec -T spark sh -c 'python3 /opt/kloudkart/jobs/tools/bench_clean.py --last-seq 401 2>&1; echo "exit code: $?"' > evidence/phase7/bench_clean.txt
+   ```
+3. Start the job (terminal of its own) and the freshness alert as in "Run the pipeline", and check that `status.py` says HEALTHY with nothing waiting.
+4. Start the `docker stats` sampler (every 5 s, one CSV line per container; leave it running until the end):
+   ```bash
+   bash scripts/stats_sampler.sh evidence/phase7/docker_stats.csv 5
+   ```
+5. Each step of the ladder: free-disk check (stops under 3 GB), the generator in its own container `kloudkart_gen` with cohort `load_<label>`, start and end in `evidence/phase7/steps/timeline.txt`, then wait until nothing is waiting (at most 300 s) and 30 s idle:
+   ```bash
+   bash scripts/run_load_step.sh x1 26 3
+   bash scripts/run_load_step.sh x3flash 158 4 --flash-sale
+   bash scripts/run_load_step.sh x10 264 4     # then x20 528, x50 1320, x100 2640, x200 5280; mid = the midpoint
+   ```
+   The x3 step (79 per second, 8 minutes) was run by hand for the catch-up test: the same generator command as in `scripts/run_load_step.sh`, a graceful stop of the job at 4:00 (`pkill -INT`, see "Stop the job") and a restart at 6:00 with the same command and stream.
+6. After each step, the step's figures (read-only; the times from `timeline.txt`; `restart_at` only for x3, where `steady_end` is the stop time), then the summary with the verdict:
+   ```bash
+   MSYS_NO_PATHCONV=1 docker compose exec -T db sh -c "psql -X -a -v ON_ERROR_STOP=1 -v t_start=<START> -v t_end=<END> -v steady_end=<END> -U \$POSTGRES_USER -d \$POSTGRES_DB 2>&1" < sql/checks/phase7_load.sql > evidence/phase7/steps/<label>_sql.txt
+   MSYS_NO_PATHCONV=1 docker compose exec -T spark cat /opt/kloudkart/checkpoints/logs/stream_job.log > <a local copy of the job log>
+   python scripts/phase7_step_summary.py --label <label> --asked <rate> [--flash] --t-start <START> --t-end <END> --steady-end <END> --cleared-at <the DRAINED time in steps/<label>_drain.txt> --job-ok yes --log <the local copy> --log-since <the job's start time>
+   ```
+7. At the end, every step in one table:
+   ```bash
+   python scripts/phase7_table.py x1 x3 x3flash x10 x20 x50 x100 x200 mid > evidence/phase7/steps/summary_table.txt
+   ```
+8. Reconcile with nothing waiting. **Stop the job first** at this volume: with the job running, reconcile was killed by the spark container's 4 GiB memory limit (see [runbook.md](runbook.md), "reconcile.py"). Then stop the sampler (Ctrl-C), the alert and Mailpit.
+
+The job's log line for every batch ends with its time split, `split ms: driver N, write N, recount N, metrics+commit N` (what each part covers: [load_test_report.md](load_test_report.md), "Method").
 
 ## Folder map
 

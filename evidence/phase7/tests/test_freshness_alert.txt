@@ -1,0 +1,39 @@
+# test_freshness_alert.py, 2026-12-20T20:35:43Z
+test_at_threshold_is_not_a_breach (__main__.DecideTest) ... ok
+test_breach_between_healthy_checks_restarts_the_count (__main__.DecideTest) ... ok
+test_db_failure_fires_only_on_second_consecutive_failure (__main__.DecideTest) ... ok
+test_decide_is_pure (__main__.DecideTest) ... ok
+test_failed_check_is_not_healthy (__main__.DecideTest) ... ok
+test_fires_once_and_not_again_on_next_breached_check (__main__.DecideTest) ... ok
+test_idle_feed_is_healthy (__main__.DecideTest) ... ok
+test_no_resolved_if_fire_was_never_sent (__main__.DecideTest) ... ok
+test_one_healthy_check_does_not_resolve_two_do (__main__.DecideTest) ... ok
+test_reminder_only_after_30_minutes (__main__.DecideTest) ... ok
+test_resolved_smtp_failure_retries (__main__.DecideTest) ... ok
+test_restart_from_saved_firing_state_does_not_refire (__main__.DecideTest) ... ok
+test_single_db_failures_between_successes_never_fire (__main__.DecideTest) ... ok
+test_smtp_failure_leaves_email_unsent_and_retries (__main__.DecideTest) ... ok
+test_defaults (__main__.DefaultsTest) ... ok
+test_landing_from_environment (__main__.DefaultsTest) ... ok
+test_all_ascii (__main__.EmailTest) ... ok
+test_db_breach_email (__main__.EmailTest) ... ok
+test_fire_body_has_required_parts (__main__.EmailTest) ... ok
+test_resolved_says_how_long (__main__.EmailTest) ... ok
+test_subjects (__main__.EmailTest) ... ok
+test_smtp_error_keeps_fire_unsent (__main__.RunCheckTest) ... ok
+test_atomic_write_leaves_no_temp_file_and_valid_json (__main__.StateFileTest) ... ok
+test_missing_file_is_fresh_state (__main__.StateFileTest) ... ok
+test_resolve_owed_round_trip (__main__.StateFileTest) ... ok
+test_unreadable_file_is_fresh_state (__main__.StateFileTest) ... ok
+test_all_committed_is_healthy (__main__.WaitingFilesTest) ... ok
+test_committed_names_excluded (__main__.WaitingFilesTest) ... ok
+test_dot_files_partial_and_folders_skipped (__main__.WaitingFilesTest) ... ok
+test_empty_is_healthy (__main__.WaitingFilesTest) ... ok
+test_file_in_landing_and_ready_counted_once (__main__.WaitingFilesTest) ... ok
+test_oldest_wins (__main__.WaitingFilesTest) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.033s
+
+OK
+exit code: 0

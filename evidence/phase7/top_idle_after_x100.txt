@@ -1,0 +1,25 @@
+# spark container, idle between steps (after x100), 2026-12-20T21:20:04Z
+landing/*: 15257 entries (incl. ready/), ready/: 15256 files
+    PID    PPID     ELAPSED COMMAND
+      1       0    01:50:35 sleep infinity
+  24286       0       27:56 /opt/java/openjdk/bin/java -cp /opt/spark/conf:/opt/spark/jars/slf4j-api-2.0.17.jar:/opt/spark/jars/* -Xmx2g -XX:+IgnoreUnrecognized
+  24338   24286       27:54 python3 /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v1
+  24446   24286       27:41 python3 -m pyspark.daemon pyspark.worker
+  33307   24446       14:30 python3 -m pyspark.daemon pyspark.worker
+  33309   24446       14:30 python3 -m pyspark.daemon pyspark.worker
+  44718       0       00:00 sh -c echo "# spark container, idle between steps (after x100), $(date -u +%FT%TZ)"; echo "landing/*: $(ls /opt/kloudkart/landing | 
+
+top - 21:20:08 up  6:38,  0 users,  load average: 0.81, 1.12, 0.69
+Tasks:  10 total,   1 running,   9 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  2.7 us,  1.3 sy,  0.0 ni, 95.6 id,  0.0 wa,  0.0 hi,  0.4 si,  0.0 st
+MiB Mem :   7807.7 total,   1695.3 free,   2618.6 used,   3493.7 buff/cache
+MiB Swap:   2048.0 total,   2048.0 free,      0.0 used.   4695.3 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24338 spark     20   0  504256 129748  17764 S  18.3   1.6   2:35.91 python3
+  24286 spark     20   0 8077168   1.8g  23168 S   7.0  23.0   5:32.64 java
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+  24446 spark     20   0   48308  41076   7612 S   0.0   0.5   0:00.76 python3
+  33307 spark     20   0   65276  56012   5420 S   0.0   0.7   1:00.37 python3
+  33309 spark     20   0   65276  56028   5420 S   0.0   0.7   1:00.92 python3
+  44718 spark     20   0    2900   1912   1792 S   0.0   0.0   0:00.01 sh

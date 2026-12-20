@@ -1,0 +1,43 @@
+== mid: summary (scripts/phase7_step_summary.py)
+window: 2026-12-20T21:29:14Z to the end of 2026-12-20T21:33:17Z = 244 s; steady window from start + 30 s to 2026-12-20T21:33:17Z
+
+-- generator (from mid_generator.txt)
+asked rate:              3734 events/s
+rows, files written:     896174 rows, 11139 files, over 240.0 s
+achieved (reported):     3734 events/s
+achieved (rows / s):     896174 / 240.0 = 3734.06 events/s
+rows per file:           896174 / 11139 = 80.5
+achieved / asked:        3734 / 3734 = 100.0 %
+
+-- pipeline (from mid_sql.txt, KV lines)
+files, rows landed in window (first commit): 11139 files, 896174 rows (generator: 11139 files, 896174 rows)
+throughput:              607374 rows read by batches committed in the window / 244 s = 2489.24 rows/s
+steady per file:         9871 files; p50 84.35 s, p95 154.65 s, max 165.46 s; 9752 at 30 s or more
+last minute per file:    2725 files; p95 143.80 s
+batches:                 10 (batch 578 to 587)
+files per batch:         median 715, max 2874
+rows per batch:          median 57350, max 231450
+batch duration:          p50 18.68 s, p95 54.50 s, max 65.83 s (committed_at - batch_started_at)
+
+-- time split (job log, batches 578 to 587, lines at or after 2026-12-20T20:41:20Z)
+batch lines found:       10
+driver (read + collect + assemble + first_copies)    median 8991.0 ms, max 43366.0 ms
+write (stage + COPY + inserts)                       median 4853.0 ms, max 15599.0 ms
+recount (count + scoreboard)                         median 4312.5 ms, max 6486.0 ms
+metrics + commit                                     median 100.5 ms, max 467.0 ms
+batch took (s, from the log)                         median 18.7 s, max 65.9 s
+largest batch in the log: batch 586: 2874 files, 231450 rows, took 65.9 s; split ms: driver 43366, write 15599, recount 6486, metrics+commit 467
+
+-- resources (docker_stats.csv, samples from 2026-12-20T21:29:14Z to the end of 2026-12-20T21:33:17Z; CPU 100 = one CPU)
+spark  (lab5b-spark-1): 48 samples; CPU median 190.76 %, p95 200.74 %, max 204.26 %; memory median 2244.1 MiB, max 2626.6 MiB
+gen    (kloudkart_gen): 47 samples; CPU median 11.39 %, p95 16.54 %, max 21.01 %; memory median 29.9 MiB, max 46.0 MiB
+db     (kloudkart_analytics): 48 samples; CPU median 0.21 %, p95 102.52 %, max 123.56 %; memory median 1527.8 MiB, max 1701.9 MiB
+alert  (kloudkart_alert): 48 samples; CPU median 0.00 %, p95 43.92 %, max 63.13 %; memory median 38.2 MiB, max 40.8 MiB
+
+-- alert emails (Mailpit, created 2026-12-20T21:29:14Z to 2026-12-20T21:35:20Z)
+messages: 1
+  2026-12-20T21:30:30.250Z  [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 43 s
+
+-- verdict
+backlog cleared:         2026-12-20T21:35:20Z, 123 s after the generator ended
+VERDICT mid: BROKEN: steady p95 154.65 s >= 30 s; last-minute p95 143.8 s >= 30 s

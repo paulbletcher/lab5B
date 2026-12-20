@@ -1,0 +1,42 @@
+2026-12-20T21:38:47Z INFO reconcile started; landing folder /opt/kloudkart/landing
+2026-12-20T21:38:48Z INFO snapshot at 2026-12-20T21:38:47.942765+00:00; 42072 feed files listed
+Reconciliation: landing feed vs raw_events, quarantine and scoreboard
+
+  snapshot time (UTC):                        2026-12-20T21:38:47.942765+00:00
+  landing folder:                             /opt/kloudkart/landing
+  late limit:                                 0:30:00
+
+Summary
+  feed files:                                 42072 (finished 42072, pending 0)
+  data lines in finished files:               3,416,596
+  header lines in finished files:             41,169
+  distinct events in finished files:          3,381,869
+  duplicates in the feed:                     34,727
+  lost data lines (see check 1):              0
+  data lines = distinct + duplicates + lost:  3,416,596 = 3,381,869 + 34,727 + 0
+  raw_events rows:                            3,326,141
+  quarantine rows:                            55,728
+  raw_events + quarantine = distinct events:  3,381,869 = 3,381,869: yes
+  scoreboard:                                 1,250 cells, total 3,312,744
+  scoreboard value (GHS):                     view 4,216,914,527.27; add_to_cart 914,938,705.50; purchase 205,711,477.48
+  too late (left off the scoreboard):         13,397
+  committed batch attempts, raw_events_v1:    588 (42,072 file metric rows)
+  files with re-run attempts:                 0
+
+Checks
+  1. Nothing lost: PASS
+       3,416,596 data lines in finished files: 3,416,596 found by event_id, 0 by raw line, 0 lost
+  2. Nothing twice: PASS
+       event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
+  3. Nothing invented: PASS
+       rows checked: 3,326,141 raw_events, 55,728 quarantine; from a file not in the feed (or unfinished): 0; not found in their own file: 0; metrics files not in the feed: 0
+  4. Every line read, per-file counts match the tables: PASS
+       finished files: 42072; matching: 42072; with more than one attempt (re-runs): 0
+  5. Scoreboard follows from raw_events: PASS
+       5a cells wrong or extra: 0, recount cells missing: 0
+       5b scoreboard 3,312,744 + too late 13,397 = 3,326,141; raw_events 3,326,141
+       5c too late in file metrics 13,397; in raw_events 13,397
+
+RESULT: PASS
+2026-12-20T21:39:53Z INFO finished in 66.0 s, exit code 0
+exit code: 0

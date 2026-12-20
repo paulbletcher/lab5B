@@ -113,7 +113,9 @@ A batch line like `batch 85: 2 file(s), 82 rows read = 0 inserted + 82 duplicate
 
 ### reconcile.py
 
-`reconcile.py` checks the feed files against the tables: nothing lost, nothing counted twice, nothing invented, every line read, and the scoreboard equal to a fresh recount. It is read-only, and safe while the job and the generator run.
+`reconcile.py` checks the feed files against the tables: nothing lost, nothing counted twice, nothing invented, every line read, and the scoreboard equal to a fresh recount. It is read-only, and safe for the data while the job and the generator run.
+
+**Memory, once the tables are big.** Reconcile loads the whole feed and the tables into memory, inside the same 4 GiB Spark container as the job. After the Phase 7 load test (42,072 files, 3.4 million rows), running it while the job ran pushed the container to its limit and the kernel killed reconcile (`Killed`, exit code 137). The job survived that time, but the kernel could have picked the job instead. With the job stopped, it passed at 4,095 MiB of 4,096 (`evidence/phase7/reconcile_memory.txt`). At that size, stop the job gracefully before running reconcile.
 
 ```powershell
 docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
@@ -283,6 +285,8 @@ Use this when the job stopped without a graceful stop: killed, crashed, or its c
 **What to tell people about what was in flight.** If the batch died before the COMMIT, its files were simply late: none of their rows were visible until the restart, and then all of them were. If it died after the COMMIT, its rows were already visible and stayed correct; the restart re-read the files and changed nothing. Either way no event was lost or counted twice, and reconcile proves it. If nothing was in flight, say so: the job died between batches, and nothing was half-done.
 
 **How long it was down.** From when the job died (with `killed`, the time of the last log line status shows; with `failed`, the time of the failure) to the first committed batch after the restart (status's "Last committed batch", or the first `batch N` line in the log). It was 32 to 50 s in the rehearsal, including the checks. With no feed running there is no first batch. Then give the time from the death to the restart (`stream <name> started` in the log), and say that no file was waiting.
+
+**Catch-up after an outage at load: rehearsed** in the Phase 7 load test (`evidence/phase7/steps/x3_results.txt`). The feed ran at 3 times today's rate (79 events per second). The job was stopped gracefully for 2 minutes and then restarted. The first batch after the restart took every waiting file at once: 138 files, 10,562 rows, in 5.33 s, committed 20.69 s after the restart was requested. Files that landed from 10 s after the restart on had a p95 under 10 s. The freshness alert sent one FIRE and one RESOLVED. The job has no cap on files per batch, so after a longer outage, or at a higher rate, the first batch is bigger and takes longer (the largest measured, under overload, was 5,803 files in 105.4 s: `load_test_report.md`). The data is safe either way.
 
 **A kill of the whole Spark container: rehearsed** in the runbook cold test, `evidence/phase5/runbook_cold_test/attempt_2/`. The container was killed at 19:24:57Z, a session using only this runbook brought it back (`docker compose up -d`, then the steps above; status said `killed (no stop line in the log)`, nothing in flight), the first new batch committed at 19:26:37Z (about 100 s from the last log line, including bringing the container back), and reconcile passed.
 

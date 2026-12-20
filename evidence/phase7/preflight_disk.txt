@@ -1,0 +1,22 @@
+# free disk, 2026-12-20T20:32:55Z
+# df -h inside the spark container (landing and checkpoint mounts)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G   44G  913G   5% /opt/kloudkart/landing
+/dev/sdd       1007G   44G  913G   5% /opt/kloudkart/checkpoints
+overlay        1007G   44G  913G   5% /
+
+# file counts
+landing/*.csv: 400
+landing/ready/*.csv: 400
+4.3M	/opt/kloudkart/landing
+3.2M	/opt/kloudkart/checkpoints
+
+# docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          6         6         11.34GB   0B (0%)
+Containers      7         2         766.1MB   761.7MB (99%)
+Local Volumes   8         8         29.75GB   0B (0%)
+Build Cache     26        0         3.761GB   32.77kB
+
+# host drive C: (where Docker Desktop's WSL2 disk grows), Get-PSDrive C
+Free: 303034871808 bytes = 282.22 GiB; Used: 207624781824 bytes = 193.37 GiB

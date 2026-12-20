@@ -1,0 +1,63 @@
+== x3: summary (scripts/phase7_step_summary.py)
+window: 2026-12-20T20:46:05Z to the end of 2026-12-20T20:54:07Z = 483 s; steady window from start + 30 s to 2026-12-20T20:50:05Z
+
+-- generator (from x3_generator.txt)
+asked rate:              79 events/s
+rows, files written:     37936 rows, 467 files, over 480.2 s
+achieved (reported):     79 events/s
+achieved (rows / s):     37936 / 480.2 = 79.00 events/s
+rows per file:           37936 / 467 = 81.2
+achieved / asked:        79 / 79 = 100.0 %
+
+-- pipeline (from x3_sql.txt, KV lines)
+files, rows landed in window (first commit): 467 files, 37936 rows (generator: 467 files, 37936 rows)
+throughput:              37599 rows read by batches committed in the window / 483 s = 77.84 rows/s
+steady per file:         198 files; p50 5.08 s, p95 7.40 s, max 7.65 s; 0 at 30 s or more
+last minute per file:    54 files; p95 7.43 s
+batches:                 71 (batch 256 to 326)
+files per batch:         median 5, max 138
+rows per batch:          median 394, max 10562
+batch duration:          p50 0.35 s, p95 0.58 s, max 5.33 s (committed_at - batch_started_at)
+catch-up first batch:    batch 304, 138 files, 10562 rows, 5.33 s (started 2026-12-20 20:52:23.360255+00, committed 2026-12-20 20:52:28.692716+00; restart to commit 20.69 s)
+recovery:                first minute of files (landing time, 5 s steps from the restart) with p95 < 10 s starts 10.0 s and ends 70.0 s after the restart (p95 8.01 s)
+final minute of the step: p95 7.44 s
+
+-- time split (job log, batches 256 to 326, lines at or after 2026-12-20T20:41:20Z)
+batch lines found:       71
+driver (read + collect + assemble + first_copies)    median 227.0 ms, max 4556.0 ms
+write (stage + COPY + inserts)                       median 20.0 ms, max 475.0 ms
+recount (count + scoreboard)                         median 56.0 ms, max 281.0 ms
+metrics + commit                                     median 7.0 ms, max 180.0 ms
+batch took (s, from the log)                         median 0.4 s, max 5.3 s
+largest batch in the log: batch 304: 138 files, 10562 rows, took 5.3 s; split ms: driver 4556, write 475, recount 281, metrics+commit 16
+
+-- resources (docker_stats.csv, samples from 2026-12-20T20:46:05Z to the end of 2026-12-20T20:54:07Z; CPU 100 = one CPU)
+spark  (lab5b-spark-1): 94 samples; CPU median 1.99 %, p95 66.19 %, max 207.85 %; memory median 890.0 MiB, max 1242.1 MiB
+gen    (kloudkart_gen): 93 samples; CPU median 0.21 %, p95 0.55 %, max 0.69 %; memory median 9.7 MiB, max 11.9 MiB
+db     (kloudkart_analytics): 94 samples; CPU median 0.16 %, p95 7.90 %, max 12.40 %; memory median 86.9 MiB, max 95.3 MiB
+alert  (kloudkart_alert): 94 samples; CPU median 0.00 %, p95 0.00 %, max 0.00 %; memory median 22.3 MiB, max 23.5 MiB
+
+-- alert emails (Mailpit, created 2026-12-20T20:46:05Z to 2026-12-20T20:54:13Z)
+messages: 2
+  2026-12-20T20:50:44.713Z  [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 42 s
+  2026-12-20T20:52:44.704Z  [RESOLVED] Kloud Kart scoreboard is fresh again
+
+-- verdict
+backlog cleared:         2026-12-20T20:54:13Z, 6 s after the generator ended
+VERDICT x3: OK: steady p95 7.4 s and last-minute p95 7.43 s under 30 s, backlog cleared, job ran, achieved 100.0 % of asked
+note: catch-up test: graceful stop requested 2026-12-20T20:50:05Z (4:00), pkill exit code 0, job exit code 0 at 20:50:07Z; restart requested 2026-12-20T20:52:08Z (6:03; 3 s late against 6:00), 'stream raw_events_v1 started' 20:52:17Z. The deliberate stop is not a job failure.
+note: steady window = files landed 0:30 to 4:00 (20:46:35Z to the end of 20:50:05Z) and committed before the end of 20:50:05Z; files committed after the stop are outage-affected
+
+-- catch-up resources (docker_stats.csv, lab5b-spark-1, samples from the restart 2026-12-20T20:52:08Z to 20:53:08Z)
+  2026-12-20T20:52:13Z  CPU 149.92 %  memory 358.9MiB
+  2026-12-20T20:52:18Z  CPU 207.85 %  memory 494.4MiB
+  2026-12-20T20:52:23Z  CPU 181.20 %  memory 605.1MiB
+  2026-12-20T20:52:29Z  CPU 137.98 %  memory 837.8MiB
+  2026-12-20T20:52:35Z  CPU 2.00 %  memory 850.2MiB
+  2026-12-20T20:52:40Z  CPU 2.59 %  memory 892.2MiB
+  2026-12-20T20:52:46Z  CPU 2.42 %  memory 945.9MiB
+  2026-12-20T20:52:51Z  CPU 1.55 %  memory 986.8MiB
+  2026-12-20T20:52:56Z  CPU 2.03 %  memory 1.005GiB
+  2026-12-20T20:53:01Z  CPU 2.93 %  memory 1.045GiB
+  2026-12-20T20:53:06Z  CPU 2.65 %  memory 1.085GiB
+  (the catch-up batch 304 ran from 20:52:23.360Z to 20:52:28.693Z, from x3_sql.txt Q7)

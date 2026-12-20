@@ -1,0 +1,19 @@
+cohort   : load_x3
+landing  : /opt/kloudkart/landing
+duration : 8 min, paced to ~79 events/s
+Ctrl-C to stop.
+
+  50 batches, 4289 rows, 79 events/s so far
+  100 batches, 8422 rows, 79 events/s so far
+  150 batches, 12451 rows, 79 events/s so far
+  200 batches, 16425 rows, 79 events/s so far
+  250 batches, 20555 rows, 79 events/s so far
+  300 batches, 24452 rows, 79 events/s so far
+  350 batches, 28177 rows, 79 events/s so far
+  400 batches, 32383 rows, 79 events/s so far
+  450 batches, 36544 rows, 79 events/s so far
+
+achieved 79 events/s against a target of 79, over 480.2s. Well short of the target means the generator itself is the bottleneck.
+
+467 file(s), 37936 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

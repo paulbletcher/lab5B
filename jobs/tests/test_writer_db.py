@@ -235,6 +235,10 @@ class WriterDbTests(unittest.TestCase):
         self.assertEqual(committed_at, result["committed_at"])
         self.assertGreaterEqual(committed_at, started_at)
         self.assertEqual((oldest, newest), (LANDED[F10], LANDED[F13]))
+        # Phase 7 time split: the three database steps, each timed (no
+        # COMMIT here: the test rolls back)
+        self.assertEqual(set(result["timings_ms"]), {"write", "recount", "metrics_commit"})
+        self.assertTrue(all(ms >= 0 for ms in result["timings_ms"].values()))
 
     def test_values_arrive_exactly(self):
         # pesewas converted, Decimal kept exact, time stored as UTC

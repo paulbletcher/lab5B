@@ -1,0 +1,54 @@
+# 2026-12-20T21:20:46Z landing entries 17087
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8057712   1.9g  23168 S 165.8  24.7   5:51.44 java
+  24338 spark     20   0  538048 192420  17764 S  22.9   2.4   2:48.21 python3
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+  24446 spark     20   0   48308  41076   7612 S   0.0   0.5   0:00.77 python3
+# 2026-12-20T21:21:20Z landing entries 19286
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8088432   1.3g  23168 S 128.2  17.3   6:24.80 java
+  24338 spark     20   0  629184 267696  17764 S  28.2   3.3   2:59.83 python3
+  44786 spark     20   0   65276  56348   5420 S  21.9   0.7   0:10.68 python3
+  44788 spark     20   0   66252  56916   5420 R  21.3   0.7   0:10.67 python3
+# 2026-12-20T21:21:55Z landing entries 21541
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8104816   1.3g  23168 S 171.7  17.1   6:48.17 java
+  24338 spark     20   0  708032 333244  17764 S  28.7   4.2   3:14.68 python3
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+  24446 spark     20   0   48308  41076   7612 S   0.0   0.5   0:00.77 python3
+# 2026-12-20T21:22:29Z landing entries 23795
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8078192   1.3g  23168 S  65.7  16.5   7:21.31 java
+  44786 spark     20   0   65276  56348   5420 S  46.3   0.7   0:29.02 python3
+  24338 spark     20   0  703936 329296  17764 S  44.7   4.1   3:25.29 python3
+  44788 spark     20   0   66252  56968   5420 S  42.3   0.7   0:28.97 python3
+# 2026-12-20T21:23:03Z landing entries 26046
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8073076   1.4g  23168 S 164.7  18.7   7:48.67 java
+  24338 spark     20   0  817600 465188  17764 S  36.0   5.8   3:42.46 python3
+  24446 spark     20   0   48308  41076   7612 S   0.3   0.5   0:00.78 python3
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+# 2026-12-20T21:23:38Z landing entries 28315
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  44786 spark     20   0   66284  57252   5420 R  69.0   0.7   0:34.60 python3
+  44788 spark     20   0   66252  57008   5420 R  68.0   0.7   0:34.55 python3
+  24338 spark     20   0  814528 464644  17764 S  35.3   5.8   3:54.49 python3
+  24286 spark     20   0 8068980   1.3g  23168 S  25.3  17.1   8:34.37 java
+# 2026-12-20T21:24:13Z landing entries 30598
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8068980   1.5g  23168 S 128.3  20.3   8:48.62 java
+  24338 spark     20   0  878016 528132  17764 S  71.7   6.6   4:08.83 python3
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+  24446 spark     20   0   48308  41076   7612 S   0.0   0.5   0:00.78 python3
+# 2026-12-20T21:24:47Z landing entries 30934
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24338 spark     20   0 1380800 992.9m  17764 S  48.0  12.7   4:31.14 python3
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+  24286 spark     20   0 8067956   1.7g  23152 S   0.0  21.8   8:55.99 java
+  24446 spark     20   0   48308  41076   7612 S   0.0   0.5   0:00.79 python3
+# 2026-12-20T21:25:21Z landing entries 30934
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  24286 spark     20   0 8066932   1.5g  23152 S 160.9  19.3   9:32.97 java
+  24338 spark     20   0 1046976 672924  17764 S  37.2   8.4   4:47.16 python3
+      1 spark     20   0    5780   2056   1960 S   0.0   0.0   0:00.03 sleep
+  24446 spark     20   0   48308  41076   7612 S   0.0   0.5   0:00.80 python3

@@ -1,0 +1,2 @@
+2026-12-20T20:45:10Z not settled 0, not processed 0; HEALTHY: the job is running and no file has waited 30 s or more without being committed
+DRAINED 2026-12-20T20:45:10Z

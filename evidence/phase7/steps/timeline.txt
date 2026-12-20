@@ -1,0 +1,81 @@
+# Phase 7 timeline, UTC, host clock (date -u). One line per event.
+2026-12-20T20:32:41Z step 0: preflight: git clean on main at a69fcdb; job STOPPED (status.py: current stream raw_events_v1, nothing waiting, nothing in flight)
+2026-12-20T20:32:49Z step 0: DB snapshot (preflight_db.txt): raw_events 30788, quarantine 536, scoreboard 403, pipeline_metrics 219, pipeline_file_metrics 400; 22 MB
+2026-12-20T20:32:55Z step 0: disk (preflight_disk.txt): 913G free on the WSL2 disk, 282.22 GiB free on host C:; landing holds 400 .csv
+2026-12-20T20:33:23Z step 0: mailpit started (it was not running; was Exited)
+2026-12-20T20:33:23Z step 0: alert start attempt 1 FAILED TO START: launched from Git Bash without MSYS_NO_PATHCONV=1, so the /opt/... script path was rewritten; the container exited at once and the alert log has no start line for it (operator error)
+2026-12-20T20:33:43Z step 0: alert started (attempt 2, with MSYS_NO_PATHCONV=1): container kloudkart_alert up, log 'starting freshness alert' 20:33:44Z
+2026-12-20T20:33:50Z step 0: Mailpit message count before the test: 0 (GET localhost:8025/api/v1/messages: total 0)
+2026-12-20T20:35:57Z step 2: generator ceiling run started (load_ceiling, --rate 1000000, 0.5 min, container /tmp)
+2026-12-20T20:36:30Z step 2: generator ceiling run ended
+2026-12-20T20:37:27Z step 2: bench_clean.py run started (job stopped)
+2026-12-20T20:41:16Z step 3: job start 1 requested (spark-submit stream_job.py --stream-name raw_events_v1, default log), console -> job_console_1.txt
+2026-12-20T20:41:16Z step 3: docker stats sampler start requested (every 5 s) -> docker_stats.csv
+2026-12-20T20:41:20Z step 3: job run 1 logged 'starting raw_events_v1'; 20:41:25Z 'stream raw_events_v1 started'
+2026-12-20T20:41:31Z step 3: sampler's first sample in docker_stats.csv
+2026-12-20T20:41:40Z step 3: status.py HEALTHY, nothing waiting (wait_drained.sh)
+2026-12-20T20:42:05Z x1: free disk on the landing volume before the step: 956809132 KiB
+2026-12-20T20:42:05Z x1: START generator (cohort load_x1, --rate 26  --minutes 3, container kloudkart_gen)
+2026-12-20T20:45:10Z x1: END generator, exit code 0
+2026-12-20T20:45:11Z x1: DRAINED 2026-12-20T20:45:10Z
+2026-12-20T20:45:41Z x1: 30 s idle done
+2026-12-20T20:46:05Z x3: free disk on the landing volume before the step: 956806204 KiB
+2026-12-20T20:46:05Z x3: START generator (cohort load_x3, --rate 79 --minutes 8, container kloudkart_gen); catch-up test: stop at 4:00, restart at 6:00
+2026-12-20T20:50:05Z x3: 4:00 graceful stop of the job requested (pkill -INT)
+2026-12-20T20:50:06Z x3: pkill exit code 0; job run 1 logged "stop requested" 20:50:06Z and "stream raw_events_v1 stopped (exit code 0)" 20:50:07Z; console exit code 0
+2026-12-20T20:52:08Z x3: 6:00 job restart requested (same command, stream raw_events_v1), console -> job_console_2.txt
+2026-12-20T20:50:44Z x3: alert logged healthy -> BREACHED and FIRE sent (45 files waiting, oldest events_000686_20261220T205002.csv waiting 42 s)
+2026-12-20T20:52:11Z x3: job run 2 logged 'starting raw_events_v1'; 20:52:17Z 'stream raw_events_v1 started'
+2026-12-20T20:52:28Z x3: catch-up batch 304 logged (138 files, 10562 rows; WARNING oldest file waited 145.8s, over the 30s bar: expected after a restart)
+2026-12-20T20:52:44Z x3: alert logged breached -> RESOLVED after 2 healthy checks and RESOLVED sent (breach lasted 120 s)
+2026-12-20T20:54:07Z x3: END generator, exit code 0
+2026-12-20T20:54:14Z x3: DRAINED 2026-12-20T20:54:13Z
+2026-12-20T20:54:44Z x3: 30 s idle done
+2026-12-20T20:55:14Z x3flash: free disk on the landing volume before the step: 956768404 KiB
+2026-12-20T20:55:14Z x3flash: START generator (cohort load_x3flash, --rate 158 --flash-sale --minutes 4, container kloudkart_gen)
+2026-12-20T20:59:16Z x3flash: END generator, exit code 0
+2026-12-20T20:59:23Z x3flash: DRAINED 2026-12-20T20:59:22Z
+2026-12-20T20:59:53Z x3flash: 30 s idle done
+2026-12-20T21:00:02Z x10: free disk on the landing volume before the step: 956730868 KiB
+2026-12-20T21:00:02Z x10: START generator (cohort load_x10, --rate 264  --minutes 4, container kloudkart_gen)
+2026-12-20T21:04:03Z x10: END generator, exit code 0
+2026-12-20T21:04:11Z x10: DRAINED 2026-12-20T21:04:10Z
+2026-12-20T21:04:41Z x10: 30 s idle done
+2026-12-20T21:05:29Z x20: free disk on the landing volume before the step: 956662796 KiB
+2026-12-20T21:05:29Z x20: START generator (cohort load_x20, --rate 528  --minutes 4, container kloudkart_gen)
+2026-12-20T21:09:30Z x20: END generator, exit code 0
+2026-12-20T21:09:38Z x20: DRAINED 2026-12-20T21:09:37Z
+2026-12-20T21:10:08Z x20: 30 s idle done
+2026-12-20T21:10:15Z x50: free disk on the landing volume before the step: 956543404 KiB
+2026-12-20T21:10:15Z x50: START generator (cohort load_x50, --rate 1320  --minutes 4, container kloudkart_gen)
+2026-12-20T21:14:17Z x50: END generator, exit code 0
+2026-12-20T21:14:24Z x50: DRAINED 2026-12-20T21:14:23Z
+2026-12-20T21:14:54Z x50: 30 s idle done
+2026-12-20T21:15:01Z x100: free disk on the landing volume before the step: 956169360 KiB
+2026-12-20T21:15:01Z x100: START generator (cohort load_x100, --rate 2640  --minutes 4, container kloudkart_gen)
+2026-12-20T21:19:03Z x100: END generator, exit code 0
+2026-12-20T21:19:12Z x100: DRAINED 2026-12-20T21:19:10Z
+2026-12-20T21:19:42Z x100: 30 s idle done
+2026-12-20T21:20:17Z x200: free disk on the landing volume before the step: 955502196 KiB
+2026-12-20T21:20:17Z x200: START generator (cohort load_x200, --rate 5280  --minutes 4, container kloudkart_gen)
+2026-12-20T21:24:19Z x200: END generator, exit code 0
+2026-12-20T21:28:02Z x200: DRAINED 2026-12-20T21:27:59Z
+2026-12-20T21:28:32Z x200: 30 s idle done
+2026-12-20T21:21:14Z x200: alert logged healthy -> BREACHED and FIRE sent (Mailpit 21:21:14.966Z: oldest file waiting 31 s)
+2026-12-20T21:28:15Z x200: alert logged breached -> RESOLVED after 2 healthy checks and RESOLVED sent (breach lasted 420 s)
+2026-12-20T21:29:14Z mid: free disk on the landing volume before the step: 954523456 KiB
+2026-12-20T21:29:14Z mid: START generator (cohort load_mid, --rate 3734  --minutes 4, container kloudkart_gen)
+2026-12-20T21:33:17Z mid: END generator, exit code 0
+2026-12-20T21:35:22Z mid: DRAINED 2026-12-20T21:35:20Z
+2026-12-20T21:35:53Z mid: 30 s idle done
+2026-12-20T21:36:46Z step 5: reconcile started (nothing waiting, job running)
+2026-12-20T21:38:14Z step 5: reconcile attempt 1 (job running, in the spark container) was killed: 'Killed', exit code 137, after listing 42072 feed files (reconcile_attempt1_job_running.txt)
+2026-12-20T21:38:32Z step 5: job checked after the memory event: running, 0 ERROR lines since 20:41:20Z, nothing waiting; graceful stop requested (pkill -INT)
+2026-12-20T21:38:35Z step 5: job run 2 logged 'stream raw_events_v1 stopped (exit code 0)'; console exit code 0
+2026-12-20T21:38:47Z step 5: reconcile attempt 2 started (job stopped, nothing waiting)
+2026-12-20T21:39:54Z step 5: reconcile attempt 2 ended: exit code: 0
+2026-12-20T21:40:12Z step 5: sampler stop requested
+2026-12-20T21:40:24Z step 5: sampler stopped; last sample 2026-12-20T21:40:10Z
+2026-12-20T21:40:35Z step 5: final status.py: STOPPED, nothing waiting, current stream raw_events_v1, last batch 587 (final_status.txt); Mailpit total 6 (alert_emails.txt)
+2026-12-20T21:40:36Z step 5: docker stop kloudkart_alert requested
+2026-12-20T21:40:38Z step 5: alert stopped (log 'stopped (exit code 0)'); mailpit stopped (both were started in step 0)

@@ -1,0 +1,19 @@
+2026-12-20T20:37:28Z INFO bench_clean started
+2026-12-20T20:37:28Z INFO pinned to CPU 0
+2026-12-20T20:37:28Z INFO read 400 file(s) into memory (not timed)
+landing folder:    /opt/kloudkart/landing
+files available:   400 (sequence order, sequence <= 401)
+max data lines:    50000
+pinned to CPU:     0
+python:            3.10.12
+
+repeat  data_lines  all_lines  files  kept  seconds  lines_per_second
+     1       31657      32048    400  31324    0.695            45,535
+     2       31657      32048    400  31324    0.679            46,592
+     3       31657      32048    400  31324    0.643            49,201
+
+median seconds:          0.679
+median lines per second: 46,592 (data lines / seconds, one process, one CPU)
+median microseconds per data line: 21.5
+2026-12-20T20:37:30Z INFO finished in 2.0 s, exit code 0
+exit code: 0

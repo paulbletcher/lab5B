@@ -1,0 +1,32 @@
+\echo read-only end-of-test snapshot
+read-only end-of-test snapshot
+BEGIN READ ONLY;
+BEGIN
+SELECT now() AS checked_at;
+          checked_at           
+-------------------------------
+ 2026-12-20 21:40:47.082179+00
+(1 row)
+
+SELECT 'raw_events' AS tbl, count(*) FROM raw_events
+UNION ALL SELECT 'quarantine', count(*) FROM quarantine
+UNION ALL SELECT 'scoreboard', count(*) FROM scoreboard
+UNION ALL SELECT 'pipeline_metrics', count(*) FROM pipeline_metrics
+UNION ALL SELECT 'pipeline_file_metrics', count(*) FROM pipeline_file_metrics;
+          tbl          |  count  
+-----------------------+---------
+ raw_events            | 3326141
+ quarantine            |   55728
+ scoreboard            |    1250
+ pipeline_metrics      |     588
+ pipeline_file_metrics |   42072
+(5 rows)
+
+SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size, pg_database_size(current_database()) AS db_size_bytes;
+ db_size | db_size_bytes 
+---------+---------------
+ 1396 MB |    1464171543
+(1 row)
+
+COMMIT;
+COMMIT

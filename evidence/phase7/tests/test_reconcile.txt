@@ -1,0 +1,39 @@
+# test_reconcile.py, 2026-12-20T20:35:48Z
+test_exit_codes (__main__.ExitCodeTests) ... ok
+test_half_read_file (__main__.FailureTests) ... ok
+test_id_in_both_tables (__main__.FailureTests) ... ok
+test_id_or_line_twice_in_quarantine (__main__.FailureTests) ... ok
+test_inserted_count_differs_from_table (__main__.FailureTests) ... ok
+test_invented_quarantine_row_without_id (__main__.FailureTests) ... ok
+test_invented_raw_events_row (__main__.FailureTests) ... ok
+test_lost_line_is_not_a_duplicate (__main__.FailureTests) ... ok
+test_lost_line_names_file_and_line (__main__.FailureTests) ... ok
+test_metrics_for_a_file_not_in_the_feed (__main__.FailureTests) ... ok
+test_problem_word_singular_and_plural (__main__.FailureTests) ... ok
+test_row_from_a_file_not_in_the_feed (__main__.FailureTests) ... ok
+test_scoreboard_cell_wrong_and_totals (__main__.FailureTests) ... ok
+test_scoreboard_value_differs_with_count_equal (__main__.FailureTests) ... ok
+test_too_late_metrics_differ (__main__.FailureTests) ... ok
+test_undecodable_file_fails (__main__.FailureTests) ... ok
+test_file_name_from_uri (__main__.FeedReadingTests) ... ok
+test_first_field (__main__.FeedReadingTests) ... ok
+test_form_feed_and_line_separator_do_not_split (__main__.FeedReadingTests) ... ok
+test_header_detection (__main__.FeedReadingTests) ... ok
+test_split_agrees_with_the_job (__main__.FeedReadingTests) ... ok
+test_cross_file_duplicate (__main__.PassingShapesTests) ... ok
+test_drill_rerun_attempt_passes_and_is_listed (__main__.PassingShapesTests) ... ok
+test_file_without_header_counts_every_line (__main__.PassingShapesTests) ... ok
+test_header_only_file (__main__.PassingShapesTests) ... ok
+test_headers_with_and_without_variant_are_not_data (__main__.PassingShapesTests) ... ok
+test_pending_file_not_checked (__main__.PassingShapesTests) ... ok
+test_pending_file_not_read_at_all (__main__.PassingShapesTests) ... ok
+test_two_identical_lines_without_id (__main__.PassingShapesTests) ... ok
+test_all_checks_pass (__main__.WorkedExampleTests) ... ok
+test_summary_numbers (__main__.WorkedExampleTests) ... ok
+test_summary_value_line (__main__.WorkedExampleTests) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.008s
+
+OK
+exit code: 0

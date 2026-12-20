@@ -1,0 +1,74 @@
+\echo read-only preflight snapshot
+read-only preflight snapshot
+BEGIN READ ONLY;
+BEGIN
+SELECT now() AS checked_at;
+          checked_at           
+-------------------------------
+ 2026-12-20 20:32:49.750905+00
+(1 row)
+
+SELECT 'raw_events' AS tbl, count(*) FROM raw_events
+UNION ALL SELECT 'quarantine', count(*) FROM quarantine
+UNION ALL SELECT 'scoreboard', count(*) FROM scoreboard
+UNION ALL SELECT 'pipeline_metrics', count(*) FROM pipeline_metrics
+UNION ALL SELECT 'pipeline_file_metrics', count(*) FROM pipeline_file_metrics;
+          tbl          | count 
+-----------------------+-------
+ raw_events            | 30788
+ quarantine            |   536
+ scoreboard            |   403
+ pipeline_metrics      |   219
+ pipeline_file_metrics |   400
+(5 rows)
+
+\d raw_events
+                          Table "public.raw_events"
+     Column      |           Type           | Collation | Nullable | Default 
+-----------------+--------------------------+-----------+----------+---------
+ event_id        | text                     |           | not null | 
+ event_time      | timestamp with time zone |           | not null | 
+ session_id      | text                     |           |          | 
+ customer_id     | text                     |           |          | 
+ product_id      | integer                  |           |          | 
+ category        | text                     |           | not null | 
+ category_source | text                     |           | not null | 
+ event_type      | text                     |           | not null | 
+ quantity        | integer                  |           | not null | 
+ unit_price_ghs  | numeric(12,2)            |           | not null | 
+ currency        | text                     |           | not null | 
+ device          | text                     |           |          | 
+ city            | text                     |           |          | 
+ ab_variant      | text                     |           |          | 
+ raw_line        | text                     |           | not null | 
+ source_file     | text                     |           | not null | 
+ file_landed_at  | timestamp with time zone |           | not null | 
+ loaded_at       | timestamp with time zone |           | not null | now()
+ loaded_batch_id | bigint                   |           | not null | 
+Indexes:
+    "raw_events_pkey" PRIMARY KEY, btree (event_id)
+    "raw_events_event_time_idx" btree (event_time)
+    "raw_events_source_file_idx" btree (source_file)
+Check constraints:
+    "raw_events_ab_variant_check" CHECK (ab_variant <> ''::text)
+    "raw_events_category_source_check" CHECK (category_source = ANY (ARRAY['product'::text, 'text'::text, 'none'::text]))
+    "raw_events_check" CHECK ((category = 'unknown'::text) = (category_source = 'none'::text))
+    "raw_events_check1" CHECK (category_source <> 'product'::text OR product_id IS NOT NULL)
+    "raw_events_currency_check" CHECK (currency = ANY (ARRAY['GHS'::text, 'GHp'::text]))
+    "raw_events_customer_id_check" CHECK (customer_id <> ''::text)
+    "raw_events_event_id_check" CHECK (event_id <> ''::text)
+    "raw_events_event_type_check" CHECK (event_type = ANY (ARRAY['view'::text, 'add_to_cart'::text, 'purchase'::text]))
+    "raw_events_quantity_check" CHECK (quantity > 0)
+    "raw_events_session_id_check" CHECK (session_id <> ''::text)
+    "raw_events_unit_price_ghs_check" CHECK (unit_price_ghs >= 0::numeric)
+Foreign-key constraints:
+    "raw_events_category_fkey" FOREIGN KEY (category) REFERENCES categories(category)
+
+SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size, pg_database_size(current_database()) AS db_size_bytes;
+ db_size | db_size_bytes 
+---------+---------------
+ 22 MB   |      22805527
+(1 row)
+
+COMMIT;
+COMMIT

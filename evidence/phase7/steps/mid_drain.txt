@@ -1,0 +1,16 @@
+2026-12-20T21:33:17Z not settled 62, not processed 3527; BEHIND: the job is running and the oldest waiting file is 80 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:33:26Z not settled 0, not processed 3589; BEHIND: the job is running and the oldest waiting file is 89 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:33:35Z not settled 0, not processed 3589; BEHIND: the job is running and the oldest waiting file is 97 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:33:45Z not settled 0, not processed 3589; BEHIND: the job is running and the oldest waiting file is 108 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:33:56Z not settled 0, not processed 3589; BEHIND: the job is running and the oldest waiting file is 118 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:34:05Z not settled 0, not processed 3589; STUCK: the job is running but the oldest waiting file is 128 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:34:15Z not settled 0, not processed 3589; STUCK: the job is running but the oldest waiting file is 137 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:34:24Z not settled 0, not processed 3589; STUCK: the job is running but the oldest waiting file is 146 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:34:31Z not settled 0, not processed 3589; STUCK: the job is running but the oldest waiting file is 154 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:34:40Z not settled 0, not processed 3589; STUCK: the job is running but the oldest waiting file is 162 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:34:47Z not settled 0, not processed 715; BEHIND: the job is running and the oldest waiting file is 107 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:34:56Z not settled 0, not processed 715; BEHIND: the job is running and the oldest waiting file is 117 s old (30-120 s: often normal right after a restart or a big first batch; run status.py again in a minute)
+2026-12-20T21:35:05Z not settled 0, not processed 715; STUCK: the job is running but the oldest waiting file is 125 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:35:13Z not settled 0, not processed 715; STUCK: the job is running but the oldest waiting file is 133 s old (over 120 s): see the runbook, 'Check health'
+2026-12-20T21:35:20Z not settled 0, not processed 0; HEALTHY: the job is running and no file has waited 30 s or more without being committed
+DRAINED 2026-12-20T21:35:20Z

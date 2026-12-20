@@ -1,7 +1,9 @@
 """Unit tests for the counting step of jobs/common/writer.py (count_outcomes,
-total) and the late-data rule (is_too_late, touched_minutes; decision 4.2).
-Pure Python: no database is needed. The SQL itself is tested against
-PostgreSQL separately.
+total), the late-data rule (is_too_late, touched_minutes; decision 4.2) and
+the per-batch time split (StepTimer, format_time_split, write_batch's
+timings_ms; Phase 7). Pure Python: no database is needed (write_batch runs
+against a fake connection). The SQL itself is tested against PostgreSQL
+separately.
 
 Plain unittest (built into Python). Run inside the container:
 
@@ -18,8 +20,10 @@ from pathlib import Path
 # directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from common.writer import (Counts, count_outcomes, is_too_late,  # noqa: E402
-                           total, touched_minutes)
+from common.writer import (STAMP_COMMITTED_AT, TIMING_STEPS,  # noqa: E402
+                           Counts, StepTimer, count_outcomes,
+                           format_time_split, is_too_late, total,
+                           touched_minutes, write_batch)
 
 UTC = dt.timezone.utc
 LATE = dt.timedelta(minutes=30)
@@ -195,6 +199,135 @@ class TouchedMinutesTests(unittest.TestCase):
 
     def test_no_rows_touch_nothing(self):
         self.assertEqual(touched_minutes([], LATE), [])
+
+
+# ------------------------------------------------ the time split (Phase 7)
+
+class FakeClock:
+    """A perf_counter stand-in that returns the given readings in order."""
+
+    def __init__(self, *readings):
+        self.readings = list(readings)
+
+    def __call__(self):
+        return self.readings.pop(0)
+
+
+class StepTimerTests(unittest.TestCase):
+    def test_laps_are_milliseconds_since_the_previous_lap(self):
+        timer = StepTimer(FakeClock(10.0, 10.25, 10.3))
+        timer.lap("write")
+        timer.lap("recount")
+        self.assertAlmostEqual(timer.ms["write"], 250.0)
+        self.assertAlmostEqual(timer.ms["recount"], 50.0)
+
+    def test_the_same_step_twice_adds_up(self):
+        timer = StepTimer(FakeClock(0.0, 0.010, 0.012))
+        timer.lap("metrics_commit")
+        timer.lap("metrics_commit")
+        self.assertAlmostEqual(timer.ms["metrics_commit"], 12.0)
+
+
+class FormatTimeSplitTests(unittest.TestCase):
+    def test_whole_milliseconds_in_a_fixed_order(self):
+        text = format_time_split(812.4, {"write": 95.6, "recount": 14.0,
+                                         "metrics_commit": 6.2})
+        self.assertEqual(text, "split ms: driver 812, write 96, recount 14, "
+                               "metrics+commit 6")
+
+    def test_a_missing_step_shows_as_zero(self):
+        self.assertEqual(format_time_split(1.0, {}),
+                         "split ms: driver 1, write 0, recount 0, metrics+commit 0")
+
+    def test_the_steps_are_the_ones_the_writer_times(self):
+        self.assertEqual(TIMING_STEPS, ("write", "recount", "metrics_commit"))
+
+
+class FakeCursor:
+    """Just enough of a psycopg cursor for write_batch on an empty batch:
+    every INSERT reports nothing back, the metrics row gets ID 7."""
+
+    def __init__(self, committed_at):
+        self.committed_at = committed_at
+        self.last_sql = ""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params=None):
+        self.last_sql = sql
+
+    def executemany(self, sql, rows):
+        self.last_sql = sql
+
+    def copy(self, sql):
+        cursor = self
+
+        class Copy:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def write_row(self, row):
+                cursor.last_sql = "COPY"
+        return Copy()
+
+    def fetchall(self):
+        return []
+
+    def fetchone(self):
+        if self.last_sql == STAMP_COMMITTED_AT:
+            return (self.committed_at,)
+        return (7,)
+
+
+class FakeConnection:
+    """A connection whose transaction() 'commits' on leaving the with-block;
+    the commit is when the test's fake clock is read for the last lap."""
+
+    def __init__(self, committed_at):
+        self.cur = FakeCursor(committed_at)
+        self.committed = False
+
+    def cursor(self):
+        return self.cur
+
+    def transaction(self):
+        conn = self
+
+        class Transaction:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, *exc):
+                conn.committed = exc_type is None
+                return False
+        return Transaction()
+
+
+class WriteBatchTimingTests(unittest.TestCase):
+    def test_timings_cover_the_three_database_steps_and_the_commit(self):
+        committed_at = dt.datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+        conn = FakeConnection(committed_at)
+        # readings: timer made, write lap, recount lap, metrics lap (inside
+        # the transaction), and the COMMIT lap after it closed
+        clock = FakeClock(100.0, 100.040, 100.050, 100.056, 100.059)
+        result = write_batch(conn, "raw_events_v1", 1, committed_at,
+                             {F13: committed_at}, [], Counter(), clock=clock)
+        self.assertTrue(conn.committed)
+        self.assertEqual(set(result["timings_ms"]), set(TIMING_STEPS))
+        self.assertAlmostEqual(result["timings_ms"]["write"], 40.0)
+        self.assertAlmostEqual(result["timings_ms"]["recount"], 10.0)
+        # 6 ms of metrics inside the transaction + 3 ms of COMMIT
+        self.assertAlmostEqual(result["timings_ms"]["metrics_commit"], 9.0)
+        # the counts are unchanged by timing: an empty file, nothing read
+        self.assertEqual(result["batch"], Counts())
+        self.assertEqual(result["committed_at"], committed_at)
 
 
 if __name__ == "__main__":

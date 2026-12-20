@@ -1,0 +1,14 @@
+cohort   : load_x3flash
+landing  : /opt/kloudkart/landing
+duration : 4 min, paced to ~158 events/s  [FLASH SALE]
+Ctrl-C to stop.
+
+  50 batches, 8040 rows, 158 events/s so far
+  100 batches, 16192 rows, 158 events/s so far
+  150 batches, 25115 rows, 158 events/s so far
+  200 batches, 33208 rows, 158 events/s so far
+
+achieved 158 events/s against a target of 158, over 240.5s. Well short of the target means the generator itself is the bottleneck.
+
+229 file(s), 37997 row(s) written.
+Row counts are per file as written. What reaches your tables is your problem to account for.

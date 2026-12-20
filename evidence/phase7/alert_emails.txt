@@ -1,0 +1,9 @@
+# Mailpit messages at the end of Phase 7 (GET localhost:8025/api/v1/messages), subjects and times only, oldest first
+# before the test: 0 messages (mailpit_before.json)
+total 6
+2026-12-20T20:50:44.713Z [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 42 s
+2026-12-20T20:52:44.704Z [RESOLVED] Kloud Kart scoreboard is fresh again
+2026-12-20T21:21:14.966Z [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 31 s
+2026-12-20T21:28:15.029Z [RESOLVED] Kloud Kart scoreboard is fresh again
+2026-12-20T21:30:30.25Z [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 43 s
+2026-12-20T21:35:30.331Z [RESOLVED] Kloud Kart scoreboard is fresh again
