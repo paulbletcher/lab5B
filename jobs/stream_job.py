@@ -128,10 +128,13 @@ def make_batch_handler(settings: Settings):
         oldest_wait = (result["committed_at"] - min(batch.files.values())).total_seconds()
         took = (dt.datetime.now(dt.timezone.utc) - started).total_seconds()
         log.info("batch %d: %d file(s), %d rows read = %d inserted + %d duplicate "
-                 "+ %d quarantined; %d header line(s); %d unusable product ID(s); "
+                 "+ %d quarantined; %d too late for the scoreboard; "
+                 "%d scoreboard minute(s) recounted; %d header line(s); "
+                 "%d unusable product ID(s); "
                  "oldest file waited %.1fs; batch took %.1fs",
                  batch_id, len(batch.files), c.read, c.inserted, c.duplicate,
-                 c.quarantined, sum(batch.headers.values()),
+                 c.quarantined, c.too_late, result["scoreboard_minutes"],
+                 sum(batch.headers.values()),
                  sum(batch.unusable_product_ids.values()), oldest_wait, took)
         if oldest_wait > FRESHNESS_BAR_S:
             log.warning("batch %d: oldest file waited %.1fs, over the %ds bar",

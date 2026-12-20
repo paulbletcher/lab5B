@@ -6,6 +6,7 @@ Plain unittest (built into Python). Run inside the container:
 """
 
 import contextlib
+import datetime as dt
 import io
 import sys
 import unittest
@@ -15,7 +16,7 @@ from pathlib import Path
 # directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from common.config import parse_settings  # noqa: E402
+from common.config import LATE_THRESHOLD, parse_settings  # noqa: E402
 
 ENV = {"LANDING_DIR": "/opt/kloudkart/landing", "CHECKPOINT_DIR": "/opt/kloudkart/checkpoints"}
 
@@ -50,6 +51,11 @@ class ConfigTests(unittest.TestCase):
         # brief: no password in code; psycopg reads PG* variables itself
         s = parse_settings([], dict(ENV, PGPASSWORD="secret"))
         self.assertNotIn("secret", repr(s))
+
+    def test_late_threshold_is_30_minutes(self):
+        # decision 4.2 (ADR-003): a constant, not an option, so the live
+        # update, the Drill 2 rebuild and the reconcile all use one value
+        self.assertEqual(LATE_THRESHOLD, dt.timedelta(minutes=30))
 
 
 if __name__ == "__main__":

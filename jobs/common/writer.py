@@ -9,8 +9,12 @@ Steps, all inside one transaction:
   3. Insert the broken rows into quarantine, skipping IDs already in
      raw_events and repeats of the same row (ON CONFLICT). RETURNING again.
   4. Count, per file: every row read is inserted, a duplicate or quarantined
-     (decision 2.3). count_outcomes() is plain Python, unit-tested.
-     (Phase 4 adds the scoreboard here, from step 2's RETURNING rows only.)
+     (decision 2.3), and how many inserted rows are too late for the
+     scoreboard (decision 4.2, ADR-003). count_outcomes() is plain Python,
+     unit-tested. Then recount the scoreboard: step 2's RETURNING rows only
+     say WHICH minutes changed; those minutes are recounted from raw_events
+     and their cells overwritten, never added to (decision 4.1, ADR-002).
+     No new rows, no minutes touched, nothing runs.
   5. Write pipeline_metrics and pipeline_file_metrics. Their CHECKs refuse
      counts that don't add up.
   6. Stamp committed_at with PostgreSQL's clock as the very last statement,
@@ -29,6 +33,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from common.batch import row_key
+from common.config import LATE_THRESHOLD
 
 # ------------------------------------------------------------------ the SQL
 
@@ -96,7 +101,7 @@ WHERE s.kind = 'clean'
   AND NOT EXISTS (SELECT 1 FROM quarantine q WHERE q.event_id = s.event_id)
 ORDER BY s.row_no
 ON CONFLICT (event_id) DO NOTHING
-RETURNING event_id
+RETURNING event_id, event_time, file_landed_at
 """
 
 # ON CONFLICT DO NOTHING with no target covers both unique indexes on
@@ -114,27 +119,51 @@ ON CONFLICT DO NOTHING
 RETURNING event_id, raw_line
 """
 
+# Step 4's scoreboard recount: SET, not add (decision 4.1, ADR-002). For each
+# touched minute, count the on-time raw_events rows (decision 4.2) and
+# overwrite the cell, so running it twice gives the same answer and a wrong
+# cell repairs itself. It is a separate statement after the insert, in the
+# same transaction, so it sees the new rows (decision 2.16's lesson: a
+# statement can't see its own writes). The range join, not
+# date_trunc(...) IN (...), lets PostgreSQL use the event_time index.
+# Written so that the same query, given every minute of a day, is the Drill 2
+# rebuild and the Phase 5 reconcile recount: one query, not two that must
+# agree. Rows are only ever inserted into raw_events, so a touched cell's
+# count never needs to go down (no cell has to be deleted).
+RECOUNT_MINUTES = """
+INSERT INTO scoreboard (window_start, category, event_type, event_count, updated_at)
+SELECT m.window_start, r.category, r.event_type, count(*), clock_timestamp()
+FROM unnest(%(minutes)s::timestamptz[]) AS m(window_start)
+JOIN raw_events r
+  ON r.event_time >= m.window_start
+ AND r.event_time <  m.window_start + interval '1 minute'
+WHERE r.file_landed_at - r.event_time <= %(late)s
+GROUP BY m.window_start, r.category, r.event_type
+ON CONFLICT (window_start, category, event_type)
+DO UPDATE SET event_count = EXCLUDED.event_count, updated_at = EXCLUDED.updated_at
+"""
+
 # committed_at is first set to the current clock and stamped again as the
 # very last statement (STAMP_COMMITTED_AT), because the row must exist before
 # the per-file rows that point to it.
 INSERT_METRICS = """
 INSERT INTO pipeline_metrics (
     stream_name, batch_id, batch_started_at, committed_at, files,
-    rows_read, rows_inserted, rows_duplicate, rows_quarantined,
+    rows_read, rows_inserted, rows_duplicate, rows_quarantined, rows_too_late,
     oldest_file_landed_at, newest_file_landed_at)
 VALUES (%(stream_name)s, %(batch_id)s, %(batch_started_at)s, clock_timestamp(),
         %(files)s, %(rows_read)s, %(rows_inserted)s, %(rows_duplicate)s,
-        %(rows_quarantined)s, %(oldest)s, %(newest)s)
+        %(rows_quarantined)s, %(rows_too_late)s, %(oldest)s, %(newest)s)
 RETURNING metric_id
 """
 
 INSERT_FILE_METRICS = """
 INSERT INTO pipeline_file_metrics (
     metric_id, source_file, file_landed_at,
-    rows_read, rows_inserted, rows_duplicate, rows_quarantined)
+    rows_read, rows_inserted, rows_duplicate, rows_quarantined, rows_too_late)
 VALUES (%(metric_id)s, %(source_file)s, %(file_landed_at)s,
         %(rows_read)s, %(rows_inserted)s, %(rows_duplicate)s,
-        %(rows_quarantined)s)
+        %(rows_quarantined)s, %(rows_too_late)s)
 """
 
 # Decision 3.7: the true commit time can't be known inside the transaction,
@@ -148,30 +177,64 @@ RETURNING committed_at
 """
 
 
+# ------------------------------------------------------------ late data
+
+def is_too_late(event_time: dt.datetime, file_landed_at: dt.datetime,
+                threshold: dt.timedelta) -> bool:
+    """Decision 4.2 (ADR-003): too late for the scoreboard if the file landed
+    MORE than threshold after the event. Lateness is measured to when the file
+    landed, not to when the job processed it, so a job outage never makes
+    events late. Exactly threshold is on time; an event_time after landing
+    (negative lateness) is on time. The only copy of this rule in Python;
+    RECOUNT_MINUTES has the same rule in SQL."""
+    return file_landed_at - event_time > threshold
+
+
+def touched_minutes(returned_rows, late_threshold: dt.timedelta) -> list[dt.datetime]:
+    """The minutes (UTC, seconds zeroed) the scoreboard must recount, from
+    the (event_time, file_landed_at) of the rows raw_events reported back.
+    Too-late rows touch nothing: they are not on the scoreboard, so their
+    minute's cells can't have changed. Deduplicated and sorted."""
+    minutes = {
+        event_time.astimezone(dt.timezone.utc).replace(second=0, microsecond=0)
+        for event_time, file_landed_at in returned_rows
+        if not is_too_late(event_time, file_landed_at, late_threshold)
+    }
+    return sorted(minutes)
+
+
 # ---------------------------------------------------------------- counting
 
 @dataclass
 class Counts:
     """What happened to the rows of one file, or of a whole batch.
-    read = inserted + duplicate + quarantined, always (decision 2.3)."""
+    read = inserted + duplicate + quarantined, always (decision 2.3).
+    too_late is NOT a fourth bucket: it is the part of inserted left off the
+    scoreboard (decision 4.2), so 0 <= too_late <= inserted."""
     read: int = 0
     inserted: int = 0
     duplicate: int = 0
     quarantined: int = 0
+    too_late: int = 0
 
     def add(self, other: "Counts") -> None:
         self.read += other.read
         self.inserted += other.inserted
         self.duplicate += other.duplicate
         self.quarantined += other.quarantined
+        self.too_late += other.too_late
 
     def adds_up(self) -> bool:
         return self.read == self.inserted + self.duplicate + self.quarantined
 
+    def too_late_fits(self) -> bool:
+        return 0 <= self.too_late <= self.inserted
+
 
 def count_outcomes(files: list[str], kept: list[dict], in_batch_duplicates: Counter,
                    inserted: set[tuple[str, str]],
-                   quarantined: set[tuple[str, str]]) -> dict[str, Counts]:
+                   quarantined: set[tuple[str, str]],
+                   too_late: set[tuple[str, str]]) -> dict[str, Counts]:
     """Per file: how many rows were read, inserted, duplicates, quarantined.
 
     files               - every file in the batch, including any with no rows
@@ -180,6 +243,8 @@ def count_outcomes(files: list[str], kept: list[dict], in_batch_duplicates: Coun
     in_batch_duplicates - rows first_copies dropped, per file
     inserted            - row_key of each row raw_events reported back
     quarantined         - row_key of each row quarantine reported back
+    too_late            - row_key of each inserted row that is too late for
+                          the scoreboard (decision 4.2); a subset of inserted
 
     A kept row that was neither inserted nor quarantined was skipped by the
     database because its ID (or raw line) was already used in an earlier
@@ -195,6 +260,8 @@ def count_outcomes(files: list[str], kept: list[dict], in_batch_duplicates: Coun
         key = row_key(row)
         if row["kind"] == "clean" and key in inserted:
             c.inserted += 1
+            if key in too_late:
+                c.too_late += 1
         elif row["kind"] == "quarantine" and key in quarantined:
             c.quarantined += 1
         else:
@@ -219,7 +286,8 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
     transaction. The caller commits (write_batch) or, in tests, rolls back.
 
     files maps each file in the batch to its landing time (file modification
-    time). Returns the batch's counts and its committed_at stamp.
+    time). Returns the batch's counts, how many scoreboard minutes were
+    recounted and its committed_at stamp.
     """
     # 1. stage
     cur.execute(CREATE_STAGE)
@@ -229,19 +297,31 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
 
     # 2. raw_events
     cur.execute(INSERT_RAW_EVENTS, {"batch_id": batch_id})
-    inserted = {("id", event_id) for (event_id,) in cur.fetchall()}
+    returned = cur.fetchall()
+    inserted = {("id", event_id) for event_id, _, _ in returned}
+    # the times are kept for step 4 (too-late rows and touched minutes)
+    too_late = {("id", event_id) for event_id, event_time, file_landed_at in returned
+                if is_too_late(event_time, file_landed_at, LATE_THRESHOLD)}
+    times = [(event_time, file_landed_at) for _, event_time, file_landed_at in returned]
 
     # 3. quarantine
     cur.execute(INSERT_QUARANTINE, {"batch_id": batch_id})
     quarantined = {row_key({"event_id": event_id, "raw_line": raw_line})
                    for event_id, raw_line in cur.fetchall()}
 
-    # 4. count (Phase 4: scoreboard from `inserted` goes here)
-    per_file = count_outcomes(list(files), kept, in_batch_duplicates, inserted, quarantined)
+    # 4. count, then recount the touched scoreboard minutes (ADR-002/003)
+    per_file = count_outcomes(list(files), kept, in_batch_duplicates, inserted,
+                              quarantined, too_late)
     batch = total(per_file)
     if not all(c.adds_up() for c in per_file.values()):
         # can't happen by construction; the CHECKs would refuse it anyway
         raise RuntimeError(f"batch {batch_id}: counts don't add up: {per_file}")
+    if not all(c.too_late_fits() for c in per_file.values()):
+        # can't happen by construction; the CHECKs would refuse it anyway
+        raise RuntimeError(f"batch {batch_id}: too_late outside 0..inserted: {per_file}")
+    minutes = touched_minutes(times, LATE_THRESHOLD)
+    if minutes:   # nothing new inserted on time: no cell can have changed
+        cur.execute(RECOUNT_MINUTES, {"minutes": minutes, "late": LATE_THRESHOLD})
 
     # 5. metrics
     landed = list(files.values())
@@ -250,6 +330,7 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
         "batch_started_at": batch_started_at, "files": len(files),
         "rows_read": batch.read, "rows_inserted": batch.inserted,
         "rows_duplicate": batch.duplicate, "rows_quarantined": batch.quarantined,
+        "rows_too_late": batch.too_late,
         "oldest": min(landed) if landed else None,
         "newest": max(landed) if landed else None,
     })
@@ -257,7 +338,8 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
     cur.executemany(INSERT_FILE_METRICS, [
         {"metric_id": metric_id, "source_file": f, "file_landed_at": files[f],
          "rows_read": c.read, "rows_inserted": c.inserted,
-         "rows_duplicate": c.duplicate, "rows_quarantined": c.quarantined}
+         "rows_duplicate": c.duplicate, "rows_quarantined": c.quarantined,
+         "rows_too_late": c.too_late}
         for f, c in per_file.items()
     ])
 
@@ -265,7 +347,7 @@ def write_batch_rows(cur, stream_name: str, batch_id: int,
     cur.execute(STAMP_COMMITTED_AT, {"metric_id": metric_id})
     (committed_at,) = cur.fetchone()
     return {"metric_id": metric_id, "batch": batch, "per_file": per_file,
-            "committed_at": committed_at}
+            "scoreboard_minutes": len(minutes), "committed_at": committed_at}
 
 
 def write_batch(conn, stream_name: str, batch_id: int,

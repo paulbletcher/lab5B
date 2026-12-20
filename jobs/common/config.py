@@ -7,6 +7,7 @@ PG* environment variables (PGHOST, PGUSER, PGPASSWORD, ...) itself.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import os
 import re
 from dataclasses import dataclass
@@ -15,6 +16,14 @@ from pathlib import Path
 DEFAULT_STREAM_NAME = "raw_events_v1"
 DEFAULT_TRIGGER_SECONDS = 5          # decision 3.9
 STREAM_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+# Decision 4.2 (ADR-003): an event whose file landed more than this long after
+# its event_time is stored in raw_events but left off the scoreboard.
+# Deliberately a constant, NOT a command-line option: the live scoreboard
+# update, the Drill 2 rebuild and the reconcile check must all use the same
+# value, or they would disagree. Changing it is a code change followed by a
+# scoreboard rebuild.
+LATE_THRESHOLD = dt.timedelta(minutes=30)
 
 
 @dataclass(frozen=True)

@@ -358,7 +358,9 @@ END $$;
 
 -- Test 10: pipeline_metrics rejects counts that don't add up and accepts
 -- ones that do; pipeline_file_metrics rejects counts that don't add up and a
--- metric_id that doesn't exist (identity values are never negative).
+-- metric_id that doesn't exist (identity values are never negative). Both
+-- tables reject rows_too_late > rows_inserted and accept rows_too_late =
+-- rows_inserted: too-late rows are part of the inserted ones (decision 4.2).
 DO $$
 DECLARE
     mid    bigint;
@@ -380,6 +382,22 @@ BEGIN
         failed := failed || 'pipeline_metrics rejected 100 = 90 + 6 + 4'::text;
     END IF;
 
+    IF NOT pg_temp.is_rejected($q$
+        INSERT INTO pipeline_metrics (stream_name, batch_id, batch_started_at, committed_at,
+            files, rows_read, rows_inserted, rows_duplicate, rows_quarantined, rows_too_late)
+        VALUES ('test-constraints', -3, '1999-01-01 00:00:00+00', '1999-01-01 00:00:05+00',
+            1, 100, 90, 6, 4, 91)$q$) THEN
+        failed := failed || 'pipeline_metrics accepted rows_too_late 91 > rows_inserted 90'::text;
+    END IF;
+
+    IF pg_temp.is_rejected($q$
+        INSERT INTO pipeline_metrics (stream_name, batch_id, batch_started_at, committed_at,
+            files, rows_read, rows_inserted, rows_duplicate, rows_quarantined, rows_too_late)
+        VALUES ('test-constraints', -4, '1999-01-01 00:00:00+00', '1999-01-01 00:00:05+00',
+            1, 100, 90, 6, 4, 90)$q$) THEN
+        failed := failed || 'pipeline_metrics rejected rows_too_late 90 = rows_inserted 90'::text;
+    END IF;
+
     SELECT metric_id INTO mid FROM pipeline_metrics
     WHERE stream_name = 'test-constraints' AND batch_id = -2;
 
@@ -399,6 +417,20 @@ BEGIN
             VALUES (%s, 'TEST-ONLY_file_a.csv', '1999-01-01 00:00:00+00', 10, 6, 3, 1)$q$, mid)) THEN
             failed := failed || 'pipeline_file_metrics rejected 10 = 6 + 3 + 1'::text;
         END IF;
+
+        IF NOT pg_temp.is_rejected(format($q$
+            INSERT INTO pipeline_file_metrics (metric_id, source_file, file_landed_at,
+                rows_read, rows_inserted, rows_duplicate, rows_quarantined, rows_too_late)
+            VALUES (%s, 'TEST-ONLY_file_c.csv', '1999-01-01 00:00:00+00', 10, 6, 3, 1, 7)$q$, mid)) THEN
+            failed := failed || 'pipeline_file_metrics accepted rows_too_late 7 > rows_inserted 6'::text;
+        END IF;
+
+        IF pg_temp.is_rejected(format($q$
+            INSERT INTO pipeline_file_metrics (metric_id, source_file, file_landed_at,
+                rows_read, rows_inserted, rows_duplicate, rows_quarantined, rows_too_late)
+            VALUES (%s, 'TEST-ONLY_file_d.csv', '1999-01-01 00:00:00+00', 10, 6, 3, 1, 6)$q$, mid)) THEN
+            failed := failed || 'pipeline_file_metrics rejected rows_too_late 6 = rows_inserted 6'::text;
+        END IF;
     END IF;
 
     IF NOT pg_temp.is_rejected($q$
@@ -408,16 +440,18 @@ BEGIN
         failed := failed || 'pipeline_file_metrics accepted metric_id -1'::text;
     END IF;
 
-    PERFORM pg_temp.report(10, 'metrics must add up; file metrics need an existing batch', failed);
+    PERFORM pg_temp.report(10, 'metrics must add up; too_late <= inserted; file metrics need an existing batch', failed);
 END $$;
 
 -- ---------------------------------------------------------------------------
 -- Scoreboard (finding 2: counts must not be inflated)
 -- ---------------------------------------------------------------------------
 
--- Test 11: adding 2 then 3 to the same minute, category and event type with
--- an upsert leaves one row holding 5. A plain second INSERT of the same cell
--- is rejected by the primary key.
+-- Test 11: the recount pattern (ADR-002, decision 4.1). Writing a cell as 2
+-- and then upserting the same minute, category and event type with
+-- DO UPDATE SET event_count = EXCLUDED.event_count and value 5 leaves one
+-- row holding 5: the count is overwritten, not added to (not 7). A plain
+-- second INSERT of the same cell is still rejected by the primary key.
 DO $$
 DECLARE
     rows_found integer;
@@ -425,16 +459,13 @@ DECLARE
     failed     text[];
 BEGIN
     INSERT INTO scoreboard (window_start, category, event_type, event_count)
-    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 2)
-    ON CONFLICT (window_start, category, event_type) DO UPDATE
-        SET event_count = scoreboard.event_count + EXCLUDED.event_count,
-            updated_at  = now();
+    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 2);
 
     INSERT INTO scoreboard (window_start, category, event_type, event_count)
-    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 3)
+    VALUES ('1999-01-01 00:00:00+00', 'Fashion', 'view', 5)
     ON CONFLICT (window_start, category, event_type) DO UPDATE
-        SET event_count = scoreboard.event_count + EXCLUDED.event_count,
-            updated_at  = now();
+        SET event_count = EXCLUDED.event_count,
+            updated_at  = EXCLUDED.updated_at;
 
     SELECT count(*), sum(event_count) INTO rows_found, total
     FROM scoreboard
@@ -442,7 +473,7 @@ BEGIN
       AND category = 'Fashion' AND event_type = 'view';
     IF rows_found <> 1 OR total IS DISTINCT FROM 5 THEN
         failed := failed || (rows_found || ' rows holding ' || coalesce(total::text, 'nothing')
-                             || ', expected 1 row holding 5');
+                             || ', expected 1 row holding 5 (overwritten, not 2 + 5)');
     END IF;
 
     IF NOT pg_temp.is_rejected($q$
@@ -451,7 +482,7 @@ BEGIN
         failed := failed || 'plain second INSERT of the same cell was accepted'::text;
     END IF;
 
-    PERFORM pg_temp.report(11, 'upsert adds 2 + 3 into one row of 5; plain duplicate INSERT rejected', failed);
+    PERFORM pg_temp.report(11, 'recount upsert overwrites 2 with 5 (not 7); plain duplicate INSERT rejected', failed);
 END $$;
 
 -- ---------------------------------------------------------------------------
