@@ -1,3 +1,5 @@
+Submission cleanup: obsolete inventory entries for deleted files omitted; other rows unchanged.
+
 i/lf    w/lf    attr/text=auto eol=lf 	.env.example
 i/lf    w/lf    attr/text=auto eol=lf 	.gitattributes
 i/lf    w/lf    attr/text=auto eol=lf 	.gitignore
@@ -8,12 +10,8 @@ i/lf    w/lf    attr/text=auto eol=lf 	decisions/ADR-001-write-each-batch-in-one
 i/lf    w/lf    attr/text=auto eol=lf 	decisions/ADR-002-duplicate-safety-raw-and-scoreboard.md
 i/lf    w/lf    attr/text=auto eol=lf 	decisions/ADR-003-late-data-handling.md
 i/lf    w/lf    attr/text=auto eol=lf 	decisions/ADR-004-is-spark-justified-at-this-volume.md
-i/lf    w/lf    attr/text=auto eol=lf 	decisions/ADR-005-folder-to-queue-swap.md
 i/lf    w/lf    attr/text=auto eol=lf 	docker-compose.yml
 i/lf    w/lf    attr/text eol=lf      	event_generator.py
-i/none  w/none  attr/text=auto eol=lf 	evidence/alerts/.gitkeep
-i/none  w/none  attr/text=auto eol=lf 	evidence/drills/.gitkeep
-i/none  w/none  attr/text=auto eol=lf 	evidence/latency/.gitkeep
 i/none  w/none  attr/text=auto eol=lf 	evidence/load_test/.gitkeep
 i/lf    w/lf    attr/text=auto eol=lf 	evidence/phase1/first_look.md
 i/lf    w/lf    attr/text=auto eol=lf 	evidence/phase1/profile.md
@@ -37,7 +35,6 @@ i/lf    w/lf    attr/text=auto eol=lf 	evidence/phase4/replay_run.txt
 i/lf    w/lf    attr/text=auto eol=lf 	evidence/phase4/stream_job_console.txt
 i/lf    w/lf    attr/text=auto eol=lf 	evidence/phase4/stream_job_log.txt
 i/lf    w/lf    attr/text=auto eol=lf 	evidence/phase4/writer_db_tests.txt
-i/none  w/none  attr/text=auto eol=lf 	evidence/screenshots/.gitkeep
 i/none  w/none  attr/text eol=lf      	jobs/common/__init__.py
 i/lf    w/lf    attr/text eol=lf      	jobs/common/batch.py
 i/lf    w/lf    attr/text eol=lf      	jobs/common/cleaning.py

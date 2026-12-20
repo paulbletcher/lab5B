@@ -47,6 +47,8 @@ From `oncall_log.md`, section 4:
 
 ## Oddities
 
+`dm_generator.txt` and `oncall_1_status_initial.txt` are empty because the command wrote no output to the saved file.
+
 - `dm_generator.txt` is empty (0 bytes), probably because the generator's output was still buffered when the container was killed.
 - In `drill_master_timeline.txt`, two lines were added after the kill. They are the 19:24:55Z "last committed batch" line (from `pipeline_metrics`) and the 19:24:57Z "last job log line" line (from the copied log). They come after the 19:24:57Z kill line, out of time order, because they were looked up after the kill.
 - Normalised for ASCII and LF when this folder was committed, with no change to the text: in `dm_after_kill.txt`, the two "..." in the `docker compose ps` COMMAND column were a single ellipsis character each. And `oncall_2` to `oncall_5` had CRLF line ends from PowerShell's `Out-File`.

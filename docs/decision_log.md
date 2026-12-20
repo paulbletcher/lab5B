@@ -442,7 +442,7 @@ Every design decision in the project, with the reason, the options rejected and 
 ## Phase 9: memo and repo clean-up (2026-12-20)
 
 ### 9.1 The memo leads with the re-upload YES (raw events and scoreboard, one reason each)
-- **Why:** double-counting scares Nana more than slowness (brief), and graders asked for the most important finding first in plain language. Every number must be sourced from a repo file; the live drills show as "Rehearsed; live drill pending" with a `<!-- UPDATE AFTER DRILLS -->` marker.
+- **Why:** double-counting scares Nana more than slowness (brief), and graders asked for the most important finding first in plain language. Every number must be sourced from a repo file; the submitted memo records both drills as rehearsed, with the examiner's drills not yet run (see 9.7).
 
 ### 9.2 The memo says plainly what stops "matches Finance exactly" being proven
 - Held-aside rows with unreadable prices, events more than 30 minutes late (in totals, off the live scoreboard), and simulated test data. **Why:** it's her hard requirement and we can't verify it here; hiding it would be a claim without proof.
@@ -458,6 +458,12 @@ Every design decision in the project, with the reason, the options rejected and 
 
 ### 9.6 The clean rebuild (`docker compose down -v`) waits until after the drills
 - **Why:** the system is live for surprise drills; Phase 9 touches no container, no database and nothing under `jobs/`.
+
+### 9.7 The drills are the instructor's; submitted with rehearsals
+
+The brief says the instructor runs both drills without warning; they had not happened by the submission deadline.
+Both were rehearsed in Phase 5 with reconcile proof.
+The post-mortem covers the whole-container kill rehearsal, recovered using only the runbook.
 
 ## Open ideas
 - Alert when many rows arrive with `category_source <> 'product'` (probably a new product missing from the catalogue, so its sales pile up under "unknown"). Considered for the improvement and not built (decision 8.3: rarer, smaller money than the cart alert).

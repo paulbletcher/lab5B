@@ -1,3 +1,5 @@
+Submission cleanup: obsolete inventory entries for deleted files omitted; other rows unchanged.
+
 Non-ASCII characters in written deliverables (root *.md, decisions/*.md, docs/*.md; not evidence/, not code)
 
 == BEFORE (2026-12-20, after the memo and decision log were written)
@@ -7,7 +9,6 @@ decisions\ADR-001-write-each-batch-in-one-transaction.md: none
 decisions\ADR-002-duplicate-safety-raw-and-scoreboard.md: none
 decisions\ADR-003-late-data-handling.md: none
 decisions\ADR-004-is-spark-justified.md: none
-decisions\ADR-005-folder-to-queue-swap.md: none
 docs\decision_log.md: U+00D7 MULTIPLICATION SIGN x1, U+00F7 DIVISION SIGN x3, U+2013 EN DASH x10, U+2192 RIGHTWARDS ARROW x5, U+2212 MINUS SIGN x2
 improvement.md: none
 latency_report.md: none
@@ -55,7 +56,6 @@ decisions\ADR-001-write-each-batch-in-one-transaction.md: none
 decisions\ADR-002-duplicate-safety-raw-and-scoreboard.md: none
 decisions\ADR-003-late-data-handling.md: none
 decisions\ADR-004-is-spark-justified.md: none
-decisions\ADR-005-folder-to-queue-swap.md: none
 docs\decision_log.md: none
 improvement.md: none
 latency_report.md: none

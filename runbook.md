@@ -30,6 +30,8 @@ Run every command in Windows PowerShell from the repo root. Copy them as they ar
 | Cart alert, one check by hand | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/cart_alert.py --once` |
 | Generator (the feed) running? | `docker ps --filter name=kloudkart_gen` |
 
+The alert and generator containers (`kloudkart_alert`, `kloudkart_cart_alert`, `kloudkart_gen`) are started with `docker compose run`, so they are listed by `docker ps --filter name=kloudkart_`, not by `docker compose ps`.
+
 ## The current stream
 
 Each stream has a name, and the name is also the name of its checkpoint folder. The job's default name is `raw_events_v1`. The Drill 2 rehearsal switched to `raw_events_v2`. The Phase 6 measurement run then started again from nothing (files, every checkpoint and the tables cleared: `evidence/phase6/fresh_start.txt`) with the default name, so the current stream is `raw_events_v1` again.
