@@ -83,7 +83,7 @@ Connection details come from the libpq `PG*` environment variables, which docker
   - A bad value stops the batch loudly instead of being saved.
 - **What this costs:**
   - The whole batch passes through the driver (2 GB driver memory) and one database connection, so the write is single-threaded.
-  - This cost has not been measured yet. It will be verified in Phase 3 (3-minute run) and Phase 7 (load test).
+  - Measured in Phases 3 and 7: at x100, median write 688 ms and driver work 1,311.5 ms per batch; the first freshness break was bracketed between 2,640 and 3,734 events/s (`load_test_report.md`, "The breaking point").
 - **What it costs the client if I am wrong:**
   - At high volume the single write becomes the bottleneck. Landed-to-queryable time passes 30 seconds and the scoreboard goes stale. The freshness alert would show it.
   - Mitigations: cap the number of files per batch, or move to Alternative B.

@@ -102,8 +102,13 @@ Ctrl-C in the job's own terminal is just as safe for the data: an unfinished bat
 |---|---|---|
 | `HEALTHY` (exit 0) | The job runs, and no file has waited 30 s or more without being committed. | Nothing. |
 | `BEHIND` (exit 1) | The job runs, and the oldest waiting file is 30 to 120 s old. | Often normal right after a restart, or during a big first batch. Run status again in a minute. If the oldest age keeps growing, treat it as STUCK. |
-| `STUCK` (exit 1) | The job runs, but a file has waited over 120 s. | Look at the end of the job log. A `batch N` line every few seconds means the job is working but not keeping up. No new batch lines at all means it is hung: stop it, check status, start it again, and watch the next batch. |
+| `STUCK` (exit 1) | The job runs, but a file has waited over 120 s. | See table detail 1 below. |
 | `STOPPED` (exit 1) | No job process. | If it should be running, follow "Start" (or "Drill 1" if it died). |
+
+Table details (moved out of long cells; no observations omitted):
+
+- **Table detail 1, `STUCK` (exit 1) / What to do:** Look at the end of the job log. A `batch N` line every few seconds means the job is working but not keeping up. No new batch lines at all means it is hung: stop it, check status, start it again, and watch the next batch.
+
 
 Exit code 2 means status could not run: the database is unreachable, or a folder is missing. See "When something else goes wrong".
 
@@ -324,7 +329,7 @@ Stop it: `docker stop kloudkart_cart_alert`. Its state, `/opt/kloudkart/checkpoi
 
 ### Its limits
 
-- The thresholds were chosen, not tuned on a real broken checkout. It has not yet run through a full normal day, so its false-alarm rate is not known.
+- The thresholds were chosen, not tuned on a real broken checkout. The saved short simulated runs do not establish a full-day false-alarm rate.
 - Purchases that arrive after the window was read lower ratio(W) a little; the skipped minute only reduces that.
 - After a long partial breakage (revenue down but not to 0), the broken minutes become part of the baseline and lower ratio(B), so it can resolve while revenue is still below normal. A full stop (revenue 0) can't resolve that way.
 - In the first 30 minutes of each UTC day (and of the scoreboard after a reset) it says `WARMING_UP` and can't fire. It counts minutes that have any data: after a fresh start, the minutes before the feed began get a few back-dated events, so it can leave `WARMING_UP` after about 22 minutes of real feed (seen in Phase 8) rather than 30.

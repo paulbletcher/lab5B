@@ -73,7 +73,7 @@ Why 30 minutes:
 ## Consequences
 
 - **What this buys:**
-  - **A minute is final after 30 minutes.** Old minutes, including yesterday's, are never changed by stragglers.
+  - **Lateness is fixed at landing.** Events landing over 30 minutes after their event time stay off the scoreboard. A file that landed on time but was processed late can still revise an old minute (including yesterday's).
   - **No event is lost.** Too-late events stay in `raw_events` for Finance and are counted per batch and per file.
   - **The rule survives a rebuild.** It is a condition on two stored columns, so the Drill 2 rebuild applies exactly the same rule as live running.
   - **Proven on a real run** (`evidence/phase4/`, 2026-12-20):

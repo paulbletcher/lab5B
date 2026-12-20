@@ -82,7 +82,7 @@ Example: the cell (12:03, Phones and Accessories, view) holds 40.
 - **What this costs:**
   - **More reading.** Each batch re-reads the events of the minutes it touched. In the proof run, the 37 batches that inserted rows recounted between 1 and 11 minutes each, typically 5 (`evidence/phase4/stream_job_log.txt`). It is more than the current minute because events 30 seconds to 30 minutes late touch older minutes too. At today's rate a minute holds about 1,560 events (31,324 distinct events in 20 minutes in Phase 1, about 26 a second), so a typical batch re-reads about 8,000 rows through the index.
   - In the proof run, landing-to-queryable stayed at p50 4.8 s and p95 7.3 s, against p50 5.1 s and p95 7.3 s in Phase 3 without the scoreboard. So the recount added no visible latency at this volume.
-  - The cost at 3x volume plus a flash sale is not measured yet (Phase 7).
+  - Phase 7 measured x3 plus a flash sale: steady p95 7.64 s, recount median 164 ms (`load_test_report.md`, results and time-split tables).
 - **What it costs the client if I am wrong:**
   - If the recount became slow under load, batches would take longer and the scoreboard would go stale. The freshness alert (Phase 6) would show it.
   - The fallback is Alternative A, on the same table and key, with the Drill 2 rebuild kept as a separate recount.
@@ -97,4 +97,4 @@ Example: the cell (12:03, Phones and Accessories, view) holds 40.
 - **The recount running twice:** the same answer, because it sets rather than adds.
 - **A cell made wrong by hand or by a bug:** corrected the next time its minute is touched (database test).
 - **A Drill 2 checkpoint change:** the day can be rebuilt from `raw_events` with the same query. To be rehearsed in Phase 5.
-- **Not survived: two streams writing at the same time.** Two recounts of the same minute running at once can each miss the other's uncommitted rows, leaving a stale cell until that minute is next touched. So the old stream must be stopped before a new one is started (Drill 2). This rule will go into `runbook.md` in Phase 5.
+- **Not survived: two streams writing at the same time.** Two recounts of the same minute running at once can each miss the other's uncommitted rows, leaving a stale cell until that minute is next touched. So the old stream must be stopped before a new one is started (Drill 2). This rule is documented in `runbook.md`, "Drill 2: a change the checkpoint can't absorb".

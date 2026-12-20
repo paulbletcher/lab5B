@@ -19,7 +19,8 @@ The clean rebuild from nothing (`docker compose down -v`) was not done before su
 ## Setup
 
 1. Copy `.env.example` to `.env` (if `.env` does not exist) and fill in the password fields yourself. `.env` is gitignored. Never commit credentials.
-2. Code reads credentials only from environment variables: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`.
+2. To reproduce the measured volume setup, set `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_checkpoints` in `.env` before starting the services.
+3. Code reads credentials only from environment variables: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`.
 
 ## Start / stop
 
@@ -39,19 +40,23 @@ powershell -ExecutionPolicy Bypass -File .\scripts\test_db.ps1   # run sql\tests
 
 ## Run the Python tests
 
-All pure-Python tests, plus the writer's SQL against the database (rolled back, leaves no trace). Run from the repo root once the tables exist:
+Run all suites from the repo root once the tables exist, with no job running. The database tests roll back their table changes. Start Mailpit first because the cart-alert database test sends two test emails:
+
+```powershell
+docker compose --profile alerts up -d mailpit
+```
 
 ```powershell
 docker compose exec -e PYTHONDONTWRITEBYTECODE=1 spark sh -c 'for t in /opt/kloudkart/jobs/tests/test_*.py; do python3 $t || exit 1; done'
 ```
 
-The suites in `jobs/tests/`: `test_cleaning.py`, `test_batch.py`, `test_config.py`, `test_settler.py`, `test_writer.py`, `test_reconcile.py`, `test_status.py` and `test_freshness_alert.py` need no database. `test_writer_db.py` and `test_rebuild_scoreboard.py` use the database (rolled back); run them only with no job running.
+The suites in `jobs/tests/`: `test_cleaning.py`, `test_batch.py`, `test_config.py`, `test_settler.py`, `test_writer.py`, `test_reconcile.py`, `test_status.py`, `test_freshness_alert.py` and `test_cart_alert.py` need no database. `test_writer_db.py`, `test_rebuild_scoreboard.py` and `test_cart_alert_db.py` use the database (rolled back); run them only with no job running. The cart-alert database test also needs Mailpit (`docker compose --profile alerts up -d mailpit`).
 
 ## Run the pipeline
 
-In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_checkpoints`, so both are Docker volumes, not folders in the repo. The generator therefore runs inside the Spark container.
+For the measured setup, set `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_checkpoints` in `.env` before building. The checked-in `.env.example` defaults to host folders instead. The commands below use the measured setup: the generator writes to the landing volume from inside the Spark container.
 
-1. Create the tables (once): `powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1`
+1. Complete "Setup", build/start the services, initialize the tables and run the database and Python tests above, with no job running. Start Mailpit before the cart-alert database test.
 2. Start the job (terminal 1). It keeps running until you stop it (see "Stop the job" below):
    ```powershell
    docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py
@@ -68,6 +73,8 @@ In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_
    docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3
    ```
 5. Re-upload test (the outage replay): `docker compose exec spark python3 /opt/kloudkart/event_generator.py --replay /opt/kloudkart/landing --out /opt/kloudkart/landing`
+
+6. Check the numbers with reconcile (below); for the final check, stop the feed and let the job catch up. Then stop the job gracefully as in "Stop the job".
 
 How files flow: the generator writes into `landing/`. The job's settler thread hard-links each file into `landing/ready/` once it has not changed for 2 seconds (so Spark never reads a half-written file), and Spark reads only `landing/ready/`. The originals stay in `landing/`, so `--replay` works as documented. Each batch is logged with its counts.
 
@@ -185,15 +192,23 @@ The job's log line for every batch ends with its time split, `split ms: driver N
 
 | Path | Purpose |
 |---|---|
-| `spark/` | Dockerfile for the Spark image |
-| `jobs/` | Mounted into Spark at `/opt/kloudkart/jobs`. Everything Spark runs lives here |
-| `sql/` | Database DDL, run in numeric order |
-| `scripts/` | Host-side scripts (not run in Spark) |
-| `landing/` | Generator output (gitignored). Unused while `.env` sets `LANDING_DIR=spark_landing` (a Docker volume); the job reads `landing/ready/` inside the volume |
-| `checkpoints/` | Spark checkpoints (gitignored). Unused while `.env` sets `CHECKPOINT_DIR=spark_checkpoints` (a Docker volume) |
-| `evidence/` | Proof from real runs, one folder per phase (`phase1/` to `phase9/`; the load test is `phase7/`). |
-| `decisions/` | Architecture decision records |
-| `docs/` | `decision_log.md`: every design decision by number |
-| `event_generator.py` | Feed generator |
-| `jobs/tools/freshness_alert.py` | The freshness alert (runs in its own container; see [runbook.md](runbook.md)) |
-| `memo_to_nana.md`, `data_findings.md`, `latency_report.md`, `load_test_report.md`, `improvement.md`, `runbook.md`, `postmortem.md` | Lab deliverables |
+| [spark/](spark/) | Dockerfile for the Spark image |
+| [jobs/](jobs/) | Mounted into Spark at `/opt/kloudkart/jobs`. Everything Spark runs lives here |
+| [sql/](sql/) | Database DDL, run in numeric order |
+| [scripts/](scripts/) | Host-side scripts (not run in Spark) |
+| [landing/](landing/) | Generator output (gitignored). Unused while `.env` sets `LANDING_DIR=spark_landing` (a Docker volume); the job reads `landing/ready/` inside the volume |
+| [checkpoints/](checkpoints/) | Spark checkpoints (gitignored). Unused while `.env` sets `CHECKPOINT_DIR=spark_checkpoints` (a Docker volume) |
+| [evidence/](evidence/) | Proof from real runs, one folder per phase (`phase1/` to `phase9/`; the load test is `phase7/`). |
+| [decisions/](decisions/) | Architecture decision records |
+| [docs/](docs/) | `decision_log.md`: every design decision by number |
+| [event_generator.py](event_generator.py) | Feed generator |
+| [jobs/tools/freshness_alert.py](jobs/tools/freshness_alert.py) | The freshness alert (runs in its own container; see [runbook.md](runbook.md)) |
+| [memo_to_nana.md](memo_to_nana.md) | Lab deliverable |
+| [data_findings.md](data_findings.md) | Lab deliverable |
+| [latency_report.md](latency_report.md) | Lab deliverable |
+| [load_test_report.md](load_test_report.md) | Lab deliverable |
+| [improvement.md](improvement.md) | Lab deliverable |
+| [runbook.md](runbook.md) | Lab deliverable |
+| [postmortem.md](postmortem.md) | Lab deliverable |
+
+Empty tracked files are intentional: `landing/.gitkeep` and `checkpoints/.gitkeep` retain the local mount folders; `jobs/common/__init__.py` marks the shared Python package. The two empty cold-test captures are explained in that evidence folder.

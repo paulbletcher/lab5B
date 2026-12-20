@@ -116,7 +116,7 @@ Every design decision in the project, with the reason, the options rejected and 
 - **Result (2026-12-19): 12 of 12 pass**, saved in `evidence/phase2/constraint_tests.txt`. On the first run, test 12 failed. A manual reproduction showed the Beauty row was valid, so the bug was in the test: it inserted the row and checked for it in one `IF` condition, which PL/pgSQL runs as one statement, so the check read the table as it was before the insert. It was fixed by splitting it into `IF ... ELSIF`; no other test had the pattern. **Lesson for Phase 3/5 code:** never check the result of a write in the same SQL statement that does the write.
 
 ### 2.17 ADRs follow the instructor's house templates (2026-12-19)
-- ADRs live in `decisions/` and are named `ADR-00N-short-slug.md`, with the template's headings: Context; Decision; Alternatives considered (each with how it would work / why attractive / why rejected); Consequences (buys / costs / cost to client if wrong / what would make me revisit); What this survives. The placeholders in `docs/adr/` are moved there. Graders mark against these headings.
+- ADRs live in `decisions/` and are named `ADR-00N-short-slug.md`, with the template's headings: Context; Decision; Alternatives considered (each with how it would work / why attractive / why rejected); Consequences (buys / costs / cost to client if wrong / what would make me revisit); What this survives. The Phase 0 ADR templates were moved there. Graders mark against these headings.
 - **Other house templates to apply:** the data findings format (F-01 style, with a reconciliation table and "Could not verify"; `data_findings.md` should be checked against it before submission); the memo (keep the brief's name `memo_to_nana.md`; no tool names; one page); `improvement.md`; and the measurement-report format for `latency_report.md` and the load test.
 
 ### 2.18 How we write to PostgreSQL (ADR-001, 2026-12-19)
@@ -182,7 +182,7 @@ Every design decision in the project, with the reason, the options rejected and 
   - **Rejected:** load the event with a NULL price so it still counts. Kept the one rule "no trustworthy price -> quarantine", consistent with blank/N/A/null (109 rows), and kept the guarantee that every `raw_events` row has a usable price (`unit_price_ghs NOT NULL`, no NULL handling in revenue queries).
   - **Cost:** about 89 real events (about 0.3%) are missing from the scoreboard counts as well as revenue; 1 was a purchase in the Phase 1 run. The raw line is kept, so they can be reprocessed.
   - **Revisit if:** a new price format appears whose number *does* match the product's usual price.
-  - **Reconciliation note:** the pipeline's quarantine count will exceed Phase 1's 487 by the distinct rows with junk prices; this must be stated in the reconciliation.
+  - **Reconciliation note:** the pipeline quarantines junk prices in addition to the Phase 1 rules; `data_findings.md`, "Reconciliation", explains the different counts.
 - **Negative prices are quarantined** (`invalid_price`). The profiler's pattern accepted `-5.00`, but `raw_events` has `CHECK (unit_price_ghs >= 0)`, so a negative price would fail the whole batch (decision 2.1) over bad feed data. `0.00` is still accepted (decision 2.2).
 - **No silent rounding:** PostgreSQL would round `85.005` to `85.01`. So GHS may have at most 2 decimals and GHp must be whole pesewas (`8500.5` GHp = 85.005 GHS -> `invalid_price`). Checked by value, so `85.000` GHS is fine.
 - **Tests:** `QuantityTests` and `PriceTests` in `jobs/tests/test_cleaning.py` (39 tests in total).
@@ -228,7 +228,7 @@ Every design decision in the project, with the reason, the options rejected and 
 - **Budget:** a file is queryable after settling (2.0-2.5 s) + waiting for the next trigger (0 to T) + Spark planning the batch (listing `ready/`, reading files; about a second, growing with the folder) + splitting, cleaning, collecting and the transaction (a second or two at normal volume). Worst case is about 2.5 + T + batch time. At T = 5: about 10 s, a third of the 30-second bar, leaving room for slower batches under load (Phase 7). The generator writes a file about every 3 s, so a batch usually holds 1-2 files.
 - **Setting, not a constant:** `--trigger-seconds` (default 5, 1-60), so Phase 6 measures at 5 and Phase 7 can try other values without code changes; the runbook says how to change it.
 - **Rejected:** A, no fixed interval (next batch as soon as the last ends): lowest latency, but Spark lists `ready/` non-stop on the same 2 CPUs and makes a tiny batch (one transaction, one metrics row) per file, to gain 2-3 s we don't need. C, 10 s: about 15 s worst case, spends half the headroom before load testing. D, 20 s or more: too little room.
-- **Left for Phase 7, with numbers:** `maxFilesPerTrigger` (a cap on files per batch; after a restart or a 200-file replay everything waiting arrives as one batch through the driver) and `cleanSource=delete` on `ready/` (removes processed links so listing stays fast; the originals stay in `landing/` thanks to hard links).
+- **Evaluated in Phase 7; recommendations, not enabled:** `maxFilesPerTrigger` (a cap on files per batch; after a restart or a 200-file replay everything waiting arrives as one batch through the driver) and `cleanSource=delete` on `ready/` (removes processed links so listing stays fast; the originals stay in `landing/` thanks to hard links).
 
 ### 3.10 How the job is wired (`jobs/stream_job.py`, 2026-12-19)
 - **Read:** `format("text")` with `wholetext` on `landing/ready/`; `_metadata.file_path` -> `source_file`, `_metadata.file_modification_time` -> `file_landed_at`.
@@ -290,10 +290,10 @@ Every design decision in the project, with the reason, the options rejected and 
 
 ### 5.2 `reconcile.py` runs inside the Spark container, as `jobs/tools/reconcile.py` (2026-12-20, option B)
 - **The problem:** the feed files are in the `spark_landing` Docker volume, which Windows can't read; only the Spark container sees them. The database port is exposed to Windows, but the feed is not.
-- **Decision:** the script lives at `jobs/tools/reconcile.py`, next to `profile_feed.py`, and runs with `docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py`. The `scripts/reconcile.py` placeholder (from Phase 0) is removed or replaced by a one-line pointer.
+- **Decision:** the script lives at `jobs/tools/reconcile.py`, next to `profile_feed.py`, and runs with `docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py`. The Phase 0 `scripts/reconcile.py` stub was removed; the implemented checker is in `jobs/tools/reconcile.py`.
 - **Why:** the container already has Python, psycopg, the `PG*` connection variables (from `.env`, so no password is written anywhere) and the feed, and it can reuse the tested code in `jobs/common/`. One command, nothing to install or copy, the same way `profile_feed.py` runs, which matters for a teammate following the runbook cold during a drill.
 - **Rejected:**
-  - A, on Windows (what the placeholder said): Python and psycopg installed on Windows, the whole feed copied out of the volume with `docker cp` before every run (two extra steps that can fail mid-drill), and the database password needed on Windows.
+  - A, on Windows (what the Phase 0 stub described): Python and psycopg installed on Windows, the whole feed copied out of the volume with `docker cp` before every run (two extra steps that can fail mid-drill), and the database password needed on Windows.
   - C, keep the file in `scripts/` and pipe it into the container (`python3 - < scripts/reconcile.py`): works, but an awkward command under pressure, and the script would have to change Python's search path to reuse `jobs/common/`.
 
 ### 5.3 `reconcile.py` checks the feed by event ID, without judging the lines (2026-12-20, option B)
@@ -336,7 +336,7 @@ Every design decision in the project, with the reason, the options rejected and 
 ### 5.7 Drill 2 rehearsal: the full switch-over to a new checkpoint, with a made-up scoreboard change (2026-12-20, option B)
 - **Finding first:** Spark refuses to reuse a checkpoint after changes to *stateful* operations (aggregations, de-duplication, joins it keeps in its state) or to the input sources (Spark docs, "Recovery Semantics after Changes in a Streaming Query"). This job's Spark query has no stateful operations: it reads files and hands each batch to Python; all counting is in PostgreSQL, and the checkpoint only records which files were read. So most scoreboard changes (window size, a new aggregate, a new grouping) can ship on the SAME checkpoint: stop, change the SQL/code, rebuild the scoreboard from `raw_events`, restart. Worth stating in the ADRs and the memo.
 - **Decision:** rehearse the harder path anyway, because the drill may declare the checkpoint unusable, or the change may genuinely touch Spark (for example a new source): stop the old stream; keep its checkpoint (renamed, not deleted) until the new one is proven; start under a new stream name (fresh checkpoint); rebuild the day's scoreboard from `raw_events`; reconcile. The fresh checkpoint makes Spark re-read every file already in `ready/`; all of it must come back as duplicates (a second proof of duplicate safety).
-- **The runbook** will open Drill 2 with one question, "does the change touch Spark's query (source, stateful operations), or only the SQL?", and describe both paths; the light path is the full one without the checkpoint switch.
+- **The runbook** opens Drill 2 with one question, "does the change touch Spark's query (source, stateful operations), or only the SQL?", and describes both paths; the light path is the full one without the checkpoint switch.
 - **Rejected:** A, the light path only (leaves the scenario the drill describes unrehearsed); C, both as separate rehearsals (most of the work done twice).
 
 ### 5.8 The Drill 2 rehearsal's change: a money column on the scoreboard, `value_ghs` (2026-12-20, option B; kept afterwards)
@@ -362,11 +362,11 @@ Every design decision in the project, with the reason, the options rejected and 
 
 ### 5.11 The runbook is proven by a cold test: a fresh session that has never seen the code follows only `runbook.md` after the whole Spark container is killed (2026-12-20, option B; a real teammate later if available)
 - **Brief:** "written for a teammate on call who has never seen your code ... Test it: someone else should be able to follow it cold."
-- **Decision:** (1) `runbook.md` is drafted from the rehearsal evidence and the README, plus a read-only `jobs/tools/status.py` (one command: job running or not, last committed batch per stream, any batch in flight and its files, files waiting, retired checkpoints), so the reader never has to interpret Spark's checkpoint folders by hand. (2) A separate "drill master" session starts the job and feed and kills the whole Spark container (`docker compose kill spark`) mid-run, the one kill not yet rehearsed (it also stops the generator and may leave a half-written file). (3) A fresh session with no knowledge of the code, told to use only `runbook.md`, recovers and proves it with `reconcile.py`, logging every step and every place it hesitated, guessed or needed more than the runbook. (4) Those notes become runbook fixes.
+- **Decision:** (1) `runbook.md` is drafted from the rehearsal evidence and the README, plus a read-only `jobs/tools/status.py` (one command: job running or not, last committed batch per stream, any batch in flight and its files, files waiting, retired checkpoints), so the reader never has to interpret Spark's checkpoint folders by hand. (2) A separate "drill master" session starts the job and feed and kills the whole Spark container (`docker compose kill spark`) mid-run, the container-kill gap at that stage (closed by attempt 2 below) (it also stops the generator and may leave a half-written file). (3) A fresh session with no knowledge of the code, told to use only `runbook.md`, recovers and proves it with `reconcile.py`, logging every step and every place it hesitated, guessed or needed more than the runbook. (4) Those notes become runbook fixes.
 - **Why:** it actually tests "followable cold", with a reader who knows Docker but not this code, and it closes the container-kill gap.
 - **Rejected:** A, draft and review only (nobody follows it cold; the container kill stays unrehearsed). C, a real teammate now: the strongest proof, but depends on someone being free; kept as a follow-up (Phase 8).
 - **Result (commit c803f5d):** attempt 1 was invalid (the on-call session ran before anything was killed) but found the log-location gaps; attempt 2: a fresh session, using only `runbook.md`, recovered from `docker compose kill spark` (killed 19:24:57Z, first new batch 19:26:37Z) and reconcile passed. It also caught one wrong instruction (the job's own PySpark workers shown as leftovers to kill), fixed in `status.py` and the runbook.
-- **Runbook content rules:** only steps the rehearsals proved; the freshness alert section says plainly it arrives in Phase 6; no DB tests during a real switch; the fresh checkpoint's first batch grows with the day's feed, and its long-wait warning is expected.
+- **Runbook content rules:** only steps the rehearsals proved; the freshness alert was added and measured in Phase 6; no DB tests during a real switch; the fresh checkpoint's first batch grows with the day's feed, and its long-wait warning is expected.
 
 ## Phase 6: latency report and freshness alert (2026-12-20)
 
@@ -428,7 +428,7 @@ Every design decision in the project, with the reason, the options rejected and 
 ### 8.3 Improvement: "carts filling, purchases not" alert on `value_ghs`
 - Value ratio = revenue / cart value. Window = last 15 complete minutes (ending 1 min ago); baseline = earlier minutes of the same UTC day (>= 30 min, else WARMING_UP). FIRE when cart value >= 0.8x baseline per 15 min AND ratio < 0.5x baseline ratio AND >= 30 cart adds; RESOLVE after 2 checks >= 0.75x (hysteresis); reminder at most every 30 min; NO_DATA when the window is empty (freshness alert's job). Email states the estimated missing revenue in GHS.
 - **Why:** a broken checkout during a promotion is invisible to the freshness alert and the scoreboard still looks busy; a ratio (not raw counts) stays quiet through a flash sale. Reuses the freshness alert's email/state pattern. **Rejected:** catalogue-miss alert (rarer, smaller money); conversion-rate column (informs, doesn't alert).
-- **Limits:** thresholds chosen, not tuned on a real outage; false-alarm rate over a full day not yet observed.
+- **Limits:** thresholds chosen, not tuned on a real outage; the short simulated tests do not establish a full-day false-alarm rate.
 
 ### 8.4 Prove the improvement on rolled-back 1999 fixtures, not the live feed
 - Injecting fake broken-checkout events would pollute the drill feed. A DB test writes 1999 scoreboard cells in one transaction, runs the real query and check cycles with a `--now` time, sends real emails to Mailpit (exactly FIRE + RESOLVE), then rolls back.
@@ -456,7 +456,7 @@ Every design decision in the project, with the reason, the options rejected and 
 ### 9.5 Non-ASCII punctuation normalised in written deliverables only, never in evidence or code
 - **Why:** graders flagged an em dash rendered as `?`; evidence must stay exactly as the tools produced it.
 
-### 9.6 The clean rebuild (`docker compose down -v`) waits until after the drills
+### 9.6 The clean rebuild (`docker compose down -v`) was not done before submission
 - **Why:** the system is live for surprise drills; Phase 9 touches no container, no database and nothing under `jobs/`.
 
 ### 9.7 The drills are the instructor's; submitted with rehearsals

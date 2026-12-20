@@ -52,3 +52,7 @@ From `oncall_log.md`, section 4:
 - `dm_generator.txt` is empty (0 bytes), probably because the generator's output was still buffered when the container was killed.
 - In `drill_master_timeline.txt`, two lines were added after the kill. They are the 19:24:55Z "last committed batch" line (from `pipeline_metrics`) and the 19:24:57Z "last job log line" line (from the copied log). They come after the 19:24:57Z kill line, out of time order, because they were looked up after the kill.
 - Normalised for ASCII and LF when this folder was committed, with no change to the text: in `dm_after_kill.txt`, the two "..." in the `docker compose ps` COMMAND column were a single ellipsis character each. And `oncall_2` to `oncall_5` had CRLF line ends from PowerShell's `Out-File`.
+
+The on-call log records the runbook as it was during the test; its "not yet rehearsed" wording and worker-label warnings are historical, superseded by the fixes above.
+
+For timing, the kill is recorded at 19:24:57Z in `drill_master_timeline.txt`; the on-call log's roughly 100-second log-to-commit interval is a different measure from the 101.805-second commit gap in `postmortem.md`.

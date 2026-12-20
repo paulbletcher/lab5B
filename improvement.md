@@ -2,7 +2,7 @@
 
 ## The problem it solves
 
-During a promotion, if checkout or payment breaks, shoppers keep adding to carts but revenue stops. Nothing in the pipeline catches that today. The freshness alert stays quiet, because the pipeline is fine: files land and become queryable on time. The scoreboard still looks busy, because views and cart adds keep counting. Nana loses sales and nobody is told, until someone happens to look at the revenue column and notices it is flat.
+During a promotion, if checkout or payment breaks, shoppers keep adding to carts but revenue stops. The freshness alert alone does not detect that business failure. The freshness alert stays quiet, because the pipeline is fine: files land and become queryable on time. The scoreboard still looks busy, because views and cart adds keep counting. Nana loses sales and nobody is told, until someone happens to look at the revenue column and notices it is flat.
 
 ## What I built
 
@@ -19,18 +19,18 @@ During a promotion, if checkout or payment breaks, shoppers keep adding to carts
 
 ## What it is worth to Nana
 
-On the live feed left running for the drills (today's normal rate), the scoreboard's revenue over the first 9 complete minutes (22:15 to 22:23 UTC on 2026-12-20) was GHS 882,944.09: GHS 98,104.90 per minute on average (GHS 67,158 to 131,644 per minute), which extrapolates to about **GHS 5.89 million per hour** (98,104.90 x 60 = 5,886,293.93; `evidence/phase8/drill_ready/07_per_minute.txt`). That is 9 minutes of one simulated cohort, not a measured day.
+On the live feed left running for the drills (today's normal rate), the scoreboard's revenue over the first 9 complete minutes (22:15 to 22:23 UTC on 2026-12-20) was GHS 882,944.09: GHS 98,104.90 per minute on average (GHS 67,158 to 131,644 per minute), which extrapolates to about **GHS 5.89 million per hour** (882,944.09 / 9 x 60 = 5,886,293.93; `evidence/phase8/drill_ready/07_per_minute.txt`). That is 9 minutes of one simulated cohort, not a measured day.
 
-So an hour of broken checkout that nobody notices costs about GHS 5.9 million of revenue at today's traffic, and more during a promotion. In the database test, the alert fired 9.5 minutes after checkout broke. Its email also gives the on-call engineer an estimate of the revenue missing so far, in GHS, so the call to the checkout owner starts with a number.
+At this simulated traffic, an unnoticed hour of broken checkout puts up to about GHS 5.9 million of illustrative sales at risk; this is not measured lost revenue. In the database test, the alert fired 9.5 minutes after checkout broke. Its email also gives the on-call engineer an estimate of the revenue missing so far, in GHS, so the call to the checkout owner starts with a number.
 
 ## What it cost
 
-- **Code:** `cart_alert.py` 603 lines (490 without comments and blank lines), tests 364 + 186 lines, and a 14-line change to `freshness_alert.py` (two helpers made reusable, behaviour unchanged).
+- **Code:** `jobs/tools/cart_alert.py`, two test suites, and two reusable helpers exposed by `freshness_alert.py`; see `evidence/phase8/tests/README.md` for the recorded test results.
 - **Running:** one more small container (`kloudkart_cart_alert`, the Spark image running one Python process, idle between checks), and one read-only query per minute. `--once` (connect + query) took 0.164 to 0.187 s on the empty tables (`evidence/phase8/improvement/once_empty_tables.txt`) and 0.160 to 0.197 s on the live tables after 10 minutes of feed (`evidence/phase8/drill_ready/06_cart_alert_once_10min.txt`). The query only reads the current UTC day's minutes; it has not been timed late in a full day.
 - **How far normal is from the line:** over those 9 live minutes, revenue / cart value per minute was min 0.1785, median 0.2536, max 0.4305. The FIRE line is 0.5 x the baseline's ratio, about 0.13, so even the lowest normal minute was well above it. The rule compares 15-minute sums, which vary less than single minutes.
 - **Limits, honestly:**
   - The thresholds (0.8, 0.5, 0.75, 30 cart adds, 30 baseline minutes) were chosen, not tuned on a real broken checkout. The only broken checkout it has seen is the simulated one in the database test.
-  - It has not yet run through a full normal day, so its false-alarm rate is not known.
+  - The saved test covers short simulated runs; it does not establish a full-day false-alarm rate.
   - Purchases that arrive after the window was read lower ratio(W) slightly. The skipped minute only reduces that.
   - After a long partial breakage (revenue down but not to 0), the broken minutes become part of the baseline and lower it, so it can resolve while revenue is still below normal. A complete stop can't resolve that way.
   - In the first 30 minutes of each UTC day it says `WARMING_UP` and can't fire.

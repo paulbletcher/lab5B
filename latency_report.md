@@ -12,7 +12,7 @@ Every file that lands in the feed is queryable in PostgreSQL within 30 seconds o
 |---|---|
 | Host CPU | 11th Gen Intel Core i7-1165G7 @ 2.80GHz, 4 cores, 8 logical processors |
 | Host RAM | 16,893,386,752 bytes (15.73 GiB) |
-| Docker | Docker Desktop 29.9.3 on WSL2 (kernel 6.18.58.1-microsoft-standard-WSL2), 8 CPUs, 8,186,920,960 bytes (7.62 GiB) for all containers |
+| Docker | Docker Engine server 29.9.3 on WSL2 (`evidence/phase6/environment.txt`; kernel 6.18.58.1-microsoft-standard-WSL2), 8 CPUs, 8,186,920,960 bytes (7.62 GiB) for all containers |
 | Spark container | `cpus: 2` and `mem_limit: 4g` (`SPARK_CPUS=2`, `SPARK_MEM_LIMIT=4g` in `.env`; Docker applied NanoCpus 2000000000 and Memory 4294967296), `SPARK_DRIVER_MEMORY=2g`; Spark 4.1.3 in local mode |
 | Database | PostgreSQL 16 (`postgres:16`), `shared_buffers=256MB`, no CPU or memory limit |
 | Feed and checkpoints | Docker volumes `lab5b_spark_landing` and `lab5b_spark_checkpoints` (`LANDING_DIR=spark_landing`, `CHECKPOINT_DIR=spark_checkpoints`), not the OneDrive folder |
@@ -119,3 +119,5 @@ Not applicable: first measurement; Phase 7 load test compares against this run.
 - The steady-state group includes the job's first batches after a cold start; nothing was removed as warm-up. The cold first batch (batch 0) is the steady-state worst, 9.85 s (Q4b).
 - The outage-affected group is the forced breach (a deliberate stop of about 2 minutes). Its figures measure how long the outage lasted, not how fast the pipeline is.
 - The resources are single `docker stats` samples every 33 to 34 s. They catch the job mostly between its short batches, so the medians are low and the maximums are spot values, not true peaks. The Spark container's figures include the generator.
+
+Runtime versions are pinned in `spark/Dockerfile` (Spark, Scala, Java and psycopg) and `docker-compose.yml` (PostgreSQL, Mailpit and the optional broker). Host Engine/kernel versions above are measured environment facts, not portable pins. This run used simulated events; all sales values are illustrative.

@@ -12,11 +12,16 @@ Find how far this pipeline goes on this machine before a file that lands is no l
 |---|---|
 | Host CPU | 11th Gen Intel Core i7-1165G7 @ 2.80GHz, 4 cores, 8 logical processors |
 | Host RAM | 16,893,386,752 bytes (15.73 GiB) |
-| Docker | Docker Desktop 29.9.3 on WSL2, 8 CPUs, 8,186,920,960 bytes (7.62 GiB) for all containers |
+| Docker | Docker Engine server 29.9.3 on WSL2 (measured in `evidence/phase7/machine.txt`), 8 CPUs, 8,186,920,960 bytes (7.62 GiB) for all containers |
 | Spark container (the job) | 2 CPUs, 4 GiB (NanoCpus 2000000000, Memory 4294967296), `SPARK_DRIVER_MEMORY=2g`; Spark 4.1.3 in local mode |
-| Generator and alert containers | Started with `docker compose run ... spark`, so each gets the spark service's own limits (2 CPUs, 4 GiB) in a cgroup of its own: they do not share the job's 2 CPUs, but all containers share the host's 8 logical processors |
+| Generator and alert containers | See table detail 1 below. |
 | Database | PostgreSQL 16, `shared_buffers=256MB`, no CPU or memory limit (NanoCpus 0, Memory 0) |
 | Feed and checkpoints | Docker volumes, not the OneDrive folder; 913G free on the WSL2 disk and 282.22 GiB free on host C: before the test (`preflight_disk.txt`) |
+
+Table details (moved out of long cells; no observations omitted):
+
+- **Table detail 1, Generator and alert containers / Value:** Started with `docker compose run ... spark`, so each gets the spark service's own limits (2 CPUs, 4 GiB) in a cgroup of its own: they do not share the job's 2 CPUs, but all containers share the host's 8 logical processors
+
 
 **Nothing about the job was tuned.** The job ran as it is: `--trigger-seconds` 5 (the default), no `maxFilesPerTrigger`, the same indexes and container limits. The only code change is timing: the job's per-batch log line now ends with a time split, `split ms: driver N, write N, recount N, metrics+commit N` (`jobs/stream_job.py`, `jobs/common/writer.py`):
 
@@ -93,7 +98,7 @@ The job never failed: 0 ERROR lines in its log during the test (`job_log.txt`), 
 | x50 | 6,594 | 673.0 | 305.0 | 336.0 | 11.0 |
 | x100 | 13,125 | 1,311.5 | 688.0 | 852.0 | 20.0 |
 
-- The **driver** part is the largest at every step. From x100's median to batch 571, the first batch over the trigger, it grew by 3,388 - 1,311.5 = 2,076.5 ms, against 1,176 - 688 = 488 ms for the write and 1,398 - 852 = 546 ms for the recount. Per row it went from 1,311.5 / 13,125 = 0.100 ms (x100) to 3,388 / 20,223 = 0.168 ms (batch 571).
+- The **driver** part is largest at x1, x3, x3flash, x50 and x100; recount is largest at x10 and x20. From x100's median to batch 571, the first batch over the trigger, it grew by 3,388 - 1,311.5 = 2,076.5 ms, against 1,176 - 688 = 488 ms for the write and 1,398 - 852 = 546 ms for the recount. Per row it went from 1,311.5 / 13,125 = 0.100 ms (x100) to 3,388 / 20,223 = 0.168 ms (batch 571).
 - At x100 the spark container already used a median of 152.94 % of its 200 % (max 198.19 %); at x200 195.25 % (`x100_results.txt`, `x200_results.txt`). `top` inside the container every 30 s during x200 shows Spark's JVM at up to 171.7 % and the job's Python driver at 22.9 to 71.7 %, with the PySpark workers running the UDF at up to 69.0 % each; during the midpoint the JVM reached 161.6 % and the driver 102.0 % (`steps/x200_top.txt`, `steps/mid_top.txt`; PID 24286 is the JVM, 24338 the driver, `top_idle_after_x100.txt` lists them). So the part of the batch that runs on the job's 2 CPUs (reading files, the UDF, `collect()`, `assemble_batch`, `first_copies`) ran out of CPU first.
 - The database did not: its CPU maximum was 97.53 % at x200 and 123.56 % at the midpoint, of the host's 8 CPUs, with no limit set.
 - **The recount grows with the rate, not with the batch.** Every batch recounted 24 to 27 scoreboard minutes, because about 3 % of events arrive 2 to 24 minutes late, and a recount counts every `raw_events` row of each minute it touches. At x200 a minute held up to 299,798 rows (`recount_minutes.txt`). That is why the midpoint's first batch, 43 files and 3,426 rows, spent 3,253 ms in the recount: its late events fell into x200's minutes. The recount was 23 ms at x1 and 852 ms at x100 (median). It was not what broke first, but it is a cost that rises with the volume per minute, whatever the batch size (ADR-002's recount, not an increment).
@@ -111,9 +116,14 @@ Generator at 79 events per second for 8 minutes from 20:46:05Z. Graceful stop at
 | Its oldest file waited | 145.8 s (the job's WARNING "over the 30s bar", expected after an outage) |
 | Restart requested to its commit | 20.69 s |
 | Spark container memory around it | 605.1 MiB at 20:52:23Z, 837.8 MiB at 20:52:29Z (JVM just started); 1,242.1 MiB is the step's maximum |
-| Fresh again | the first full minute of files (by landing time, in 5 s steps from the restart) with p95 under 10 s runs from 10.0 s to 70.0 s after the restart (p95 8.01 s). So 70 s after the restart a full minute of files was fresh; files that landed 10 s or more after the restart were |
+| Fresh again | See table detail 2 below. |
 | Last minute of the step | p95 7.44 s |
 | Emails | exactly 1 FIRE (20:50:44.713Z, oldest file waiting 42 s) and 1 RESOLVED (20:52:44.704Z, breach 120 s) |
+
+Table details (moved out of long cells; no observations omitted):
+
+- **Table detail 2, Fresh again / Value:** the first full minute of files (by landing time, in 5 s steps from the restart) with p95 under 10 s runs from 10.0 s to 70.0 s after the restart (p95 8.01 s). By 70 s after restart, one complete minute of files was fresh.
+
 
 The steady part (0:30 to 4:00) had p95 7.40 s. Files committed after the stop are outage-affected and are not in it, as in Phase 6.
 
@@ -163,3 +173,5 @@ Before: Phase 6, at today's rate only (`latency_report.md`). After: this report.
 - The generator ceiling was measured writing to the container's own `/tmp`, not the landing volume, and with no job running. It is the generator's limit, not the volume's.
 - The settler's cost and the recount's dependence on events per minute are inferences from the log, `top` and the per-minute counts; neither was profiled.
 - Spark ran in local mode on 2 CPUs. Nothing here measures a cluster.
+
+Runtime versions are pinned in `spark/Dockerfile` (Spark, Scala, Java and psycopg) and `docker-compose.yml` (PostgreSQL, Mailpit and the optional broker). Host Engine/kernel versions above are measured environment facts, not portable pins. This run used simulated events; all sales values are illustrative.

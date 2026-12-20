@@ -2,7 +2,7 @@
 
 ## Summary
 
-**Status:** Phase 1 complete. Items marked **DECISION** are judgement calls, all confirmed on 2026-12-18. Every figure below comes from the evidence files listed under "How this was produced". Finding F-NN is the "finding N" cited in the code and the decision log (`docs/decision_log.md`).
+**Status:** Phase 1 complete. Items marked **DECISION** are judgement calls, all confirmed on 2026-12-18. Every figure below comes from the evidence files listed under "How this was produced". The feed is simulated; all monetary amounts and purchase impacts are illustrative. Finding F-NN is the "finding N" cited in the code and the decision log (`docs/decision_log.md`).
 
 The most dangerous finding is how the errors combine. A careless load of purchases would give 705 purchases and GHS 2,288,485, which is **+20.7%** against the corrected **867 purchases, GHS 1,895,954.49**. Errors of +170%, +49% and -46% partly cancel each other out. The result is wrong but looks believable, so nobody would question it until Finance's figure disagreed.
 
@@ -33,11 +33,11 @@ Source: `evidence/phase1/profile.md`, section "Revenue impact of each problem, o
 
 The profiler's "corrected" figure is GHS 240 higher than the one above because it accepted one purchase with a junk `GHS 240.00` price. That shows how easily junk prices slip in.
 
-### Judgement calls and open items
+### Judgement calls and implemented decisions
 
 1. **DECISION** items confirmed on 2026-12-18: `checkout` counts as a purchase, category comes from product ID, unknown products are kept and flagged, blank sessions are kept, Lagos is kept.
-2. Choose the scoreboard lateness threshold in ADR 0003. These figures suggest about 30 minutes. (Chosen later: 30 minutes, `decisions/ADR-003-late-data-handling.md`.)
-3. Choose how the pipeline avoids reading half-written files (F-09) in Phase 3. (Chosen later: decision 3.1 in `docs/decision_log.md`.)
+2. The scoreboard lateness threshold is 30 minutes (`decisions/ADR-003-late-data-handling.md`).
+3. The settler waits until a file is unchanged for 2 seconds before exposing it to the reader (F-09; decision 3.1 in `docs/decision_log.md`).
 
 ## Reconciliation
 
@@ -136,7 +136,7 @@ Every data row of the 600 files, top to bottom (`evidence/phase1/profile.md`):
 - **Effect on the client's number:**
   - A minute-by-minute scoreboard that closes windows too early never counts about 3% of events.
   - Events up to 30 hours late can belong to yesterday, so "today's purchases" could differ from Finance's day.
-- **What I did about it (Phase 4, ADR 0003):** `raw_events` keeps every valid event however late, so daily totals match Finance. The scoreboard uses a lateness threshold based on these figures. A 30-minute threshold covers more than 99.5% of events. Anything later is still stored in raw events and flagged.
+- **What I did about it (Phase 4, ADR 0003):** `raw_events` keeps every valid event however late, so late valid events remain available for a daily Finance comparison; an exact Finance match was not verified. The scoreboard uses a lateness threshold based on these figures. A 30-minute threshold covers more than 99.5% of events. Anything later is still stored in raw events and flagged.
 - **Residual risk:** events more than 30 minutes late are in the day's totals but not on the live scoreboard.
 
 ### F-08: Files without a header row - Severity: Low
@@ -189,9 +189,9 @@ Every data row of the 600 files, top to bottom (`evidence/phase1/profile.md`):
   | `18/12/2026 11:30` | 513 |
 
 - **Scale:** about 20% of events are not in the most common format.
-- **Effect on the client's number:** a reader that knows only one format turns about 20% of events into missing times. **Information lost:** `dd/mm/yyyy hh:mm` has no seconds, so these 513 events can be up to 59 seconds early. That can occasionally put an event into the previous minute's scoreboard window.
+- **Effect on the client's number:** a reader that knows only one format turns about 20% of events into missing times. **Information lost:** `dd/mm/yyyy hh:mm` has no seconds, so these 513 events can be up to 59 seconds early. It remains in the same minute; the lost seconds can affect lateness classification near the 30-minute threshold.
 - **What I did about it:** parse each format explicitly and store times as UTC timestamps.
-- **Residual risk:** day and month are ambiguous whenever the day is 12 or lower. Today's date (the 18th) proves the order is day/month, but the format should be fixed as day/month explicitly and never guessed.
+- **Residual risk:** day and month are ambiguous whenever the day is 12 or lower. The sample's date (18 December 2026) proves the order is day/month, but the format should be fixed as day/month explicitly and never guessed.
 
 ### F-12: Unknown or blank product IDs - Severity: Low
 
@@ -239,12 +239,17 @@ Every data row of the 600 files, top to bottom (`evidence/phase1/profile.md`):
 | Four timestamp formats | Mixed formats look like corruption. | Every format except the invalid values above is readable and correct. |
 | `device` values | A free-text field that could be messy. | Four clean values: android, ios, desktop, mobile_web. |
 | `ab_variant` blank in a third of rows | Blanks look like missing values. | An experiment column. Blank means "not in the test". |
-| File sequence numbers start at 000002 and each new generator run skips one number | Looks like a missing file. | It is how the simulator counts: `_next_seq` returns 1 for an empty folder and `write_batch` adds 1 before naming the file, so the first file is 000002 and a later run starts at the highest number + 2 (`event_generator.py`). A `--replay` continues at the highest number + 1. No rows are missing: every file's rows reconcile. |
+| File sequence numbers start at 000002 and each new generator run skips one number | Looks like a missing file. | See table detail 1 below. |
+
+Table details (moved out of long cells; no observations omitted):
+
+- **Table detail 1, File sequence numbers start at 000002 and each new generator run skips one number / Why it is actually fine:** It is how the simulator counts: `_next_seq` returns 1 for an empty folder and `write_batch` adds 1 before naming the file, so the first file is 000002 and a later run starts at the highest number + 2 (`event_generator.py`). A `--replay` continues at the highest number + 1. No rows are missing: every file's rows reconcile.
+
 
 ## Could not verify
 
 - **The rate of half-written files.** 1 of 100 files in one 5-minute sample (F-09): "occasional", not an exact rate.
 - **That `checkout` is a purchase.** Inferred from quantities, sessions and cart adds (F-03), not confirmed by the web team.
 - **That Lagos is real demand.** A judgement from consistent, normal activity (see "Looked wrong, is not wrong").
-- **The day/month order of `18/12/2026 11:30`.** Proven only by today's date, the 18th (F-11).
+- **The day/month order of `18/12/2026 11:30`.** Inferred from the sample's 18 December 2026 date (F-11).
 - **A day's purchases against Finance.** No Finance figures were available to compare with; the feed is simulated.

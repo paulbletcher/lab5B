@@ -40,16 +40,16 @@ It does not do the cleaning or the write. The cleaning is Python (`clean_line` i
 
 ## Decision
 
-1. **The volume does not justify Spark.** At today's rate and at tripling with a flash sale, the job uses a small fraction of what it holds, and a single Python process would do the same work in an estimated 1 to 4 % of one core (below).
+1. **The volume does not justify Spark.** At today's rate and at tripling with a flash sale, the job uses a small fraction of what it holds, and a single Python process would do the same work in an estimated 1 to 4 % of elapsed time busy, including database waiting (below).
 2. **I keep Spark anyway, and do not add to it.** It is built, unit-tested, drilled (Drill 1, Drill 2) and runbooked, and it held 100 times today's rate within the 30 s target. Replacing it would spend effort and put the drilled crash recovery at risk, for no change the client would see at this volume.
-3. **No Spark workers and no cluster.** The job broke on the single driver's CPU, with every row then passing through one connection, and the scoreboard recount runs in PostgreSQL. More Spark workers would not fix that without changing ADR-001's design (collect to one driver, one transaction per batch).
+3. **No additional Spark workers and no cluster.** The job broke on the single driver's CPU, with every row then passing through one connection, and the scoreboard recount runs in PostgreSQL. More Spark workers would not fix that without changing ADR-001's design (collect to one driver, one transaction per batch).
 4. **What to do if the volume grows** is in "What would make me revisit this" below. The trigger is a sustained rate near 1,000 events per second, well before the measured break.
 
 **The volume at which the answer flips, from the numbers.**
 
 - A single process spends 0.0215 ms per line on cleaning on one CPU (46,592 lines per second, `evidence/phase7/bench_clean.txt`). Cleaning alone fills one core at 46,592 events per second, 46,592 / 26.38 = 1,766 times today.
-- Adding the database time per row from the job's own time split, the estimate is that one process would be busy 100 % of the time at 1 / (0.0215 + 0.1189) ms = 7,127 events per second. The 0.1189 ms is x100's median (688 + 852 + 20) ms / 13,125 rows. The recount's cost per row rises with the events per minute, so the real figure is lower. This is an estimate (`simple_design_estimate.txt`).
-- **This Spark job broke between 2,640 and 3,734 events per second.** What gave out first was the driver side on the container's 2 CPUs. From x100's median to the first batch over the 5 s trigger (batch 571), the driver part grew by 2,076.5 ms, the write by 488 ms and the recount by 546 ms (`load_test_report.md`, "The breaking point"). The midpoint break (3,734 events per second) is driven by CPU, not by the larger recount: scaling x100's driver-side CPU (the spark container's median, 152.94 %, about 153 %) by 3,734 / 2,640 projects 153 x 3,734 / 2,640 = 216.4 %, over the 200 % limit of the container's 2 CPUs, and the measured median was 190.76 %, at the limit in practice (`x100_results.txt`, `mid_results.txt`).
+- Adding the database time per row from the job's own time split, the estimate is that one process would be busy 100 % of the time at 1,000 / (0.0215 + 0.1189) = about 7,100 events per second. The 0.1189 ms is x100's median (688 + 852 + 20) ms / 13,125 rows. The recount's cost per row rises with the events per minute, so the real figure is lower. This is an estimate (`simple_design_estimate.txt`).
+- **This Spark job broke between 2,640 and 3,734 events per second.** What gave out first was the driver side on the container's 2 CPUs. From x100's median to the first batch over the 5 s trigger (batch 571), the driver part grew by 2,076.5 ms, the write by 488 ms and the recount by 546 ms (`load_test_report.md`, "The breaking point"). At the midpoint break (3,734 events per second), the evidence supports CPU pressure as a contributor: scaling x100's whole-container CPU median (152.94 %, rounded to 153 %) by 3,734 / 2,640 projects 216.4 %, above its 200 % limit; the measured midpoint median was 190.76 %. This projection is consistent with CPU pressure, but does not isolate the driver from the JVM and workers (`x100_results.txt`, `mid_results.txt`).
 - So within everything measured, there is no rate at which this Spark job does better than the estimate for one process. Spark would only start to pay at a volume past one machine, with a different write design (ADR-001 changed). That was not measured.
 
 ## Alternatives considered
@@ -64,9 +64,9 @@ It does not do the cleaning or the write. The cleaning is Python (`clean_line` i
   | Today, 26.38/s | 26.38 x 0.0215 ms = 0.57 ms/s (0.00057 CPU-s/s) | 26.38 x 0.3305 ms = 8.72 ms/s | 9.29 ms/s = 0.0093 (0.93 %) |
   | x3, 79/s | 79 x 0.0215 ms = 1.70 ms/s (0.00170 CPU-s/s) | 79 x 0.2107 ms = 16.64 ms/s | 18.34 ms/s = 0.0183 (1.83 %) |
   | x3 + flash, 158/s | 158 x 0.0215 ms = 3.39 ms/s (0.00339 CPU-s/s) | 158 x 0.2516 ms = 39.75 ms/s | 43.14 ms/s = 0.0431 (4.31 %) |
-  | x100, 2,640/s | 2,640 x 0.0215 ms = 56.66 ms/s (0.05666 CPU-s/s) | 2,640 x 0.1189 ms = 313.78 ms/s | 370.44 ms/s = 0.3704 (37.04 %) |
+  | x100, 2,640/s | 2,640 / 46,592 x 1,000 = 56.66 ms/s (0.05666 CPU-s/s) | 2,640 x 0.1189 ms = 313.78 ms/s | 370.44 ms/s = 0.3704 (37.04 %) |
 
-  The database column is time the process waits while PostgreSQL works, not the process's own CPU. The per-row database figure for each step is that step's medians (write + recount + metrics+commit) / median rows per batch (today uses x1's). No JVM, no Py4J, no signal-handling workarounds, no 0.8 to 2.7 GiB container. Commit-then-record in one transaction is simpler than Spark's commit-then-checkpoint, which is the gap Drill 1 rehearsed.
+  The database column is time the process waits while PostgreSQL works, not the process's own CPU. Table totals use the unrounded benchmark rate and time-split ratios; displayed per-row coefficients are rounded. The per-row database figure for each step is that step's medians (write + recount + metrics+commit) / median rows per batch (today uses x1's). No JVM, no Py4J, no signal-handling workarounds, no 0.8 to 2.7 GiB container. Commit-then-record in one transaction is simpler than Spark's commit-then-checkpoint, which is the gap Drill 1 rehearsed.
 - **Why rejected (for now):**
   - Spark's file tracking, batching and crash re-run are built and proven here (Drill 1, Drill 2, reconcile PASS in every phase). The replacement's equivalents would have to be written, tested and drilled again. That is a project with no visible gain at 26.38 events per second.
   - The estimate is not a measurement. It reuses the Spark job's database time per row and leaves out reading the files and the settler's scan.
@@ -88,7 +88,7 @@ It does not do the cleaning or the write. The cleaning is Python (`clean_line` i
   - No rewrite, and no new risk, in a pipeline that is tested, drilled and meets the target with large headroom. Today, tripling and tripling with a flash sale all had a steady p95 under 8 s (7.21, 7.40 and 7.64 s), against a 30 s target.
   - A known ceiling: OK at 2,640 events per second, broken at 3,734, with the part that breaks first identified.
 - **What this costs:**
-  - About 0.8 to 1.3 GiB of memory and a JVM at today's rate, for work one process could do in an estimated 1 % of a core.
+  - About 0.8 to 1.3 GiB of memory and a JVM at today's rate, for work one process could do in an estimated 1 % of elapsed time busy (including database waiting).
   - Start-ups of 9 to 17.7 s.
   - The on-call complexity listed under Context (signals, the Java launcher, PySpark workers).
   - At this data volume, `reconcile.py` no longer fits next to the job in the 4 GiB container. With the job running it was killed by the memory limit; with the job stopped it passed at 4,095 MiB of 4,096 (`evidence/phase7/reconcile_memory.txt`). The runbook says so.

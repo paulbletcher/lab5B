@@ -2,9 +2,11 @@
 
 **From:** Abraham
 **Date:** 2026-12-21
-**Subject:** Live shopper numbers: ready for the fashion sale, with three things to check first
+**Subject:** Live shopper numbers: evidence and checks before the fashion sale
 
 ## What I found
+
+Test figures below are simulated and illustrative.
 
 **Re-sent files are safe: yes, for event records and scoreboard counts alike.** Event records: every event carries its own ID; a second copy is turned away, whatever the file is called. Scoreboard: each minute's counts are recounted from accepted events and replaced, never added to, so a re-sent file changes nothing. Proof: re-sending 30 files (2,291 events) added 0; the scoreboard stayed identical.
 
@@ -14,7 +16,7 @@
 
 **Alerts:** stale numbers bring one email within about 30 to 45 seconds and one when cleared; a tripled-traffic flash sale test sent none. The on-call data engineer acts, starting with the runbook's health check.
 
-**Extra, from your phone-accessories sale:** a "carts filling, purchases not" alert. In a test it emailed 9.5 minutes after checkout broke, with up to about GHS 5.9 million an hour of sales at risk.
+**Extra:** a "carts filling, purchases not" alert. In a test it emailed 9.5 minutes after checkout broke, with up to about GHS 5.9 million an hour of sales at risk.
 
 **Late and broken data:** events over 30 minutes late stay in the day's totals but off the live scoreboard (22 of 4,596 in the re-send test). Rows with unreadable prices are held aside for review, not counted (109 blank or unreadable, 89 junk, in my first look). Both affect "a day's purchases must match Finance exactly".
 
@@ -30,6 +32,8 @@
 | Hearing when numbers go stale | Done | `runbook.md`, `evidence/phase6/` |
 | Improvement: cart alert | Built and tested | `improvement.md` |
 | Surviving a crash and a scoreboard change | Rehearsed; examiner's drill not yet run | `postmortem.md`, `evidence/phase5/` |
+
+Sources for the figures: `evidence/phase9/memo_number_sources.md`.
 
 ## What I recommend
 

@@ -162,3 +162,5 @@ Run from the repo root in Windows PowerShell. Replace `<N>` with the drill numbe
    ```powershell
    docker compose exec -T spark sh -c 'python3 /opt/kloudkart/jobs/tools/cart_alert.py --once 2>&1' | Out-File -Encoding ascii evidence\phase8\drill<N>\cart_alert_once.txt
    ```
+
+The completed rehearsal record above is separate from this checklist for collecting evidence during the instructor's live drills.

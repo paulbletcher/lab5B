@@ -34,3 +34,5 @@ One load test on 2026-12-20 (UTC), on the tables and feed Phase 6 left (not rese
 | `alert_emails.txt` | Mailpit at the end: 6 messages, one FIRE and one RESOLVED for each of 3 breach episodes |
 
 Steps (cohort `load_<label>`): x1 26/s 3 min; x3 79/s 8 min with the catch-up test; x3flash 158/s with `--flash-sale`; x10 264; x20 528; x50 1320; x100 2640; x200 5280 (BROKEN); mid 3734 (the midpoint, BROKEN). Steps after x3 ran 4 minutes each.
+
+`simple_design_estimate.txt` reports process busy time (including database waiting), not CPU utilization; its rounded coefficients do not reproduce every printed total exactly. ADR-004 gives the benchmark divisor and rounded capacity calculation. Raw output is retained unchanged.
