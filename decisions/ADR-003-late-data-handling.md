@@ -81,7 +81,7 @@ Why 30 minutes:
     - The too-late count was the same by the rule in `raw_events` and in both metrics tables (22 each).
     - 4,596 loaded events = 4,574 on the scoreboard + 22 too late.
 - **What this costs:**
-  - The scoreboard leaves out about 0.4-0.5% of events, all more than an hour late. The scoreboard and `raw_events` therefore differ by exactly the too-late count. `sql/checks/phase4_checks.sql` (section 3) checks this today, and `scripts/reconcile.py` (Phase 5) will state it in the reconciliation.
+  - The scoreboard leaves out about 0.4-0.5% of events, all more than an hour late. The scoreboard and `raw_events` therefore differ by exactly the too-late count. `sql/checks/phase4_checks.sql` (section 3) checks this, and `jobs/tools/reconcile.py` (check 5b) states it in the reconciliation against the feed (`evidence/phase5/reconcile_phase4_data.txt`).
   - Minutes up to 30 minutes old can still change (about 4% of events arrive 30 seconds to 30 minutes late: 1,292 of 31,158 in Phase 1, 4.3% in the proof run). That is the price of counting events in the minute they happened.
 - **What it costs the client if I am wrong:**
   - If a real feed had many events 30-60 minutes late, for example a mobile app that syncs every 45 minutes, they would vanish from the live scoreboard and its funnel would look worse than it is. `rows_too_late` and the lateness bands in `sql/checks/phase4_checks.sql` would show it.

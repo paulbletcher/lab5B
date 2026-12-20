@@ -47,6 +47,27 @@ In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_
 
 How files flow: the generator writes into `landing/`. The job's settler thread hard-links each file into `landing/ready/` once it has not changed for 2 seconds (so Spark never reads a half-written file), and Spark reads only `landing/ready/`. The originals stay in `landing/`, so `--replay` works as documented. Each batch is logged with its counts.
 
+### Check the numbers (reconcile)
+
+`jobs/tools/reconcile.py` opens the feed files itself and checks them against `raw_events`, `quarantine`, the per-file metrics and the scoreboard: nothing lost, nothing counted twice, nothing invented, every line of every file read, and the scoreboard equal to a fresh recount of the on-time events in `raw_events` (with scoreboard + too late = `raw_events`). It runs in the Spark container because the feed is in a Docker volume:
+
+```powershell
+docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
+```
+
+It is read-only (it only SELECTs, in one snapshot) and safe to run while the job and the generator are running. Files the snapshot shows as processed are checked; files the job has not processed yet are listed as pending with their age. Options: `--landing PATH` and `-v`. The report goes to standard output, log lines to standard error.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | PASS: every check passed and no file is pending |
+| 1 | FAIL: at least one check failed (even if files are also pending) |
+| 2 | Could not run: database unreachable, landing folder missing, or an unexpected error |
+| 3 | PASS so far: every check passed, but some files are still pending |
+
+Take final evidence with nothing pending (exit code 0): stop the generator, let the job catch up, then run it.
+
 ### Stop the job
 
 Graceful stop, from another terminal (exit code 0; the log ends with `stopped (exit code 0)`):

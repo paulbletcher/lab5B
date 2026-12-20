@@ -1,0 +1,49 @@
+2026-12-20T17:19:28Z INFO reconcile started; landing folder /tmp/reconcile_sabotage
+2026-12-20T17:19:28Z INFO snapshot at 2026-12-20T17:19:28.239809+00:00; 89 feed files listed
+2026-12-20T17:19:28Z INFO finished in 0.2 s, exit code 1
+Reconciliation: landing feed vs raw_events, quarantine and scoreboard
+
+  snapshot time (UTC):                        2026-12-20T17:19:28.239809+00:00
+  landing folder:                             /tmp/reconcile_sabotage
+  late limit:                                 0:30:00
+
+Summary
+  feed files:                                 89 (finished 89, pending 0)
+  data lines in finished files:               6,889
+  header lines in finished files:             86
+  distinct events in finished files:          4,680
+  duplicates in the feed:                     2,209
+  raw_events rows:                            4,596
+  quarantine rows:                            84
+  raw_events + quarantine = distinct events:  4,680 = 4,680: yes
+  scoreboard:                                 133 cells, total 4,574
+  too late (left off the scoreboard):         22
+  committed batch attempts, raw_events_v1:    40 (90 file metric rows)
+  files with re-run attempts:                 0
+
+Checks
+  1. Nothing lost: PASS
+       6,889 data lines in finished files: 6,889 found by event_id, 0 by raw line, 0 lost
+  2. Nothing twice: PASS
+       event_ids in both tables: 0; event_ids twice in quarantine: 0; raw lines twice in quarantine: 0
+  3. Nothing invented: FAIL
+       rows checked: 4,596 raw_events, 84 quarantine; from a file not in the feed (or unfinished): 120; not found in their own file: 0; metrics files not in the feed: 1
+       121 problems; first 10:
+         - raw_events row e-3a65b7777c55a comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-3f7b506b1f764 comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-6deb50fa561c3 comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-465bb8b74ab2c comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-b5e8605a965b6 comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-b027aecf49658 comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-879db46fa4f7c comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-4628f99acc563 comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-98cd8befd95ef comes from events_000033_20261220T020814.csv, which is not in the feed
+         - raw_events row e-787c0e7b73b47 comes from events_000033_20261220T020814.csv, which is not in the feed
+  4. Every line read, per-file counts match the tables: PASS
+       finished files: 89; matching: 89; with more than one attempt (re-runs): 0
+  5. Scoreboard follows from raw_events: PASS
+       5a cells wrong or extra: 0, recount cells missing: 0
+       5b scoreboard 4,574 + too late 22 = 4,596; raw_events 4,596
+       5c too late in file metrics 22; in raw_events 22
+
+RESULT: FAIL (checks: 3)
