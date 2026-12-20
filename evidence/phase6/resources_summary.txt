@@ -1,0 +1,20 @@
+docker_stats.txt: 38 sample times, 19:56:01 to 20:16:49 UTC
+interval between samples: median 34 s, min 33 s, max 34 s
+CPU %: 100 % = one CPU (the spark container is limited to 2 CPUs = 200 %).
+The spark container also runs the generator.
+
+window         container    n  CPU med %  CPU max %  mem med MiB  mem max MiB
+steady state   spark       21       1.01      93.45        778.0        795.8
+steady state   db          21       0.64       9.02         70.7         71.2
+job down       spark        3       0.00       0.00         14.8         14.9
+job down       db           3       0.02       0.03         71.0         71.3
+catch-up       spark        2      95.80     190.51        520.3        725.3
+catch-up       db           2       0.01       0.02         71.9         72.6
+after restart  spark        9       1.74      79.57        773.6        789.7
+after restart  db           9       0.04       4.65         74.7         84.1
+
+Samples in the catch-up window:
+  20:10:04 spark  CPU 190.51 %  mem 315.4 MiB
+  20:10:04 db     CPU 0.00 %  mem 71.1 MiB
+  20:10:38 spark  CPU 1.08 %  mem 725.3 MiB
+  20:10:38 db     CPU 0.02 %  mem 72.6 MiB

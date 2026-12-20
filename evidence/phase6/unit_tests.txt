@@ -1,0 +1,307 @@
+Non-DB unit test suites, run 2026-12-20T19:54:40Z in the spark container (PYTHONDONTWRITEBYTECODE=1)
+DB suites (test_writer_db.py, test_rebuild_scoreboard.py) are not part of this run.
+
+=== test_freshness_alert.py
+test_at_threshold_is_not_a_breach (__main__.DecideTest) ... ok
+test_breach_between_healthy_checks_restarts_the_count (__main__.DecideTest) ... ok
+test_db_failure_fires_only_on_second_consecutive_failure (__main__.DecideTest) ... ok
+test_decide_is_pure (__main__.DecideTest) ... ok
+test_failed_check_is_not_healthy (__main__.DecideTest) ... ok
+test_fires_once_and_not_again_on_next_breached_check (__main__.DecideTest) ... ok
+test_idle_feed_is_healthy (__main__.DecideTest) ... ok
+test_no_resolved_if_fire_was_never_sent (__main__.DecideTest) ... ok
+test_one_healthy_check_does_not_resolve_two_do (__main__.DecideTest) ... ok
+test_reminder_only_after_30_minutes (__main__.DecideTest) ... ok
+test_resolved_smtp_failure_retries (__main__.DecideTest) ... ok
+test_restart_from_saved_firing_state_does_not_refire (__main__.DecideTest) ... ok
+test_single_db_failures_between_successes_never_fire (__main__.DecideTest) ... ok
+test_smtp_failure_leaves_email_unsent_and_retries (__main__.DecideTest) ... ok
+test_defaults (__main__.DefaultsTest) ... ok
+test_landing_from_environment (__main__.DefaultsTest) ... ok
+test_all_ascii (__main__.EmailTest) ... ok
+test_db_breach_email (__main__.EmailTest) ... ok
+test_fire_body_has_required_parts (__main__.EmailTest) ... ok
+test_resolved_says_how_long (__main__.EmailTest) ... ok
+test_subjects (__main__.EmailTest) ... ok
+test_smtp_error_keeps_fire_unsent (__main__.RunCheckTest) ... ok
+test_atomic_write_leaves_no_temp_file_and_valid_json (__main__.StateFileTest) ... ok
+test_missing_file_is_fresh_state (__main__.StateFileTest) ... ok
+test_resolve_owed_round_trip (__main__.StateFileTest) ... ok
+test_unreadable_file_is_fresh_state (__main__.StateFileTest) ... ok
+test_all_committed_is_healthy (__main__.WaitingFilesTest) ... ok
+test_committed_names_excluded (__main__.WaitingFilesTest) ... ok
+test_dot_files_partial_and_folders_skipped (__main__.WaitingFilesTest) ... ok
+test_empty_is_healthy (__main__.WaitingFilesTest) ... ok
+test_file_in_landing_and_ready_counted_once (__main__.WaitingFilesTest) ... ok
+test_oldest_wins (__main__.WaitingFilesTest) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.034s
+
+OK
+exit code: 0
+
+=== test_cleaning.py
+test_every_kind_of_result_has_the_same_keys (__main__.CleanResultTests) ... ok
+test_header_and_quarantine_results_carry_no_cleaned_values (__main__.CleanResultTests) ... ok
+test_messy_but_valid_row_is_fully_cleaned (__main__.CleanResultTests) ... ok
+test_blank_and_malformed_ids_are_missing_event_id (__main__.EventIdTests) ... ok
+test_spaces_around_id_are_ignored (__main__.EventIdTests) ... ok
+test_valid_id (__main__.EventIdTests) ... ok
+test_dd_mm_format_has_no_seconds (__main__.EventTimeTests) ... ok
+test_dd_mm_format_is_always_day_first (__main__.EventTimeTests) ... ok
+test_four_formats_give_the_same_utc_moment (__main__.EventTimeTests) ... ok
+test_invalid_times_are_quarantined_with_their_id (__main__.EventTimeTests) ... ok
+test_result_is_timezone_aware_utc (__main__.EventTimeTests) ... ok
+test_spaces_around_time_are_ignored (__main__.EventTimeTests) ... ok
+test_bad_time_is_reported_before_bad_type (__main__.EventTypeTests) ... ok
+test_every_spelling_in_the_feed_is_mapped (__main__.EventTypeTests) ... ok
+test_unknown_type_is_quarantined_with_its_id (__main__.EventTypeTests) ... ok
+test_data_line_is_not_a_header (__main__.HeaderTests) ... ok
+test_header_is_recognised (__main__.HeaderTests) ... ok
+test_header_with_ab_variant_is_recognised (__main__.HeaderTests) ... ok
+test_ab_variant (__main__.KeptFieldTests) ... ok
+test_blank_session_customer_device_city_become_none (__main__.KeptFieldTests) ... ok
+test_category_text_is_kept_exactly (__main__.KeptFieldTests) ... ok
+test_city_suffix_is_removed_and_nothing_else (__main__.KeptFieldTests) ... ok
+test_product_ids (__main__.KeptFieldTests) ... ok
+test_unusable_product_id_keeps_the_event (__main__.KeptFieldTests) ... ok
+test_amount_must_be_exact_to_the_pesewa (__main__.PriceTests) ... ok
+test_amount_must_fit_numeric_12_2 (__main__.PriceTests) ... ok
+test_bad_price_is_reported_before_unknown_currency (__main__.PriceTests) ... ok
+test_free_item_is_allowed (__main__.PriceTests) ... ok
+test_junk_missing_and_negative_prices_are_invalid (__main__.PriceTests) ... ok
+test_pesewas_are_divided_by_100 (__main__.PriceTests) ... ok
+test_plain_ghs_prices (__main__.PriceTests) ... ok
+test_result_is_decimal_not_float (__main__.PriceTests) ... ok
+test_unknown_currency (__main__.PriceTests) ... ok
+test_bad_quantity_is_reported_before_bad_price (__main__.QuantityTests) ... ok
+test_not_a_whole_number_is_invalid (__main__.QuantityTests) ... ok
+test_too_large_for_the_integer_column_is_invalid (__main__.QuantityTests) ... ok
+test_valid_quantities (__main__.QuantityTests) ... ok
+test_zero_and_negative_are_non_positive (__main__.QuantityTests) ... ok
+test_12_and_13_fields_are_fine (__main__.ShapeTests) ... ok
+test_14_fields_is_too_many (__main__.ShapeTests) ... ok
+test_empty_line_is_short_row (__main__.ShapeTests) ... ok
+test_every_short_length_is_short_row (__main__.ShapeTests) ... ok
+test_short_row_is_quarantined_and_keeps_its_id (__main__.ShapeTests) ... ok
+test_short_row_with_bad_id_has_no_id (__main__.ShapeTests) ... ok
+test_empty_line_has_no_fields (__main__.SplitTests) ... ok
+test_quoted_city_stays_one_field (__main__.SplitTests) ... ok
+test_trailing_blank_ab_variant_is_a_13th_field (__main__.SplitTests) ... ok
+test_windows_line_ending_is_ignored (__main__.SplitTests) ... ok
+
+----------------------------------------------------------------------
+Ran 48 tests in 0.012s
+
+OK
+exit code: 0
+
+=== test_batch.py
+test_as_utc (__main__.AssembleBatchTests) ... ok
+test_empty_file_is_still_in_the_batch (__main__.AssembleBatchTests) ... ok
+test_headers_counted_and_dropped_rows_kept (__main__.AssembleBatchTests) ... ok
+test_times_are_marked_as_utc (__main__.AssembleBatchTests) ... ok
+test_unusable_product_ids_are_counted_and_kept (__main__.AssembleBatchTests) ... ok
+test_file_name_from_spark_path (__main__.FileOrderTests) ... ok
+test_files_sort_by_sequence_number_not_text (__main__.FileOrderTests) ... ok
+test_names_that_are_not_generator_files (__main__.FileOrderTests) ... ok
+test_other_files_come_last_in_name_order (__main__.FileOrderTests) ... ok
+test_sequence_number (__main__.FileOrderTests) ... ok
+test_a_broken_first_copy_still_uses_up_the_id (__main__.FirstCopiesTests) ... ok
+test_different_rows_without_an_id_are_all_kept (__main__.FirstCopiesTests) ... ok
+test_empty_batch (__main__.FirstCopiesTests) ... ok
+test_every_row_is_kept_or_counted_once (__main__.FirstCopiesTests) ... ok
+test_identical_rows_without_an_id_keep_the_first (__main__.FirstCopiesTests) ... ok
+test_result_does_not_depend_on_the_order_spark_hands_rows_over (__main__.FirstCopiesTests) ... ok
+test_row_key (__main__.FirstCopiesTests) ... ok
+test_the_worked_example (__main__.FirstCopiesTests) ... ok
+test_within_a_file_the_earlier_line_wins (__main__.FirstCopiesTests) ... ok
+test_empty_or_missing_text_gives_no_lines (__main__.ParseFileTests) ... ok
+test_lines_are_numbered_and_cleaned (__main__.ParseFileTests) ... ok
+test_empty_file_has_no_lines (__main__.SplitFileLinesTests) ... ok
+test_empty_line_in_the_middle_is_kept (__main__.SplitFileLinesTests) ... ok
+test_last_line_without_newline_is_kept (__main__.SplitFileLinesTests) ... ok
+test_line_numbers_follow_the_file (__main__.SplitFileLinesTests) ... ok
+test_lines_in_order_without_line_endings (__main__.SplitFileLinesTests) ... ok
+test_only_newline_characters_split_lines (__main__.SplitFileLinesTests) ... ok
+test_quoted_comma_is_untouched (__main__.SplitFileLinesTests) ... ok
+test_windows_line_endings (__main__.SplitFileLinesTests) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.008s
+
+OK
+exit code: 0
+
+=== test_config.py
+test_bad_values_are_refused (__main__.ConfigTests) ... ok
+test_defaults (__main__.ConfigTests) ... ok
+test_late_threshold_is_30_minutes (__main__.ConfigTests) ... ok
+test_log_file_defaults_to_the_fixed_log (__main__.ConfigTests) ... ok
+test_log_file_follows_checkpoint_dir (__main__.ConfigTests) ... ok
+test_log_file_override (__main__.ConfigTests) ... ok
+test_new_stream_name_gets_its_own_checkpoint (__main__.ConfigTests) ... ok
+test_no_secrets_in_settings (__main__.ConfigTests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.006s
+
+OK
+exit code: 0
+
+=== test_settler.py
+test_already_linked_file_is_not_linked_again (__main__.SettleOnceTests) ... ok
+test_exactly_two_seconds_is_settled (__main__.SettleOnceTests) ... ok
+test_file_still_changing_waits (__main__.SettleOnceTests) ... ok
+test_files_are_linked_in_sequence_order (__main__.SettleOnceTests) ... ok
+test_original_stays_in_landing (__main__.SettleOnceTests) ... ok
+test_partial_and_other_files_are_ignored (__main__.SettleOnceTests) ... ok
+test_replayed_copy_gets_its_own_link (__main__.SettleOnceTests) ... ok
+test_settled_file_is_linked (__main__.SettleOnceTests) ... ok
+test_failure_calls_on_failure (__main__.SettlerThreadTests) ... ok
+test_thread_links_files_and_stops (__main__.SettlerThreadTests) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.067s
+
+OK
+exit code: 0
+
+=== test_writer.py
+test_a_clean_row_is_never_counted_as_quarantined (__main__.CountOutcomesTests) ... ok
+test_broken_row_whose_id_is_already_loaded_is_a_duplicate (__main__.CountOutcomesTests) ... ok
+test_broken_row_without_an_id_is_matched_by_its_line (__main__.CountOutcomesTests) ... ok
+test_drill1_rerun_touches_no_minutes (__main__.CountOutcomesTests) ... ok
+test_duplicate_or_quarantined_row_is_never_too_late (__main__.CountOutcomesTests) ... ok
+test_file_with_no_rows_still_gets_counts (__main__.CountOutcomesTests) ... ok
+test_in_batch_duplicates_are_read_and_duplicate (__main__.CountOutcomesTests) ... ok
+test_rerun_of_a_committed_batch_inserts_nothing (__main__.CountOutcomesTests) ... ok
+test_the_worked_example (__main__.CountOutcomesTests) ... ok
+test_too_late_cannot_exceed_inserted (__main__.CountOutcomesTests) ... ok
+test_too_late_per_file_and_batch_totals (__main__.CountOutcomesTests) ... ok
+test_too_late_row_is_inserted_and_too_late (__main__.CountOutcomesTests) ... ok
+test_totals_add_up_over_files (__main__.CountOutcomesTests) ... ok
+test_29_59_is_on_time (__main__.IsTooLateTests) ... ok
+test_30_01_is_too_late (__main__.IsTooLateTests) ... ok
+test_event_after_landing_is_on_time (__main__.IsTooLateTests) ... ok
+test_exactly_30_00_is_on_time (__main__.IsTooLateTests) ... ok
+test_microseconds_and_other_time_zones_are_truncated_in_utc (__main__.TouchedMinutesTests) ... ok
+test_no_rows_touch_nothing (__main__.TouchedMinutesTests) ... ok
+test_on_time_rows_give_their_minutes_once_sorted (__main__.TouchedMinutesTests) ... ok
+test_too_late_row_touches_nothing (__main__.TouchedMinutesTests) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 0.002s
+
+OK
+exit code: 0
+
+=== test_reconcile.py
+test_exit_codes (__main__.ExitCodeTests) ... ok
+test_half_read_file (__main__.FailureTests) ... ok
+test_id_in_both_tables (__main__.FailureTests) ... ok
+test_id_or_line_twice_in_quarantine (__main__.FailureTests) ... ok
+test_inserted_count_differs_from_table (__main__.FailureTests) ... ok
+test_invented_quarantine_row_without_id (__main__.FailureTests) ... ok
+test_invented_raw_events_row (__main__.FailureTests) ... ok
+test_lost_line_is_not_a_duplicate (__main__.FailureTests) ... ok
+test_lost_line_names_file_and_line (__main__.FailureTests) ... ok
+test_metrics_for_a_file_not_in_the_feed (__main__.FailureTests) ... ok
+test_problem_word_singular_and_plural (__main__.FailureTests) ... ok
+test_row_from_a_file_not_in_the_feed (__main__.FailureTests) ... ok
+test_scoreboard_cell_wrong_and_totals (__main__.FailureTests) ... ok
+test_scoreboard_value_differs_with_count_equal (__main__.FailureTests) ... ok
+test_too_late_metrics_differ (__main__.FailureTests) ... ok
+test_undecodable_file_fails (__main__.FailureTests) ... ok
+test_file_name_from_uri (__main__.FeedReadingTests) ... ok
+test_first_field (__main__.FeedReadingTests) ... ok
+test_form_feed_and_line_separator_do_not_split (__main__.FeedReadingTests) ... ok
+test_header_detection (__main__.FeedReadingTests) ... ok
+test_split_agrees_with_the_job (__main__.FeedReadingTests) ... ok
+test_cross_file_duplicate (__main__.PassingShapesTests) ... ok
+test_drill_rerun_attempt_passes_and_is_listed (__main__.PassingShapesTests) ... ok
+test_file_without_header_counts_every_line (__main__.PassingShapesTests) ... ok
+test_header_only_file (__main__.PassingShapesTests) ... ok
+test_headers_with_and_without_variant_are_not_data (__main__.PassingShapesTests) ... ok
+test_pending_file_not_checked (__main__.PassingShapesTests) ... ok
+test_pending_file_not_read_at_all (__main__.PassingShapesTests) ... ok
+test_two_identical_lines_without_id (__main__.PassingShapesTests) ... ok
+test_all_checks_pass (__main__.WorkedExampleTests) ... ok
+test_summary_numbers (__main__.WorkedExampleTests) ... ok
+test_summary_value_line (__main__.WorkedExampleTests) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.007s
+
+OK
+exit code: 0
+
+=== test_status.py
+test_alert_state_folder_ignored (__main__.CheckpointFolders)
+The freshness alert's state folder is not a stream checkpoint. ... ok
+test_batch_files_found_in_a_later_compact_file (__main__.CheckpointFolders) ... ok
+test_first_batch_in_flight_has_no_commits (__main__.CheckpointFolders) ... ok
+test_in_flight_from_compact_file (__main__.CheckpointFolders) ... ok
+test_in_flight_from_plain_source_log (__main__.CheckpointFolders) ... ok
+test_latest_batch_ignores_hidden_and_temp_files (__main__.CheckpointFolders) ... ok
+test_latest_offsets_and_commits (__main__.CheckpointFolders) ... ok
+test_logs_and_hidden_folders_ignored (__main__.CheckpointFolders) ... ok
+test_parse_source_log (__main__.CheckpointFolders) ... ok
+test_retired_folder_never_in_flight (__main__.CheckpointFolders) ... ok
+test_current_is_latest_commit (__main__.CurrentStreamAndWarnings) ... ok
+test_no_current_stream_no_name_warnings (__main__.CurrentStreamAndWarnings) ... ok
+test_no_warning_when_all_agrees (__main__.CurrentStreamAndWarnings) ... ok
+test_warning_when_current_checkpoint_missing (__main__.CurrentStreamAndWarnings) ... ok
+test_warning_when_running_stream_differs (__main__.CurrentStreamAndWarnings) ... ok
+test_warning_when_two_jobs_run (__main__.CurrentStreamAndWarnings) ... ok
+test_empty_log (__main__.HowTheJobEnded) ... ok
+test_failed_log_ends_with_an_error (__main__.HowTheJobEnded) ... ok
+test_failed_with_exit_code_1 (__main__.HowTheJobEnded) ... ok
+test_killed_no_stop_line (__main__.HowTheJobEnded) ... ok
+test_missing_log (__main__.HowTheJobEnded) ... ok
+test_only_the_last_run_counts (__main__.HowTheJobEnded) ... ok
+test_read_log_tail_drops_the_cut_off_line (__main__.HowTheJobEnded) ... ok
+test_running (__main__.HowTheJobEnded) ... ok
+test_stopped_cleanly (__main__.HowTheJobEnded) ... ok
+test_no_row_means_not_committed (__main__.InFlightCommitted) ... ok
+test_older_row_with_same_batch_id_does_not_count (__main__.InFlightCommitted) ... ok
+test_row_after_offsets_written_means_committed (__main__.InFlightCommitted) ... ok
+test_no_job_and_a_lone_daemon_gets_kill_advice (__main__.JobSection) ... ok
+test_no_job_no_processes (__main__.JobSection) ... ok
+test_running_job_and_a_stray_pyspark_process_still_no_kill_advice (__main__.JobSection) ... ok
+test_running_job_with_workers_has_no_leftovers_and_no_kill_advice (__main__.JobSection) ... ok
+test_launcher_and_pyspark_rules (__main__.Processes) ... ok
+test_launcher_is_part_of_the_job (__main__.Processes) ... ok
+test_leftover_tree_of_a_dead_job (__main__.Processes) ... ok
+test_list_processes_skips_itself (__main__.Processes) ... ok
+test_lone_pyspark_daemon_is_leftover (__main__.Processes) ... ok
+test_no_parent_links_means_no_descendants (__main__.Processes) ... ok
+test_not_the_job (__main__.Processes) ... ok
+test_pyspark_process_of_no_job_while_a_job_runs (__main__.Processes) ... ok
+test_read_ppid (__main__.Processes) ... ok
+test_real_tree_is_entirely_the_job (__main__.Processes) ... ok
+test_real_tree_read_from_proc (__main__.Processes) ... ok
+test_stream_name_from_command_line (__main__.Processes) ... ok
+test_boundaries (__main__.Verdict) ... ok
+test_exit_codes (__main__.Verdict) ... ok
+test_stopped (__main__.Verdict) ... ok
+test_nothing_waiting (__main__.WaitingFiles) ... ok
+test_unsettled_unprocessed_and_partial (__main__.WaitingFiles) ... ok
+
+----------------------------------------------------------------------
+Ran 49 tests in 0.052s
+
+OK
+exit code: 0
+
+=== summary
+test_freshness_alert.py: 32 tests, OK
+test_cleaning.py: 48 tests, OK
+test_batch.py: 29 tests, OK
+test_config.py: 8 tests, OK
+test_settler.py: 10 tests, OK
+test_writer.py: 21 tests, OK
+test_reconcile.py: 32 tests, OK
+test_status.py: 49 tests, OK
+all suites passed: yes

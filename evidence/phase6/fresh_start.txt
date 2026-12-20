@@ -1,0 +1,14 @@
+== ls -la /opt/kloudkart/landing
+total 72
+drwxr-xr-x 3 spark spark 40960 Dec 20 19:50 .
+drwxr-xr-x 1 spark spark  4096 Dec 18 10:57 ..
+drwxr-xr-x 2 spark spark 20480 Dec 20 19:50 ready
+== ls -la /opt/kloudkart/landing/ready
+total 68
+drwxr-xr-x 2 spark spark 20480 Dec 20 19:50 .
+drwxr-xr-x 3 spark spark 40960 Dec 20 19:50 ..
+== ls -la /opt/kloudkart/checkpoints
+total 12
+drwxr-xr-x 3 spark spark 4096 Dec 20 19:50 .
+drwxr-xr-x 1 spark spark 4096 Dec 18 10:57 ..
+drwxr-xr-x 2 spark spark 4096 Dec 20 19:22 logs

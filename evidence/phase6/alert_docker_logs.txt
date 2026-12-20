@@ -1,0 +1,11 @@
+2026-12-20T19:55:47Z INFO kloudkart.alert: starting freshness alert: pid 1, interval 15 s, threshold 30 s, resolve after 2 healthy checks, reminder every 30 min, breach on 2 failed checks, smtp mailpit:1025 (timeout 10 s), to oncall-data@kloudkart.example, from pipeline-alerts@kloudkart.example, state /opt/kloudkart/checkpoints/alerts/freshness_state.json, log /opt/kloudkart/checkpoints/logs/freshness_alert.log, landing /opt/kloudkart/landing, db connect timeout 5 s, statement timeout 10s, heartbeat every 300 s
+2026-12-20T19:55:47Z INFO kloudkart.alert: state loaded: firing False, since None, FIRE sent at None, last email at None, RESOLVED owed False, healthy in a row 0, failed in a row 0
+2026-12-20T19:55:47Z INFO kloudkart.alert: alive, last check healthy, not firing, oldest waiting unknown, 0 file(s) waiting
+2026-12-20T20:00:47Z INFO kloudkart.alert: alive, last check healthy, not firing, oldest waiting 4 s, 2 file(s) waiting
+2026-12-20T20:05:47Z INFO kloudkart.alert: alive, last check healthy, not firing, oldest waiting 3 s, 2 file(s) waiting
+2026-12-20T20:08:47Z WARNING kloudkart.alert: state change: healthy -> BREACHED (stale); breached: 12 file(s) waiting, oldest events_000242_20261220T200814.csv waiting 33 s (threshold 30 s)
+2026-12-20T20:08:47Z INFO kloudkart.alert: email FIRE sent to oncall-data@kloudkart.example: [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 33 s
+2026-12-20T20:10:32Z INFO kloudkart.alert: state change: breached -> RESOLVED after 2 healthy checks; breach lasted 105 s (since 2026-12-20T20:08:47+00:00)
+2026-12-20T20:10:32Z INFO kloudkart.alert: email RESOLVED sent to oncall-data@kloudkart.example: [RESOLVED] Kloud Kart scoreboard is fresh again
+2026-12-20T20:10:47Z INFO kloudkart.alert: alive, last check healthy, not firing, oldest waiting 3 s, 1 file(s) waiting
+2026-12-20T20:15:47Z INFO kloudkart.alert: alive, last check healthy, not firing, oldest waiting 2 s, 1 file(s) waiting

@@ -1,0 +1,16 @@
+Mailpit message 50FWlyGW0xLIT34yA22wBx (GET localhost:8025/api/v1/message/50FWlyGW0xLIT34yA22wBx)
+Created (Mailpit): 2026-12-20T20:10:32.583Z
+Date: 2026-12-20T20:10:32.583Z
+From: pipeline-alerts@kloudkart.example
+To: oncall-data@kloudkart.example
+Subject: [RESOLVED] Kloud Kart scoreboard is fresh again
+
+The Kloud Kart scoreboard is fresh again: no file has waited over 30 s for 2 checks in a row.
+
+Breach started (UTC): 2026-12-20T20:08:47+00:00
+Resolved at (UTC):    2026-12-20T20:10:32+00:00
+Lasted:               105 s (1.8 min)
+
+Who acts: the on-call data engineer, to close the incident: run
+    docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+and reconcile.py as in runbook.md, "Drill 1: the job died", step 7.

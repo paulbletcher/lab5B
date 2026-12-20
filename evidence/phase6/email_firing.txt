@@ -1,0 +1,20 @@
+Mailpit message 3yBHKc78yGbHEJhUw6sxnd (GET localhost:8025/api/v1/message/3yBHKc78yGbHEJhUw6sxnd)
+Created (Mailpit): 2026-12-20T20:08:47.591Z
+Date: 2026-12-20T20:08:47.591Z
+From: pipeline-alerts@kloudkart.example
+To: oncall-data@kloudkart.example
+Subject: [FIRING] Kloud Kart scoreboard is stale: oldest file waiting 33 s
+
+Files have landed that are not queryable in PostgreSQL: the oldest has waited 33 s, over the 30 s target.
+
+Since (UTC):          2026-12-20T20:08:47+00:00 (first check over the limit)
+Checked at (UTC):     2026-12-20T20:08:47+00:00
+Oldest waiting file:  events_000242_20261220T200814.csv, landed 2026-12-20T20:08:14+00:00, waiting 33 s
+Files waiting:        12
+
+Who acts: the on-call data engineer.
+First step: run
+    docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+then follow runbook.md, "Drill 1: the job died".
+
+While this lasts you get a reminder at most every 30 minutes, and a RESOLVED email after 2 healthy checks in a row.

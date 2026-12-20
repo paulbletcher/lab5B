@@ -24,12 +24,14 @@ Run every command in Windows PowerShell from the repo root. Copy them as they ar
 | End of the job log | `docker compose exec spark tail -n 30 /opt/kloudkart/checkpoints/logs/stream_job.log` |
 | Warnings and errors in the log | `docker compose exec spark grep -e WARNING -e ERROR /opt/kloudkart/checkpoints/logs/stream_job.log` |
 | Containers | `docker compose ps` |
+| Freshness alert running? | `docker ps --filter name=kloudkart_alert` |
+| Freshness alert, one check by hand | `docker compose exec spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py --once` |
 
 ## The current stream
 
-Each stream has a name, and the name is also the name of its checkpoint folder. The job's default name is `raw_events_v1`. That stream was retired in the Drill 2 rehearsal, and its checkpoint is kept as `raw_events_v1.retired-20261220T1845Z`. Since then the current stream is `raw_events_v2`.
+Each stream has a name, and the name is also the name of its checkpoint folder. The job's default name is `raw_events_v1`. The Drill 2 rehearsal switched to `raw_events_v2`. The Phase 6 measurement run then started again from nothing (files, every checkpoint and the tables cleared: `evidence/phase6/fresh_start.txt`) with the default name, so the current stream is `raw_events_v1` again.
 
-Always start the job with the name `status.py` prints under "start the job with". If you start the job without `--stream-name`, it starts a NEW stream `raw_events_v1` with an empty checkpoint. Spark would then re-read every file. The data stays right (every row comes back as a duplicate), but it is slow and confusing.
+Always start the job with the name `status.py` prints under "start the job with". Leaving out `--stream-name` means `raw_events_v1`. That is right only while `raw_events_v1` is the current stream. After a switch-over to another name it would start a stream with no checkpoint (or an old one), and Spark would re-read every file. The data stays right (every row comes back as a duplicate), but it is slow and confusing.
 
 ## Start
 
@@ -47,17 +49,18 @@ Always start the job with the name `status.py` prints under "start the job with"
    - If it prints any WARNING, read it and don't start until you understand it.
 3. In a terminal of its own, start the job with the name from step 2:
    ```powershell
-   docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v2
+   docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py --stream-name raw_events_v1
    ```
    It keeps running in that terminal; leave it open. Its log also goes to `/opt/kloudkart/checkpoints/logs/stream_job.log` (always that file; don't add `--log-file`), which is where status and the log commands in "Quick reference" read it.
 4. Started looks like this in the log, within about 10 seconds:
    ```
-   INFO kloudkart.stream: starting raw_events_v2: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v2, trigger 5s
+   INFO kloudkart.stream: starting raw_events_v1: landing /opt/kloudkart/landing, reading /opt/kloudkart/landing/ready, checkpoint /opt/kloudkart/checkpoints/raw_events_v1, trigger 5s
    INFO kloudkart.settler: settler started: ...
-   INFO kloudkart.stream: stream raw_events_v2 started
+   INFO kloudkart.stream: stream raw_events_v1 started
    ```
    Then one `batch N: ...` line for each batch that has files. If the job ends instead, see "When something else goes wrong".
 5. Run status again. The verdict should be `HEALTHY` once the job has caught up, with or without files arriving. Right after a restart it can be `BEHIND` for a while (see "Check health"). Under "Job" you also see `its Java launcher (part of the job): pid <n>`: that is the Java process `spark-submit` starts for the job, not a second job. And `job processes: <n> (driver, launcher, ...)`: every process that belongs to the job, including the PySpark workers Spark starts once a batch runs (for example `5 (driver, launcher, 3 PySpark workers)`). They are the job, not leftovers; never kill them.
+6. Check that the freshness alert is running: `docker ps --filter name=kloudkart_alert` shows it `Up`. If not, start it (see "Freshness alert", "Start it, check it, stop it").
 
 **The feed.** In this lab the generator stands in for the real feed. It runs inside the Spark container, so a stopped or restarted container stops it too. The person running the exercise starts it by hand, with the command from the README ("Run the pipeline", step 3), for example:
 
@@ -126,7 +129,7 @@ docker compose exec spark python3 /opt/kloudkart/jobs/tools/reconcile.py
 "Files read by more than one committed attempt" (the summary's "files with re-run attempts") counts two different things:
 
 - **The same stream read a file twice.** That is a batch redone after a failure after the database COMMIT (see "Drill 1"). The second attempt found only duplicates.
-- **A new stream re-read a file after a checkpoint switch-over** (see "Drill 2"). Each such file has one attempt per stream: the old stream's, and the new stream's first batch, which found only duplicates. These stay in the list for good. Since the Drill 2 rehearsal, 83 files (`events_000002` to `events_000084`) are listed with 2 attempts for this reason.
+- **A new stream re-read a file after a checkpoint switch-over** (see "Drill 2"). Each such file has one attempt per stream: the old stream's, and the new stream's first batch, which found only duplicates. These stay in the list for good (until the tables are reset). After the Drill 2 rehearsal, 83 files (`events_000002` to `events_000084`) were listed with 2 attempts for this reason. The tables have been reset since, and the Phase 6 run showed 0 files with re-run attempts.
 
 Either way, check 4 must still PASS: the per-file counts match the tables.
 
@@ -152,7 +155,90 @@ These are expected for the first one or two batches after any restart: those fil
 
 ## Freshness alert
 
-The freshness alert is not built yet; it arrives with the Phase 6 work. Until then, check freshness by hand: the "Freshness, last 10 minutes" section of `status.py` shows how many files were committed, their p50 / p95 / max time from landing to queryable, and how many took over 30 s.
+### What it watches, and why
+
+`jobs/tools/freshness_alert.py` checks every 15 s the age of the **oldest waiting file**: a `.csv` in `landing/` or `landing/ready/` whose name has no per-file metrics row yet, in any stream. These are the same "waiting files" `status.py` shows; the alert uses status.py's own code for them. No waiting files means healthy.
+
+It does not watch "time since the last batch". With an idle feed there is no batch for a long time and nothing is wrong. A file that keeps getting older is exactly the problem: landed, but not queryable. So the alert catches a dead, hung or slow job, and stays quiet when the feed is idle.
+
+### When it emails
+
+Emails go to `oncall-data@kloudkart.example`, from `pipeline-alerts@kloudkart.example`. In this lab they go to Mailpit, the inbox at http://localhost:8025.
+
+| Email | When |
+|---|---|
+| `[FIRING] Kloud Kart scoreboard is stale: oldest file waiting <N> s` | The oldest waiting file is older than 30 s. |
+| `[FIRING] Kloud Kart scoreboard is stale: cannot reach the database` | The check failed 2 times in a row (30 s): with the database down, nothing can be queryable. One failed check alone fires nothing. |
+| `[STILL FIRING] ...` | At most one reminder every 30 minutes while it lasts. |
+| `[RESOLVED] Kloud Kart scoreboard is fresh again` | After 2 healthy checks in a row (one is not enough). It says how long the problem lasted. |
+
+Nothing else is sent. An email counts as sent only once the mail server has accepted it. If it refuses or can't be reached, the alert logs an `ERROR` (`email ... NOT sent`) and tries again at the next check.
+
+### Who acts, and the first step
+
+The on-call data engineer. First run status:
+
+```powershell
+docker compose exec spark python3 /opt/kloudkart/jobs/tools/status.py
+```
+
+then follow "Drill 1: the job died". The FIRING email gives the same first step, the oldest waiting file, its age, how many files are waiting and since when.
+
+### Expected alerts
+
+- **Any job outage longer than about 30 s while files keep arriving** fires it, and the restart resolves it: a stop for a deploy, a restart, Drill 1. Rehearsed (see below).
+- **A Drill 2 switch-over** fires it if the feed is running, because the job is down for longer than 30 s (111 s in the Drill 2 rehearsal). The new stream's first batch re-reads every old file, but that alone does not fire the alert: those files already have metrics rows from the old stream, so they are not waiting. Not rehearsed with the alert running.
+- **A long outage** sends a reminder every 30 minutes until it is fixed.
+
+### Start it, check it, stop it
+
+Start it after the containers are up, at the start of a shift if it is not running, and after any `docker compose down` or Docker Desktop restart:
+
+```powershell
+docker compose --profile alerts up -d mailpit
+docker compose run -d --rm --name kloudkart_alert spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py
+```
+
+It runs in its own container, `kloudkart_alert`, from the Spark image, so it sees the landing volume. If Docker says the name `kloudkart_alert` is already in use, one is already running: check it (below) and don't start a second.
+
+Check that it is running:
+
+1. `docker ps --filter name=kloudkart_alert` shows one line, `Up ...`.
+2. Its log has a heartbeat line every 5 minutes, for example `alive, last check healthy, not firing, oldest waiting 3 s, 2 file(s) waiting`. If the newest heartbeat is more than 5 minutes old, it is not checking.
+   ```powershell
+   docker compose exec spark tail -n 5 /opt/kloudkart/checkpoints/logs/freshness_alert.log
+   ```
+3. One check by hand (sends nothing, doesn't touch the state). Exit code 0 healthy, 1 breached, 2 could not check:
+   ```powershell
+   docker compose exec spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py --once
+   ```
+
+Read its log: `/opt/kloudkart/checkpoints/logs/freshness_alert.log` (also `docker logs kloudkart_alert`), in UTC. It has one start line with every setting, then `state loaded`, the heartbeats, and one line for every state change: `state change: healthy -> BREACHED`, `email FIRE sent`, `state change: breached -> RESOLVED`, `email RESOLVED sent`, `email ... NOT sent` (an ERROR), and `stopped (exit code 0)`. Problems only: `docker compose exec spark grep -e WARNING -e ERROR /opt/kloudkart/checkpoints/logs/freshness_alert.log`.
+
+Stop it: `docker stop kloudkart_alert`. It finishes the current check, writes its state, and logs `stopped (exit code 0)`. The container is then removed.
+
+### Its state
+
+`/opt/kloudkart/checkpoints/alerts/freshness_state.json`, in the checkpoints volume, so it outlives the container. It holds firing or not, since when, when FIRE and the last email went out, a RESOLVED not yet sent, and the healthy and failed counters in a row. The file is replaced whole on every check, never half-written. A restart of the alert while it is firing does not send a second FIRE. `status.py` does not list `alerts/` as a checkpoint.
+
+Reset it only with the alert stopped:
+
+```powershell
+docker stop kloudkart_alert
+docker compose exec spark rm -f /opt/kloudkart/checkpoints/alerts/freshness_state.json
+```
+
+After a reset while it was firing, the next breached check sends a new FIRE, and no RESOLVED comes for the old one.
+
+### Its limits
+
+- **If the alert container itself dies, nothing alerts.** There is no dead-man's switch: nobody is told that the alert stopped. Check it is running at the start of every shift and after any `docker compose down` or Docker restart (see "Start it, check it, stop it").
+- Whether it survives `docker compose kill spark` was **not rehearsed**. It runs in its own container (`kloudkart_alert`), not in the `spark` service's container, so it is not expected to die with it, but that was not tested.
+- The database-down rule and the retry after a refused email are covered by unit tests (`jobs/tests/test_freshness_alert.py`), not rehearsed live.
+
+### Rehearsed: a forced stop with the feed running
+
+Rehearsed in Phase 6 (`evidence/phase6/`, see `latency_report.md`). The job was stopped gracefully at 20:08:16Z while the generator kept running. The alert sent FIRE at 20:08:47Z, 31.6 s after the stop (oldest file waiting 33 s, 12 files waiting). The job was restarted at 20:09:58Z, and its first batch committed at 20:10:13Z. The alert sent RESOLVED at 20:10:32Z, 18.9 s after that first commit; the breach lasted 105 s. Exactly 2 emails were sent, and none in the 12 minutes of normal running before the stop. The most the delay can be is 30 s (threshold) + 15 s (check interval) = 45 s after the first file is left waiting.
 
 ## Drill 1: the job died
 
@@ -275,7 +361,7 @@ What to expect:
   docker compose exec spark rm -rf /opt/kloudkart/checkpoints/<every stream folder status lists>
   powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset
   ```
-  The table reset asks you to type `RESET`. A person runs it, at the prompt; it can't be piped in. Leave `logs/` alone.
+  The table reset asks you to type `RESET`. A person runs it, at the prompt; it can't be piped in. Leave `logs/` alone. Also reset the freshness alert's state, with the alert stopped (see "Freshness alert", "Its state"); then start it again.
 
 ## Rules that keep the numbers right
 
@@ -329,4 +415,5 @@ Deploy it with the light path (see "Drill 2"). Run the database tests before dep
 - `evidence/phase5/drill2/`: Drill 2 rehearsal: switch-over from `raw_events_v1` to `raw_events_v2` with the scoreboard value change; final reconcile PASS.
 - `evidence/phase5/status_stopped.txt`: `status.py` on the stopped system.
 - `evidence/phase5/runbook_cold_test/attempt_2/`: cold test of this runbook: a whole-container kill, recovered by a session that read only the runbook; final reconcile PASS.
+- `evidence/phase6/`: the 20-minute latency run and the freshness alert rehearsal: a forced graceful stop with the feed running fired the alert, the restart resolved it; final reconcile PASS. See `evidence/phase6/README.md` and `latency_report.md`.
 - `evidence/phase5/spark_processes_while_running.txt`: the job's processes while it ran a batch: Java launcher, Python driver, PySpark daemon and workers.

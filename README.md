@@ -31,6 +31,8 @@ All pure-Python tests, plus the writer's SQL against the database (rolled back, 
 docker compose exec -e PYTHONDONTWRITEBYTECODE=1 spark sh -c 'for t in /opt/kloudkart/jobs/tests/test_*.py; do python3 $t || exit 1; done'
 ```
 
+The suites in `jobs/tests/`: `test_cleaning.py`, `test_batch.py`, `test_config.py`, `test_settler.py`, `test_writer.py`, `test_reconcile.py`, `test_status.py` and `test_freshness_alert.py` need no database. `test_writer_db.py` and `test_rebuild_scoreboard.py` use the database (rolled back); run them only with no job running.
+
 ## Run the pipeline
 
 In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_checkpoints`, so both are Docker volumes, not folders in the repo. The generator therefore runs inside the Spark container.
@@ -41,11 +43,17 @@ In this setup `.env` sets `LANDING_DIR=spark_landing` and `CHECKPOINT_DIR=spark_
    docker compose exec spark spark-submit /opt/kloudkart/jobs/stream_job.py
    ```
    Options: `--trigger-seconds N` (default 5), `--stream-name NAME` (default `raw_events_v1`; also names the checkpoint folder; after a switch-over to a new checkpoint the current name is the one `jobs/tools/status.py` prints, see [runbook.md](runbook.md)) and `--log-file PATH` (where the job also appends its log lines; default `/opt/kloudkart/checkpoints/logs/stream_job.log`, the fixed log that `status.py` and the runbook read, so normally leave it out; copy the log out with `docker compose cp`).
-3. Start the feed (terminal 2), for example 3 minutes:
+3. Start the freshness alert and its mail catcher (Mailpit, inbox at http://localhost:8025). The alert runs in a container of its own; see [runbook.md](runbook.md), "Freshness alert":
+   ```powershell
+   docker compose --profile alerts up -d mailpit
+   docker compose run -d --rm --name kloudkart_alert spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py
+   ```
+   Check it: `docker ps --filter name=kloudkart_alert`, or one check by hand with `docker compose exec spark python3 /opt/kloudkart/jobs/tools/freshness_alert.py --once` (exit 0 healthy, 1 breached, 2 could not check). Stop it: `docker stop kloudkart_alert`.
+4. Start the feed (terminal 2), for example 3 minutes:
    ```powershell
    docker compose exec spark python3 /opt/kloudkart/event_generator.py --cohort cohort_1 --out /opt/kloudkart/landing --minutes 3
    ```
-4. Re-upload test (the outage replay): `docker compose exec spark python3 /opt/kloudkart/event_generator.py --replay /opt/kloudkart/landing --out /opt/kloudkart/landing`
+5. Re-upload test (the outage replay): `docker compose exec spark python3 /opt/kloudkart/event_generator.py --replay /opt/kloudkart/landing --out /opt/kloudkart/landing`
 
 How files flow: the generator writes into `landing/`. The job's settler thread hard-links each file into `landing/ready/` once it has not changed for 2 seconds (so Spark never reads a half-written file), and Spark reads only `landing/ready/`. The originals stay in `landing/`, so `--replay` works as documented. Each batch is logged with its counts.
 
@@ -108,13 +116,16 @@ This sends the stop signal only to the job's Python process, which then stops th
 
 ### Start again from nothing
 
-Stop the job first (see above), then:
+Stop the job (see above) and the freshness alert (`docker stop kloudkart_alert`) first, then:
 
 ```powershell
 docker compose exec spark sh -c 'rm -f /opt/kloudkart/landing/*.csv /opt/kloudkart/landing/.*.partial /opt/kloudkart/landing/ready/*.csv'
-docker compose exec spark rm -rf /opt/kloudkart/checkpoints/raw_events_v1
+docker compose exec spark rm -rf /opt/kloudkart/checkpoints/<every stream folder status.py lists>
+docker compose exec spark rm -f /opt/kloudkart/checkpoints/alerts/freshness_state.json
 powershell -ExecutionPolicy Bypass -File .\scripts\init_db.ps1 -Reset
 ```
+
+The stream folders are `raw_events_v1` and any other name `status.py` lists under "Checkpoints", retired ones included. Leave `logs/` alone. Start the alert again afterwards.
 
 Always clear all three together: files, checkpoint and tables. A checkpoint without its tables, or tables without their checkpoint, no longer describe the same data.
 
@@ -131,4 +142,5 @@ Always clear all three together: files, checkpoint and tables. A checkpoint with
 | `evidence/` | Proof from real runs: load_test, latency, alerts, drills, screenshots |
 | `decisions/` | Architecture decision records |
 | `event_generator.py` | Feed generator |
+| `jobs/tools/freshness_alert.py` | The freshness alert (runs in its own container; see [runbook.md](runbook.md)) |
 | `data_findings.md`, `latency_report.md`, `runbook.md`, `postmortem.md`, `memo_to_nana.md` | Lab deliverables |

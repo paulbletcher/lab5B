@@ -1,0 +1,24 @@
+2026-12-20T19:50:50Z step 0: preconditions checked (job STOPPED, 5 tables 0 rows, product_catalog 26)
+2026-12-20T19:50:51Z step 0: landing, ready and every checkpoint stream folder (except logs/) cleared
+2026-12-20T19:54:43Z step 1: unit tests run, saved to unit_tests.txt
+2026-12-20T19:54:48Z step 1: --once against the empty feed (alert_once_idle.txt)
+2026-12-20T19:55:02Z step 2: mailpit started, old messages deleted
+2026-12-20T19:55:28Z step 2: job start 1 requested (spark-submit stream_job.py, default stream raw_events_v1, default log)
+2026-12-20T19:55:31Z step 2: job run 1 logged 'starting raw_events_v1'; 19:55:36Z 'stream raw_events_v1 started' (status HEALTHY)
+2026-12-20T19:55:46Z step 2: alert container start requested
+2026-12-20T19:56:06Z step 2: docker stats sampler started (every 30 s)
+2026-12-20T19:56:12Z step 3: T0 generator started (cohort_1, default rate, 20 min)
+2026-12-20T20:08:16Z step 3: forced breach: graceful stop of the job requested (pkill -INT), generator left running
+2026-12-20T20:08:17Z step 3: job run 1 logged 'stream raw_events_v1 stopped (exit code 0)'; console exit code 0
+2026-12-20T20:08:47Z step 3: alert logged healthy -> BREACHED and FIRE sent (oldest events_000242_20261220T200814.csv waiting 33 s, 12 files waiting)
+2026-12-20T20:09:58Z step 3: job restart requested (same command, stream raw_events_v1)
+2026-12-20T20:10:02Z step 3: job run 2 logged 'starting raw_events_v1'; 20:10:08Z 'stream raw_events_v1 started'
+2026-12-20T20:10:13Z step 3: catch-up batch 144 committed (38 files, oldest file waited 119.2 s, batch took 2.2 s; job WARNING 'over the 30s bar', expected after a restart)
+2026-12-20T20:10:32Z step 3: alert logged breached -> RESOLVED after 2 healthy checks and RESOLVED sent (breach lasted 105 s by the alert's own clock)
+2026-12-20T20:16:15Z step 3: generator finished
+2026-12-20T20:16:42Z step 3: reconcile run, exit code 0 (reconcile.txt)
+2026-12-20T20:16:48Z step 3: final graceful stop of the job requested
+2026-12-20T20:16:50Z step 3: job run 2 logged 'stream raw_events_v1 stopped (exit code 0)'; console exit code 0
+2026-12-20T20:17:00Z step 3: docker stop kloudkart_alert requested
+2026-12-20T20:17:01Z step 3: alert logged 'received SIGTERM' and 'stopped (exit code 0)'; docker wait exit code 0
+2026-12-20T20:17:15Z step 3: docker stats sampler stopped

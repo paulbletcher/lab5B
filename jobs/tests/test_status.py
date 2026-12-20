@@ -123,6 +123,13 @@ class CheckpointFolders(unittest.TestCase):
         (self.root / ".hidden").mkdir()
         self.assertEqual([cp.name for cp in list_checkpoints(self.root)], ["raw_events_v2"])
 
+    def test_alert_state_folder_ignored(self):
+        """The freshness alert's state folder is not a stream checkpoint."""
+        self.make("raw_events_v1", [0], [0])
+        (self.root / "alerts").mkdir()
+        (self.root / "alerts" / "freshness_state.json").write_text("{}")
+        self.assertEqual([cp.name for cp in list_checkpoints(self.root)], ["raw_events_v1"])
+
     def test_parse_source_log(self):
         text = source_log([("a.csv", 7), ("b.csv", 7)]) + "\n"
         self.assertEqual(parse_source_log(text),

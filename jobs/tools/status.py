@@ -25,7 +25,8 @@ What it prints:
      if a running job uses a different stream name, or the current stream's
      checkpoint folder is missing.
   3. Last committed batch of the current stream.
-  4. Checkpoints: every folder in the checkpoint directory (except logs/),
+  4. Checkpoints: every folder in the checkpoint directory (except logs/
+     and the freshness alert's alerts/),
      whether it is retired (its name contains ".retired-"), and its latest
      offsets/N (batch planned) and commits/N (batch done).
   5. In flight: a batch planned (offsets/N) but not done (no commits/N), its
@@ -94,6 +95,9 @@ STUCK_AFTER_S = 120
 FRESHNESS_WINDOW = "10 minutes"
 RETIRED_MARK = ".retired-"
 LOGS_FOLDER = "logs"
+# The freshness alert keeps its state in CHECKPOINT_DIR/alerts/; not a stream.
+ALERTS_FOLDER = "alerts"
+NOT_STREAMS = (LOGS_FOLDER, ALERTS_FOLDER)
 
 
 # ------------------------------------------------------------- processes
@@ -405,9 +409,10 @@ def read_checkpoint(folder: Path) -> Checkpoint:
 
 
 def list_checkpoints(root: Path) -> list[Checkpoint]:
-    """Every checkpoint folder under root, except logs/ and hidden names."""
+    """Every checkpoint folder under root, except logs/, alerts/ and hidden
+    names."""
     return [read_checkpoint(p) for p in sorted(root.iterdir())
-            if p.is_dir() and p.name != LOGS_FOLDER and not p.name.startswith(".")]
+            if p.is_dir() and p.name not in NOT_STREAMS and not p.name.startswith(".")]
 
 
 def in_flight_committed(committed_at: list[float], offset_written_at: float) -> bool:

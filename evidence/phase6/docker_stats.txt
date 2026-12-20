@@ -1,0 +1,191 @@
+# 2026-12-20T19:56:01Z
+kloudkart_alert 0.00% 22.19MiB / 4GiB
+lab5b-mailpit-1 0.00% 6.625MiB / 256MiB
+lab5b-spark-1 0.59% 426.9MiB / 4GiB
+kloudkart_analytics 6.04% 76.73MiB / 7.625GiB
+# 2026-12-20T19:56:34Z
+kloudkart_alert 0.00% 22.18MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.027MiB / 256MiB
+lab5b-spark-1 0.70% 665.7MiB / 4GiB
+kloudkart_analytics 0.01% 70.16MiB / 7.625GiB
+# 2026-12-20T19:57:08Z
+kloudkart_alert 0.00% 22.17MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.164MiB / 256MiB
+lab5b-spark-1 83.82% 700.6MiB / 4GiB
+kloudkart_analytics 1.82% 70.23MiB / 7.625GiB
+# 2026-12-20T19:57:42Z
+kloudkart_alert 0.00% 22.16MiB / 4GiB
+lab5b-mailpit-1 2.56% 11.98MiB / 256MiB
+lab5b-spark-1 0.60% 735.5MiB / 4GiB
+kloudkart_analytics 5.13% 69.99MiB / 7.625GiB
+# 2026-12-20T19:58:16Z
+kloudkart_alert 0.64% 22.15MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.879MiB / 256MiB
+lab5b-spark-1 0.56% 743MiB / 4GiB
+kloudkart_analytics 0.64% 70.21MiB / 7.625GiB
+# 2026-12-20T19:58:49Z
+kloudkart_alert 0.00% 22.14MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.836MiB / 256MiB
+lab5b-spark-1 1.01% 743.7MiB / 4GiB
+kloudkart_analytics 2.00% 70.71MiB / 7.625GiB
+# 2026-12-20T19:59:23Z
+kloudkart_alert 0.00% 22.13MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.047MiB / 256MiB
+lab5b-spark-1 93.45% 747.8MiB / 4GiB
+kloudkart_analytics 2.46% 70.58MiB / 7.625GiB
+# 2026-12-20T19:59:57Z
+kloudkart_alert 0.00% 22.12MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.996MiB / 256MiB
+lab5b-spark-1 0.69% 750.3MiB / 4GiB
+kloudkart_analytics 0.02% 70.2MiB / 7.625GiB
+# 2026-12-20T20:00:31Z
+kloudkart_alert 0.00% 22.11MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.781MiB / 256MiB
+lab5b-spark-1 0.88% 761MiB / 4GiB
+kloudkart_analytics 0.02% 70.71MiB / 7.625GiB
+# 2026-12-20T20:01:05Z
+kloudkart_alert 0.00% 22.11MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.949MiB / 256MiB
+lab5b-spark-1 0.79% 767MiB / 4GiB
+kloudkart_analytics 0.02% 70.56MiB / 7.625GiB
+# 2026-12-20T20:01:38Z
+kloudkart_alert 0.00% 22.1MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.816MiB / 256MiB
+lab5b-spark-1 36.87% 778MiB / 4GiB
+kloudkart_analytics 4.38% 70.67MiB / 7.625GiB
+# 2026-12-20T20:02:12Z
+kloudkart_alert 0.00% 22.09MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.754MiB / 256MiB
+lab5b-spark-1 1.37% 780MiB / 4GiB
+kloudkart_analytics 0.23% 70.98MiB / 7.625GiB
+# 2026-12-20T20:02:46Z
+kloudkart_alert 0.76% 22.08MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.625MiB / 256MiB
+lab5b-spark-1 0.70% 776.3MiB / 4GiB
+kloudkart_analytics 0.87% 70.9MiB / 7.625GiB
+# 2026-12-20T20:03:19Z
+kloudkart_alert 0.00% 22.32MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.891MiB / 256MiB
+lab5b-spark-1 43.15% 778.4MiB / 4GiB
+kloudkart_analytics 2.56% 70.84MiB / 7.625GiB
+# 2026-12-20T20:03:53Z
+kloudkart_alert 0.00% 22.31MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.633MiB / 256MiB
+lab5b-spark-1 29.04% 779.1MiB / 4GiB
+kloudkart_analytics 0.02% 70.73MiB / 7.625GiB
+# 2026-12-20T20:04:27Z
+kloudkart_alert 0.00% 22.3MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.645MiB / 256MiB
+lab5b-spark-1 1.83% 784.4MiB / 4GiB
+kloudkart_analytics 0.03% 70.73MiB / 7.625GiB
+# 2026-12-20T20:05:01Z
+kloudkart_alert 2.23% 22.29MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.312MiB / 256MiB
+lab5b-spark-1 1.32% 783.2MiB / 4GiB
+kloudkart_analytics 0.66% 70.54MiB / 7.625GiB
+# 2026-12-20T20:05:34Z
+kloudkart_alert 0.00% 22.28MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.961MiB / 256MiB
+lab5b-spark-1 0.85% 785.7MiB / 4GiB
+kloudkart_analytics 0.04% 70.93MiB / 7.625GiB
+# 2026-12-20T20:06:07Z
+kloudkart_alert 0.00% 22.27MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.922MiB / 256MiB
+lab5b-spark-1 0.81% 793.7MiB / 4GiB
+kloudkart_analytics 9.02% 71.16MiB / 7.625GiB
+# 2026-12-20T20:06:41Z
+kloudkart_alert 0.00% 22.26MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.852MiB / 256MiB
+lab5b-spark-1 1.09% 793.5MiB / 4GiB
+kloudkart_analytics 0.03% 70.95MiB / 7.625GiB
+# 2026-12-20T20:07:15Z
+kloudkart_alert 0.90% 22.24MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.992MiB / 256MiB
+lab5b-spark-1 1.48% 794.8MiB / 4GiB
+kloudkart_analytics 0.63% 71.05MiB / 7.625GiB
+# 2026-12-20T20:07:49Z
+kloudkart_alert 0.00% 22.23MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.793MiB / 256MiB
+lab5b-spark-1 0.92% 795.8MiB / 4GiB
+kloudkart_analytics 3.34% 70.97MiB / 7.625GiB
+# 2026-12-20T20:08:22Z
+kloudkart_alert 0.00% 22.48MiB / 4GiB
+lab5b-mailpit-1 0.00% 7.551MiB / 256MiB
+lab5b-spark-1 0.00% 14.73MiB / 4GiB
+kloudkart_analytics 0.02% 71.01MiB / 7.625GiB
+# 2026-12-20T20:08:56Z
+kloudkart_alert 0.00% 22.6MiB / 4GiB
+lab5b-mailpit-1 0.07% 8.426MiB / 256MiB
+lab5b-spark-1 0.00% 14.77MiB / 4GiB
+kloudkart_analytics 0.03% 70.96MiB / 7.625GiB
+# 2026-12-20T20:09:30Z
+kloudkart_alert 0.00% 22.59MiB / 4GiB
+lab5b-mailpit-1 3.32% 8.254MiB / 256MiB
+lab5b-spark-1 0.00% 14.86MiB / 4GiB
+kloudkart_analytics 0.00% 71.26MiB / 7.625GiB
+# 2026-12-20T20:10:04Z
+kloudkart_alert 0.00% 22.57MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.129MiB / 256MiB
+lab5b-spark-1 190.51% 315.4MiB / 4GiB
+kloudkart_analytics 0.00% 71.07MiB / 7.625GiB
+# 2026-12-20T20:10:38Z
+kloudkart_alert 0.00% 22.8MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.93MiB / 256MiB
+lab5b-spark-1 1.08% 725.3MiB / 4GiB
+kloudkart_analytics 0.02% 72.64MiB / 7.625GiB
+# 2026-12-20T20:11:12Z
+kloudkart_alert 0.00% 22.79MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.359MiB / 256MiB
+lab5b-spark-1 1.18% 753.9MiB / 4GiB
+kloudkart_analytics 4.65% 72.98MiB / 7.625GiB
+# 2026-12-20T20:11:46Z
+kloudkart_alert 1.01% 22.77MiB / 4GiB
+lab5b-mailpit-1 2.98% 9.102MiB / 256MiB
+lab5b-spark-1 1.25% 755.9MiB / 4GiB
+kloudkart_analytics 0.75% 73.66MiB / 7.625GiB
+# 2026-12-20T20:12:19Z
+kloudkart_alert 0.00% 22.76MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.961MiB / 256MiB
+lab5b-spark-1 79.57% 770.1MiB / 4GiB
+kloudkart_analytics 0.13% 74.29MiB / 7.625GiB
+# 2026-12-20T20:12:53Z
+kloudkart_alert 0.00% 22.75MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.637MiB / 256MiB
+lab5b-spark-1 59.19% 773.6MiB / 4GiB
+kloudkart_analytics 4.63% 84.13MiB / 7.625GiB
+# 2026-12-20T20:13:27Z
+kloudkart_alert 0.00% 22.74MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.516MiB / 256MiB
+lab5b-spark-1 1.62% 772.9MiB / 4GiB
+kloudkart_analytics 0.03% 74.72MiB / 7.625GiB
+# 2026-12-20T20:14:00Z
+kloudkart_alert 0.81% 22.73MiB / 4GiB
+lab5b-mailpit-1 2.90% 9.477MiB / 256MiB
+lab5b-spark-1 2.10% 777.2MiB / 4GiB
+kloudkart_analytics 0.03% 74.46MiB / 7.625GiB
+# 2026-12-20T20:14:34Z
+kloudkart_alert 0.00% 22.72MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.625MiB / 256MiB
+lab5b-spark-1 1.74% 779.3MiB / 4GiB
+kloudkart_analytics 0.04% 75.5MiB / 7.625GiB
+# 2026-12-20T20:15:08Z
+kloudkart_alert 0.00% 22.71MiB / 4GiB
+lab5b-mailpit-1 0.00% 9.293MiB / 256MiB
+lab5b-spark-1 54.84% 783.2MiB / 4GiB
+kloudkart_analytics 0.02% 75.64MiB / 7.625GiB
+# 2026-12-20T20:15:42Z
+kloudkart_alert 0.00% 22.96MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.633MiB / 256MiB
+lab5b-spark-1 1.37% 789.7MiB / 4GiB
+kloudkart_analytics 0.04% 76.74MiB / 7.625GiB
+# 2026-12-20T20:16:15Z
+kloudkart_alert 1.44% 22.94MiB / 4GiB
+lab5b-mailpit-1 2.99% 9.426MiB / 256MiB
+lab5b-spark-1 2.18% 785.8MiB / 4GiB
+kloudkart_analytics 5.23% 76.53MiB / 7.625GiB
+# 2026-12-20T20:16:49Z
+kloudkart_alert 0.00% 22.93MiB / 4GiB
+lab5b-mailpit-1 0.00% 8.453MiB / 256MiB
+lab5b-spark-1 0.00% 10.79MiB / 4GiB
+kloudkart_analytics 0.12% 76.8MiB / 7.625GiB
+# sampler stopped 2026-12-20T20:17:12Z

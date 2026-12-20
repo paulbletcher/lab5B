@@ -1,0 +1,37 @@
+Environment for the Phase 6 measurement run, captured 2026-12-20T19:55:12Z
+
+== Host CPU (Get-CimInstance Win32_Processor)
+Name: 11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz
+NumberOfCores: 4
+NumberOfLogicalProcessors: 8
+
+== Host RAM (Get-CimInstance Win32_ComputerSystem)
+TotalPhysicalMemory: 16893386752 bytes = 15.73 GiB
+
+== docker info (selected fields)
+ServerVersion: 29.9.3
+OperatingSystem: Docker Desktop
+KernelVersion: 6.18.58.1-microsoft-standard-WSL2
+NCPU: 8
+MemTotal: 8186920960 bytes
+
+== spark service limits as Docker applied them (docker inspect lab5b-spark-1)
+NanoCpus: 2000000000 (1e9 = 1 CPU)
+Memory: 4294967296 bytes
+
+== docker-compose.yml, spark service
+docker-compose.yml:56: cpus: ${SPARK_CPUS:-2}
+docker-compose.yml:57: mem_limit: ${SPARK_MEM_LIMIT:-4g}
+docker-compose.yml:70: SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-2g}
+
+== .env (non-secret lines only)
+LANDING_DIR=spark_landing
+CHECKPOINT_DIR=spark_checkpoints
+SPARK_CPUS=2
+SPARK_MEM_LIMIT=4g
+SPARK_DRIVER_MEMORY=2g
+
+== Docker volumes behind landing and checkpoints (not OneDrive)
+volume lab5b_spark_checkpoints /var/lib/docker/volumes/lab5b_spark_checkpoints/_data -> /opt/kloudkart/checkpoints
+volume lab5b_spark_landing /var/lib/docker/volumes/lab5b_spark_landing/_data -> /opt/kloudkart/landing
+SPARK_DRIVER_MEMORY in the container: 2g
